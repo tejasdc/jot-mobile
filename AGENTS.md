@@ -19,34 +19,30 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 ## Hex upstream
 
 - Remote `hex-upstream` = `https://github.com/anomalyco/hex.git`.
-- `ios/` is a squashed `git subtree` of Hex's `ios/`.
-- Base: tag `ios-beta-appstore-1.0.6`, commit
-  `5d1fcbe27026720aea6b75182c64ad5c50807875`; its `ios/` split commit is
-  `d1cd68cdde30c2ad4d9da25f9060f442a191196f`. That release passed App Review with the
-  in-keyboard microphone (`ios/HEXKeyboard/KeyboardWebCapture.swift`): keep it as Hex has it.
-- Take newer Hex code only on purpose.
+- `ios/` is Hex's `ios/` (brought in as a squashed `git subtree`) with Jot on top. The release it
+  is built on is `ios/HEX_BASE`. First base: `ios-beta-appstore-1.0.6`.
+- Every App Store release passed review with the in-keyboard microphone
+  (`ios/HEXKeyboard/KeyboardWebCapture.swift`): keep that file as Hex has it.
 
-### Merging a Hex release
+### Following Hex
+
+Tejas wants Hex's releases taken almost automatically, and to be asked only about a real
+conflict that changes what he gets (2026-12-08). A daily Concierge schedule, "Jot follows Hex
+releases", runs `python3 scripts/hex-sync.py check`. On a new release:
 
 ```sh
-git remote add hex-upstream https://github.com/anomalyco/hex.git   # once per clone
-git fetch hex-upstream tag <tag> --no-tags
-git worktree add --detach /tmp/hex-split <tag>
-split=$(cd /tmp/hex-split && git subtree split --prefix=ios)
-git worktree remove --force /tmp/hex-split
-git subtree merge --prefix=ios --squash "$split"
-python3 scripts/rebrand-hex.py
+python3 scripts/hex-sync.py merge ios-beta-appstore-<version>   # in a worktree of the Jot branch
 ```
 
-Where a conflict is only the name or an identifier, take Hex's side and run the rebrand
-script again. Delete again anything Jot removed (below). `ios/fixtures/` and `ios/LICENSE`
-are copies of files outside Hex's `ios/` (`tests/fixtures/hex-words`,
-`tests/fixtures/vocabulary/audio/term-hex-1.wav`, `src/dictation/cleanup/v2/fixtures`,
-`LICENSE`): refresh them from the same tag. Then record the new base here.
+It renames both the old and the new Hex release to Jot before comparing them, so only real
+overlaps stop it (exit 3, with the files). Keep both sides: Hex's fix and Jot's addition
+(design, commands, My style, History). Then `git add` and `hex-sync.py finish`. Build, test and
+upload through a Mac session (`docs/testflight.md`), and look at the screens for Hex's mark or
+blue creeping back.
 
 ## What differs from Hex
 
-Removed, and kept removed: Send feedback (uploads to Anomaly), the anoma.ly links, Hex's
+Removed, and kept removed (`hex-sync.py` lists them too): Send feedback (uploads to Anomaly), the anoma.ly links, Hex's
 What's new lists, the `HEXResearch*` targets, Xcode Cloud scripts, Hex's release docs.
 
 **Jot looks like Jot, not like Hex.** Its design language is Ledger
