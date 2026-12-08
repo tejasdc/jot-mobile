@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 ///
 /// iOS asks "Allow Paste" for every read while Settings › Apps › Hex › Paste from Other Apps
 /// is Ask, its default. The keyboard's reads count as Hex's own: on the simulator, pasted
-/// looks up the keyboard's identity as `anomaly.hex.mobile`, a keyboard read alone makes the
+/// looks up the keyboard's identity as `com.jot.mobile.Jot`, a keyboard read alone makes the
 /// row appear under Hex, and with Allow the chip pastes without asking. `UIPasteControl`
 /// (which never asks) draws blank in a keyboard, and `detectPatterns` can't give the text,
 /// so the strip points to that setting after a paste that asked or was refused.
@@ -114,7 +114,7 @@ struct KeyboardClipboardTracker {
 
     /// The strip's pointer to the setting that stops Allow Paste.
     static var allowPasteHint: String {
-        String(localized: "Settings › Apps › Hex › Paste from Other Apps › Allow")
+        String(localized: "Settings › Apps › Jot › Paste from Other Apps › Allow")
     }
 
     /// The two-line tappable strip notice after iOS asks Allow Paste or refuses a read:
@@ -128,7 +128,7 @@ struct KeyboardClipboardTracker {
     }
 
     static var allowPasteHintAnnouncement: String {
-        String(localized: "To paste without being asked, go to Settings, Apps, Hex, Paste from Other Apps, and choose Allow.")
+        String(localized: "To paste without being asked, go to Settings, Apps, Jot, Paste from Other Apps, and choose Allow.")
     }
 
     private enum Key {

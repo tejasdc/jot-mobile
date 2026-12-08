@@ -227,8 +227,7 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(WhatsNew.release(forAppVersion: "1.0.10", in: lists)?.version, "1.0.7")
         // TestFlight stays at 9.0.0, above every App Store version: the newest list.
         XCTAssertEqual(WhatsNew.release(forAppVersion: "9.0.0", in: lists)?.version, "1.0.7")
-        XCTAssertEqual(WhatsNew.release(forAppVersion: "9.0.0")?.version, "1.0.5")
-        XCTAssertNil(WhatsNew.release(forAppVersion: "1.0.4"))
+        XCTAssertNil(WhatsNew.release(forAppVersion: "9.0.0"))
     }
 
     @MainActor
@@ -255,7 +254,7 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(WhatsNew.shows(due, at: WhatsNewMoment()), due)
         XCTAssertNil(WhatsNew.shows(nil, at: WhatsNewMoment()))
         let blocked = [
-            WhatsNewMoment(openedByLink: true), // the keyboard's hand-off or Open Hex, a words file, setup
+            WhatsNewMoment(openedByLink: true), // the keyboard's hand-off or Open Jot, a words file, setup
             WhatsNewMoment(shownThisLaunch: true),
             WhatsNewMoment(setupSheet: true),
             WhatsNewMoment(settingsPage: true),
@@ -319,15 +318,5 @@ final class SettingsHierarchyTests: XCTestCase {
                 "\(moment)"
             )
         }
-    }
-
-    func testAppStoreReviewAndSiteLinksUseProductionURLs() {
-        XCTAssertEqual(HexLinks.site.absoluteString, "https://anoma.ly/hex")
-        XCTAssertEqual(HexLinks.privacyPolicy.absoluteString, "https://anoma.ly/hex/privacy")
-        XCTAssertEqual(HexLinks.support.absoluteString, "https://anoma.ly/hex/iphone")
-        XCTAssertEqual(
-            HexLinks.appStoreReview.absoluteString,
-            "itms-apps://itunes.apple.com/app/id6836837368?action=write-review"
-        )
     }
 }

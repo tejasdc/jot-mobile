@@ -315,10 +315,10 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(engine.key(at: overP)?.kind, .character("p"))
         XCTAssertTrue(engine.takesStripTouch(at: overQ), "0.12 s rim guard protects high Q taps mid-word")
         XCTAssertEqual(engine.key(at: overQ)?.kind, .character("q"))
-        XCTAssertFalse(engine.takesStripTouch(at: hexCenter), "the Hex capsule's centre stays Hex's even mid-word")
+        XCTAssertFalse(engine.takesStripTouch(at: hexCenter), "the Jot capsule's centre stays Jot's even mid-word")
         now += 0.3
         XCTAssertFalse(engine.takesStripTouch(at: overP), "after a pause a pick is a pick")
-        XCTAssertFalse(engine.takesStripTouch(at: overQ), "after >= 0.12 s idle Hex regains its full 44 pt height")
+        XCTAssertFalse(engine.takesStripTouch(at: overQ), "after >= 0.12 s idle Jot regains its full 44 pt height")
         XCTAssertTrue(hex.hitFrame.contains(overQ))
     }
 
@@ -388,7 +388,7 @@ extension FullKeyboardEngineTests {
             }
         }
         let all = rows(in: menu)
-        XCTAssertEqual(all.last?.accessibilityLabel, "Open Hex", "the last row")
+        XCTAssertEqual(all.last?.accessibilityLabel, "Open Jot", "the last row")
         XCTAssertTrue(opened.isEmpty, "opening the menu opens nothing")
         all.last?.sendActions(for: .touchUpInside)
         XCTAssertEqual(opened, [KeyboardLaunchRequest.home.url])
@@ -431,7 +431,7 @@ extension FullKeyboardEngineTests {
             hint.layoutIfNeeded()
             let open = try XCTUnwrap(hint.subviews.first { $0 is UIButton })
             let title = try XCTUnwrap(hint.subviews.first { ($0 as? UILabel)?.text == FullAccessHintView.title })
-            XCTAssertEqual(open.frame.maxX < title.frame.minX, onLeft, "Open Hex beside the Hex key")
+            XCTAssertEqual(open.frame.maxX < title.frame.minX, onLeft, "Open Jot beside the Jot key")
         }
     }
 
@@ -464,12 +464,12 @@ extension FullKeyboardEngineTests {
         let p = layout.key(.character("p"))!
         let overP = CGPoint(x: p.frame.midX, y: layout.stripBarFrame.maxY - 5)
         let hexCenter = CGPoint(x: view.hexKey.frame.midX, y: layout.metrics.stripTextCenter)
-        XCTAssertTrue(view.hitTest(overP, with: nil) === view.plane, "mid-word high P tap routes through plane instead of Hex")
-        XCTAssertTrue(view.hitTest(hexCenter, with: nil) === view.hexKey, "Hex capsule centre still hits Hex")
+        XCTAssertTrue(view.hitTest(overP, with: nil) === view.plane, "mid-word high P tap routes through plane instead of Jot")
+        XCTAssertTrue(view.hitTest(hexCenter, with: nil) === view.hexKey, "Jot capsule centre still hits Jot")
 
         clock += 1
         XCTAssertFalse(view.hitTest(aimedHigh, with: nil) === view.plane, "the strip's again after a pause")
-        XCTAssertTrue(view.hitTest(overP, with: nil) === view.hexKey, "after >= 0.12 s idle Hex regains its full 44 pt height")
+        XCTAssertTrue(view.hitTest(overP, with: nil) === view.hexKey, "after >= 0.12 s idle Jot regains its full 44 pt height")
     }
 
     /// Holding the space bar still starts the trackpad, as Apple's does, so letting go types

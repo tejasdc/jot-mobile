@@ -1292,7 +1292,7 @@ final class SpokenCleanupRulesTests: XCTestCase {
             XCTAssertEqual(
                 written.filter { $0 == "。" }.count,
                 joined.filter { $0 == "。" }.count + (joined.last == "。" ? 0 : 1),
-                "only the final 。 is Hex's: \(written)"
+                "only the final 。 is Jot's: \(written)"
             )
             XCTAssertEqual(
                 TranscriptFormatter.format(joined, style: .casual, language: "zh-CN"),

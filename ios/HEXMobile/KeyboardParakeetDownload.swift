@@ -598,7 +598,7 @@ struct KeyboardParakeetStatus: View {
         case .notEnglish:
             String(localized: "Only for English dictation.")
         case .keyboardNotMeasured:
-            String(localized: "Downloads after you first use the Hex keyboard.")
+            String(localized: "Downloads after you first use the Jot keyboard.")
         case .keyboardTooSmall:
             String(localized: "This iPhone's keyboard doesn't have the memory for it, so it uses Apple's speech recognition.")
         case .notOnWiFi:
@@ -676,7 +676,7 @@ struct SpeechModelHomeCard: View {
                     .foregroundStyle(HexTheme.textMuted)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("New: Hex's own speech model")
+                    Text("New: Jot's own speech model")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(HexTheme.textBase)
                     Text("English dictation, right in the keyboard.")

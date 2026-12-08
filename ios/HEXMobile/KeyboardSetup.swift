@@ -8,9 +8,9 @@ import UIKit
 @Observable
 final class KeyboardSetupMonitor {
     #if HEX_RESEARCH
-    static let keyboardBundleID = "anomaly.hex.mobile.research.keyboard"
+    static let keyboardBundleID = "com.jot.mobile.Jot.research.keyboard"
     #else
-    static let keyboardBundleID = "anomaly.hex.mobile.keyboard"
+    static let keyboardBundleID = "com.jot.mobile.Jot.Keyboard"
     #endif
 
     private let bridge: KeyboardBridge
@@ -175,7 +175,7 @@ struct SetupStatusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(stepsLeft == 0 ? Text("Hex is ready") : Text("Finish setup, \(stepsLeft) left"))
+        .accessibilityLabel(stepsLeft == 0 ? Text("Jot is ready") : Text("Finish setup, \(stepsLeft) left"))
     }
 }
 
@@ -242,13 +242,13 @@ struct SetupSheet: View {
         guard needsKeyboardCheck else { return nil }
         return monitor.fullAccess == .off
             ? String(localized: "Turn on Allow Full Access in Settings for dictation, haptics and copy and paste in the keyboard.")
-            : String(localized: "Switch to Hex below to confirm.")
+            : String(localized: "Switch to Jot below to confirm.")
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Hex is ready") : Text("Finish setup"))
+                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Jot is ready") : Text("Finish setup"))
                     .font(.headline)
                     .tracking(-0.2)
                     .foregroundStyle(HexTheme.textBase)
@@ -271,7 +271,7 @@ struct SetupSheet: View {
 
             VStack(spacing: 0) {
                 row(
-                    title: "Hex Keyboard",
+                    title: "Jot Keyboard",
                     status: keyboardStatus,
                     icon: monitor.keyboardAdded == true ? .done : .todo
                 )
@@ -331,8 +331,8 @@ struct SetupSheet: View {
                     "",
                     text: $checkText,
                     prompt: (checkFocused
-                        ? Text("Switch to Hex with \(Image(systemName: "globe"))")
-                        : Text("Tap here, then switch to Hex with \(Image(systemName: "globe"))"))
+                        ? Text("Switch to Jot with \(Image(systemName: "globe"))")
+                        : Text("Tap here, then switch to Jot with \(Image(systemName: "globe"))"))
                         .foregroundStyle(HexTheme.textMuted)
                 )
                 .font(.body)

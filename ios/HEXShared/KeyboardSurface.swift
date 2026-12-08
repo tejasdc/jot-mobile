@@ -654,8 +654,8 @@ struct KeyboardSurfaceView: View {
     /// What the Hex mark does, for VoiceOver: dictate as Dictate does, set up, or (before iOS 26
     /// where the keyboard can't dictate) open Hex to dictate.
     private var hexMarkLabel: String {
-        if model.route == .setUp { return String(localized: "Set up Hex") }
-        return model.dictationTapOpensHex ? String(localized: "Open Hex") : String(localized: "Dictate")
+        if model.route == .setUp { return String(localized: "Set up Jot") }
+        return model.dictationTapOpensHex ? String(localized: "Open Jot") : String(localized: "Dictate")
     }
 
     private enum BarNote {
@@ -708,7 +708,7 @@ struct KeyboardSurfaceView: View {
             case .dictationBlock: model.openHexForDictationBlock()
             }
         } label: {
-            Text("Open Hex")
+            Text("Open Jot")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(p.textBase)
                 .lineLimit(1)
@@ -718,7 +718,7 @@ struct KeyboardSurfaceView: View {
                 .background(p.chipActiveFill, in: Capsule())
         }
         .buttonStyle(TopBarChipButtonStyle())
-        .accessibilityHint(note == .translation ? Text("Opens Hex's Settings") : Text("Opens Hex to dictate there"))
+        .accessibilityHint(note == .translation ? Text("Opens Jot's Settings") : Text("Opens Jot to dictate there"))
     }
 
     /// A dictation that didn't go in by itself, as the full keyboard's strip offers it: the
@@ -1159,7 +1159,7 @@ struct KeyboardSurfaceView: View {
 
     private var idleTriggerSpec: (icon: String, title: String, width: CGFloat, isDictate: Bool) {
         switch model.route {
-        case .setUp: ("arrow.up.forward.app.fill", String(localized: "Set up Hex"), 112, false)
+        case .setUp: ("arrow.up.forward.app.fill", String(localized: "Set up Jot"), 112, false)
         case .needsModel: ("mic.fill", String(localized: "Set up"), 88, false)
         case .warm, .inKeyboard, .opensHex: ("mic.fill", String(localized: "Dictate"), 104, true)
         }

@@ -44,49 +44,9 @@ struct WhatsNewMoment: Equatable {
 /// once it has shown. Home's What's new row opens it any time.
 @MainActor
 enum WhatsNew {
-    /// Newest first. A release with something to show adds its list at the top, with a
-    /// picture per item in Assets.xcassets › WhatsNew (docs/settings-and-home.md says how
-    /// they're made).
-    static let releases: [WhatsNewRelease] = [
-        WhatsNewRelease(version: "1.0.5", items: [
-            WhatsNewItem(
-                picture: "languages",
-                title: "Dutch, Swedish and Slovak",
-                detail: "Add one in Keyboard › Languages to type with its own letters, like å, ä and ö.",
-                pictureLabel: "Hex's Swedish keyboard, with the keys å, ä and ö."
-            ),
-            WhatsNewItem(
-                picture: "emoji",
-                title: "Emoji as you type",
-                detail: "Type a word like “smile” and tap the 😊 above the keys to put it in its place.",
-                pictureLabel: "The keyboard offering 😊 above the keys while “smile” is typed."
-            ),
-            WhatsNewItem(
-                picture: "replacements",
-                title: "Word replacements",
-                detail: "In Dictation › Custom vocabulary, tell Hex to write “GitHub” when it hears “jet hub”, and share your list as a file.",
-                pictureLabel: "Word replacements, with “jet hub” written as “GitHub”."
-            ),
-            WhatsNewItem(
-                picture: "kept",
-                title: "Kept when the screen locks",
-                detail: "If your iPhone locks mid-dictation, what you said is kept: tap Paste in the keyboard to put it in.",
-                pictureLabel: "The keyboard saying the dictation stopped at 0:44, with Paste."
-            ),
-            WhatsNewItem(
-                picture: "key-colors",
-                title: "Key colors",
-                detail: "Turn on Key colors in Labs, which used to be Experiments, and pick a color for the keys.",
-                pictureLabel: "Hex's keyboard with burgundy keys."
-            ),
-            WhatsNewItem(
-                picture: "feedback",
-                title: "Send feedback",
-                detail: "Tap Send feedback at the bottom of Home to tell us what to fix or add, with a screenshot if it helps.",
-                pictureLabel: "The Send feedback form."
-            ),
-        ]),
-    ]
+    /// Newest first. Hex's lists describe Hex's releases, so Jot starts with none; a Jot
+    /// release with something to show adds its list here.
+    static let releases: [WhatsNewRelease] = []
 
     /// The version of the last list that showed, in Hex's own `UserDefaults`.
     static let seenKey = "whatsNew.seen"

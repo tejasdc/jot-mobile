@@ -66,7 +66,7 @@ final class HexKeyControl: UIControl {
     }
 
     private func updateAccessibility() {
-        let label = opensHexToDictate ? "Open Hex to dictate" : "Dictate with Hex"
+        let label = opensHexToDictate ? "Open Jot to dictate" : "Dictate with Jot"
         accessibilityLabel = translatingTo.map { "\(label), \(TranslationPasteChoice.translatingLabel(target: $0))" } ?? label
         accessibilityHint = "Tap to dictate, hold to talk, slide for styles"
     }
@@ -748,7 +748,7 @@ final class HexStyleMenuView: UIView {
                 }
             }
             if onOpenHex != nil {
-                rows.append(makeRow(title: String(localized: "Open Hex"), selected: false, showsTopDivider: true) { [weak self] in
+                rows.append(makeRow(title: String(localized: "Open Jot"), selected: false, showsTopDivider: true) { [weak self] in
                     self?.onOpenHex?()
                 })
             }

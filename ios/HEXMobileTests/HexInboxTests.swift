@@ -318,7 +318,7 @@ final class HexInboxTests: XCTestCase {
         let remoteFile = scratch.appendingPathComponent("Taildrive/words.hexwords")
         XCTAssertTrue(HexInbox.isInInbox(inboxFile, inboxFolders: [fakeInbox]))
         XCTAssertFalse(HexInbox.isInInbox(remoteFile, inboxFolders: [fakeInbox]))
-        XCTAssertFalse(HexInbox.open(URL(string: "hex-dictation://start")!))
+        XCTAssertFalse(HexInbox.open(URL(string: "jot-dictation://start")!))
 
         try FileManager.default.createDirectory(at: privateFolder, withIntermediateDirectories: true)
         let leftoverPrivate = privateFolder.appendingPathComponent(UUID().uuidString)

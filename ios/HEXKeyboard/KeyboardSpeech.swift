@@ -30,7 +30,7 @@ enum KeyboardSpeech {
         guard let picked = await AppleSpeechLanguages.resolve(settings: settings) else {
             // Only Speech listing languages, none of them the iPhone's, means it lacks yours.
             guard await AppleSpeechLanguages.listsNone() else { throw Failure.noLocale }
-            log.write("speech lists no languages in the keyboard: handing over to Hex")
+            log.write("speech lists no languages in the keyboard: handing over to Jot")
             throw SpeechModelNeedsHex.handOff(settings.effectiveDictationLanguage ?? "en-US", settings: settings)
         }
         log.write("speech locale=\(picked.identifier) module=\(picked.module.rawValue) available=\(SpeechTranscriber.isAvailable)")

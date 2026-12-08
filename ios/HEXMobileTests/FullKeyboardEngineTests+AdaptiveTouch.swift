@@ -275,7 +275,7 @@ extension FullKeyboardEngineTests {
         engine.horizontalInset = 0
         XCTAssertTrue(touch.isActive)
         engine.hexPlacement = .stripLeading
-        XCTAssertFalse(touch.isActive, "the Hex key on the other side is another grip")
+        XCTAssertFalse(touch.isActive, "the Jot key on the other side is another grip")
         engine.hexPlacement = .stripTrailing
         engine.width = 440
         XCTAssertFalse(touch.isActive, "another iPhone's width")
