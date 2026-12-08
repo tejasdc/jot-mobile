@@ -749,7 +749,10 @@ final class DictationController {
         // A keyboard's dictation finishes with Hex in the background, and in One shot nothing
         // keeps Hex running once the microphone closes: iOS would suspend it mid-transcription
         // and the text would never reach the keyboard.
-        let backgroundTime = keyboardJobID != nil ? BackgroundTime("Keyboard dictation") : nil
+        // Jot: a My style rewrite or a command can take seconds after the microphone closes, from
+        // the Action Button too.
+        let writesLonger = session.preferences.style == .myStyle || !session.preferences.commandTrigger.isEmpty
+        let backgroundTime = keyboardJobID != nil || writesLonger ? BackgroundTime("Keyboard dictation") : nil
 
         transcriptionTask?.cancel()
         transcriptionTask = Task { [weak self] in
