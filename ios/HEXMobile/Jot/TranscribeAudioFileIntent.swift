@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// Shortcuts: an audio file in, its text out. Carried over from the first Jot.
-nonisolated struct TranscribeAudioFileIntent: AppIntent {
+struct TranscribeAudioFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Transcribe Audio File"
     static let description = IntentDescription("Turns an audio file into text on this device.")
 
