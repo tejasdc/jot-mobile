@@ -28,7 +28,8 @@ UTC time, so it always rises; `MARKETING_VERSION` is in `ios/project.yml`. Over 
 upload runs as a one-off job in the logged-in session, because codesign cannot reach the
 signing key from a bare SSH shell.
 
-`bash -s -- build` or `bash -s -- test` compiles or tests in the Simulator the same way.
+`bash -s -- build` compiles the app and its tests the same way. Running the tests takes a
+Mac session with an iOS need (see TESTING.md).
 
 ## Things that have failed before
 

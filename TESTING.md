@@ -2,6 +2,9 @@
 
 ## Unit tests (Mac)
 
+Agents run these in a Mac session asked for with an iOS need. On Xcode 27.2 five emoji,
+number-pad and trackpad tests fail in untouched Hex 1.0.6 too (51 assertions).
+
 ```sh
 ./build.sh
 xcodebuild test -project ios/HEXMobile.xcodeproj -scheme HEXMobile -destination "id=<SIM_UDID>"
