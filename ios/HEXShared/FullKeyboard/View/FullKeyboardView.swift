@@ -589,6 +589,7 @@ final class FullKeyboardView: UIView {
     /// With two or more languages the space bar names the keyboard's; otherwise, with Full
     /// Access, the dictation language's.
     private func refreshSpaceLabel() {
+        plane.ledgerSpaceLanguage = languages.spaceLabel
         plane.spaceLabel = languages.spaceLabel ?? (model.hasFullAccess ? model.languageSummary : nil)
     }
 

@@ -127,7 +127,7 @@ struct OnboardingProgressPill: View {
                     .stroke(Color.white.opacity(0.18), lineWidth: 1.6)
                 OnboardingHexagon()
                     .trim(from: 0, to: model.isReady ? 1 : max(0.02, model.fraction))
-                    .stroke(model.isReady ? HexTheme.success : HexTheme.textBase, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                    .stroke(model.isReady ? HexTheme.success : JotLedger.amber, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
             }
             .frame(width: large ? 18 : 14, height: large ? 18 : 14)
             .animation(HexMotion.reducedFade, value: model.fraction)
@@ -141,9 +141,11 @@ struct OnboardingProgressPill: View {
                     Text("Ready")
                 } else {
                     Text(model.fraction, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
                 }
             }
+            .textCase(.uppercase)
+            .font(JotLedger.labelFont(large ? 13 : 11))
+            .tracking(1)
             .foregroundStyle(large ? HexTheme.textBase : HexTheme.textMuted)
         }
         .font(large ? Font.body.weight(.medium) : Font.subheadline.weight(.medium))
@@ -290,7 +292,7 @@ struct OnboardingPrimaryButton: View {
                 .font(.headline)
                 .foregroundStyle(enabled ? HexTheme.textContrast : HexTheme.textFaint)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(enabled ? HexTheme.bgContrast : Color.white.opacity(0.07), in: Capsule())
+                .background(enabled ? JotLedger.amber : JotLedger.rule, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(OnboardingPressStyle())

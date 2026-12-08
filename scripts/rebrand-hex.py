@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 
 from rebrand_hex_ledger import transform as apply_ledger
 from rebrand_hex_project import transform as apply_project
+from rebrand_hex_surfaces import transform as apply_surfaces
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -80,6 +81,7 @@ def main(ios):
         else:
             changed += rebrand(path)
     apply_ledger(ios)
+    apply_surfaces(ios)
     apply_project(ios)
     print(f"rebranded {changed} files", file=sys.stderr)
 

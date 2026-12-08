@@ -361,7 +361,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
         if let p = args.firstIndex(of: "--hex-placement"), p + 1 < args.count {
             view.hexPlacementOverride = HexKeyPlacement(rawValue: args[p + 1])
         }
-        view.languageOverride = FullKeyboardSnapshotStage.layout
+        view.languageOverride = state == "multilingual" ? nil : FullKeyboardSnapshotStage.layout
         view.letterLayoutOverride = FullKeyboardSnapshotStage.argument(after: "--keyboard-letters")
             .flatMap(KeyboardLetterLayout.init(rawValue:)) ?? FullKeyboardSnapshotStage.layout.defaultLetterLayout
         view.appearanceOverride = darkKeyboard

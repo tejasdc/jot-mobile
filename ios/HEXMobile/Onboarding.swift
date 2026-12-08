@@ -191,6 +191,7 @@ struct OnboardingView: View {
         .frame(maxWidth: columnWidth)
         .padding(.horizontal, HexTheme.pageMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { LedgerHomeBackground() }
         .environment(\.onboardingPillSpace, reduceMotion ? nil : pillSpace)
         .task {
             while !Task.isCancelled {
@@ -416,9 +417,7 @@ private struct OnboardingDemoPage: View {
                 .lineLimit(1)
                 Spacer(minLength: 8)
                 // The Hex key, lit while it listens.
-                HexMarkView(size: 16, color: beat == 1 || beat == 2 ? HexTheme.textContrast : HexTheme.textBase)
-                    .frame(width: 34, height: 30)
-                    .background(beat == 1 || beat == 2 ? HexTheme.bgContrast : Color.white.opacity(0.09), in: Capsule())
+                LedgerOnboardingDemoKey(isActive: beat == 1 || beat == 2)
             }
             .padding(.leading, 14)
             .padding(.trailing, 6)

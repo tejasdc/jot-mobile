@@ -715,7 +715,7 @@ final class HexStyleMenuView: UIView {
         // Apple Speech's languages here, for labels: More languages holds every one the
         // switch doesn't, so the two together name a language's region where it has several.
         let supported = languageChoices + moreLanguages
-        panel.backgroundColor = palette.popupFill
+        panel.backgroundColor = palette.jotMenuBackground
         panel.layer.borderColor = palette.popupBorder.cgColor
         panel.layer.borderWidth = 1 / max(1, traitCollection.displayScale)
         panel.layer.shadowColor = palette.popupShadow.cgColor
@@ -985,8 +985,7 @@ final class HexStyleMenuView: UIView {
             let activeHover = isHighlighted || isSlideHovered
             let lit = isChosen || activeHover
             if lit {
-                // The menu is on the system look, so its pressed row is the system's grey.
-                let fill = activeHover ? palette.systemPressedFill : palette.selectFill
+                let fill = palette.jotMenuRowFill(isPressed: activeHover)
                 fill.setFill()
                 UIBezierPath(roundedRect: bounds, cornerRadius: 8.5).fill()
             }
@@ -1002,7 +1001,7 @@ final class HexStyleMenuView: UIView {
                 let config = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
                 let name = chevron ? "chevron.right" : "checkmark"
                 if let image = UIImage(systemName: name, withConfiguration: config)?
-                    .withTintColor(chevron ? palette.textMuted : ink, renderingMode: .alwaysOriginal) {
+                    .withTintColor(chevron ? palette.textMuted : palette.jotMenuCheckmark, renderingMode: .alwaysOriginal) {
                     trailing -= image.size.width
                     image.draw(at: CGPoint(x: trailing, y: bounds.midY - image.size.height / 2))
                     trailing -= 6

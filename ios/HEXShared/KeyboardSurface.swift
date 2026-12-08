@@ -273,9 +273,7 @@ private struct TrackpadSpaceKey: View {
     @State private var holdTask: Task<Void, Never>?
 
     var body: some View {
-        Text("space")
-            .font(.system(size: 15, weight: .regular))
-            .foregroundStyle(palette.textMuted)
+        LedgerBarSpaceLabel(ink: palette.textBase, isDark: palette.isDark)
             .lineLimit(1)
             .opacity(isTrackpad ? 0 : 1)
             .frame(minWidth: minWidth, maxWidth: .infinity)
@@ -763,7 +761,7 @@ struct KeyboardSurfaceView: View {
                                 .foregroundStyle(active ? p.textBase : p.textMuted)
                                 .padding(.horizontal, 11)
                                 .frame(height: 26)
-                                .background(active ? p.chipActiveFill : p.chipIdleFill, in: Capsule())
+                                .background(active ? JotLedger.menuSelection : p.chipIdleFill, in: Capsule())
                         }
                         .buttonStyle(TopBarChipButtonStyle(
                             leadingHitInset: candidate == firstStyle ? TopBarMetrics.sideInset : 0
@@ -990,7 +988,7 @@ struct KeyboardSurfaceView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
-                .background(active ? p.chipActiveFill : p.chipIdleFill, in: Capsule())
+                .background(active ? JotLedger.menuSelection : p.chipIdleFill, in: Capsule())
         }
         .buttonStyle(TopBarChipButtonStyle())
         .accessibilityLabel(title)
@@ -1022,7 +1020,7 @@ struct KeyboardSurfaceView: View {
                 .foregroundStyle(active ? p.textBase : p.textMuted)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
-                .background(active ? p.chipActiveFill : p.chipIdleFill, in: Capsule())
+                .background(active ? JotLedger.menuSelection : p.chipIdleFill, in: Capsule())
         }
         .buttonStyle(TopBarChipButtonStyle())
         .simultaneousGesture(
@@ -1487,14 +1485,14 @@ struct KeyboardSurfaceView: View {
     /// Send, go, search and the other acting types are blue, grey while the field is empty and
     /// the host turns them off; plain while the space bar is a trackpad, as on the full keyboard.
     private func returnFill(_ p: KeyboardChromePalette) -> (idle: Color, pressed: Color)? {
-        guard model.returnKey.isAction, !isTrackpadActive else { return nil }
+        guard !isTrackpadActive else { return nil }
         return model.returnKeyEnabled
             ? (p.actionFill, p.actionPressedFill)
-            : (p.actionDisabledFill, p.actionDisabledFill)
+            : (p.actionFill, p.actionFill)
     }
 
     private func returnInk(_ p: KeyboardChromePalette) -> Color {
-        if !model.returnKeyEnabled { return p.returnDisabledInk }
-        return model.returnKey.isAction ? JotLedger.ink : p.textBase
+        if !model.returnKeyEnabled { return JotLedger.ink.opacity(0.55) }
+        return isTrackpadActive ? p.textBase : JotLedger.ink
     }
 }

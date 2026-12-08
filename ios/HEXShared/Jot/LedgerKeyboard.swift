@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// The Jot key's serif mark, using Hex's drawing entry point.
@@ -17,9 +18,52 @@ extension FullKeyboardPalette {
     var stripMarkInk: UIColor { theme == .ledger ? .white : textBase }
     var actionText: UIColor { theme == .ledger ? JotLedger.inkUI : .white }
 
+    var ledgerDisabledReturnFill: UIColor { theme == .ledger ? JotLedger.amberUI : actionDisabledFill }
+    var ledgerDisabledReturnInk: UIColor {
+        theme == .ledger ? JotLedger.inkUI.withAlphaComponent(0.55) : returnDisabledInk
+    }
+
+    func drawSpaceSignature(in frame: CGRect, language: String?) -> Bool {
+        guard theme == .ledger else { return false }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byTruncatingTail
+        let markFont = JotLedger.serifFont(size: min(18, frame.height * 0.44))
+        let mark = NSMutableAttributedString(
+            string: "Jot.",
+            attributes: [.font: markFont, .foregroundColor: keyText, .paragraphStyle: paragraph]
+        )
+        mark.addAttribute(.foregroundColor, value: JotLedger.spacePeriod(isDark: isDark),
+                          range: NSRange(location: 3, length: 1))
+        let languageFont = UIFont.systemFont(ofSize: min(12, frame.height * 0.30), weight: .medium)
+        let captionHeight = language == nil ? 0 : languageFont.lineHeight
+        let markFrame = CGRect(
+            x: frame.minX + 4, y: frame.midY - (markFont.lineHeight + captionHeight) / 2,
+            width: max(0, frame.width - 8), height: markFont.lineHeight
+        )
+        mark.draw(in: markFrame)
+        if let language {
+            (language as NSString).draw(in: CGRect(
+                x: markFrame.minX, y: markFrame.maxY, width: markFrame.width, height: captionHeight
+            ), withAttributes: [.font: languageFont, .foregroundColor: keyText, .paragraphStyle: paragraph])
+        }
+        return true
+    }
+
     func jotCapsuleFill(warm: Bool, pressed: Bool) -> UIColor {
         if warm { return pressed ? stripHexWarmPressedFill : stripHexWarmFill }
         return pressed ? stripHexPressedFill : stripHexFill
+    }
+}
+
+struct LedgerBarSpaceLabel: View {
+    let ink: Color
+    let isDark: Bool
+
+    var body: some View {
+        (Text("Jot").foregroundColor(ink) + Text(".").foregroundColor(Color(uiColor: JotLedger.spacePeriod(isDark: isDark))))
+            .font(.system(size: 17, weight: .bold, design: .serif))
+            .accessibilityLabel("Space")
     }
 }
 

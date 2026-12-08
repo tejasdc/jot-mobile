@@ -20,6 +20,20 @@ struct LedgerReadyLabel: View {
     }
 }
 
+struct LedgerOnboardingDemoKey: View {
+    let isActive: Bool
+
+    var body: some View {
+        HexMarkView(
+            size: 16,
+            color: isActive ? JotLedger.ink : HexTheme.textBase,
+            coreColor: isActive ? JotLedger.ink : nil
+        )
+        .frame(width: 34, height: 30)
+        .background(isActive ? JotLedger.amber : Color.white.opacity(0.09), in: Capsule())
+    }
+}
+
 struct OnboardingHexagon: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()

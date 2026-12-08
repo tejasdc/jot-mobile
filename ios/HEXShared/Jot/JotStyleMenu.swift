@@ -1,4 +1,5 @@
-import Foundation
+import SwiftUI
+import UIKit
 
 /// The Jot key menu's additions, drawn with the same rows as the language and style choices.
 @MainActor
@@ -37,4 +38,23 @@ struct JotStyleMenu {
             return Row(title: title) { onInsertRecent?(text) }
         }
     }
+}
+
+extension FullKeyboardPalette {
+    var jotMenuBackground: UIColor {
+        isDark ? JotLedger.uiColor(JotLedger.inkSoftHex) : KeyboardThemeColors.ledgerPaper.bubbleFill
+    }
+
+    var jotMenuCheckmark: UIColor {
+        isDark ? JotLedger.amberUI : JotLedger.uiColor(0x795300)
+    }
+
+    func jotMenuRowFill(isPressed: Bool) -> UIColor {
+        isPressed ? JotLedger.amberUI.withAlphaComponent(0.30) : JotLedger.menuSelectionUI
+    }
+}
+
+extension JotLedger {
+    static let menuSelectionUI = amberUI.withAlphaComponent(0.16)
+    static let menuSelection = Color(uiColor: menuSelectionUI)
 }

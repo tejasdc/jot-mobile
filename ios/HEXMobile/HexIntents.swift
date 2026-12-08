@@ -35,6 +35,8 @@ nonisolated struct WarmHexKeyboardIntent: AppIntent {
 }
 
 nonisolated struct HexShortcutsProvider: AppShortcutsProvider {
+    static var shortcutTileColor: ShortcutTileColor { .orange }
+
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: DictateWithHexIntent(),
@@ -43,7 +45,7 @@ nonisolated struct HexShortcutsProvider: AppShortcutsProvider {
                 "Start \(.applicationName) dictation",
             ],
             shortTitle: "Dictate",
-            systemImageName: "mic.fill"
+            systemImageName: "waveform.badge.mic"
         )
         AppShortcut(
             intent: WarmHexKeyboardIntent(),

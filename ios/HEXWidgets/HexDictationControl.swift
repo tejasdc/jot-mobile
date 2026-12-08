@@ -9,9 +9,10 @@ struct HexDictationControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: ToggleHexControlIntent()) {
-                Label("Dictate", systemImage: "mic.fill")
+                Label("Dictate", systemImage: "waveform.badge.mic")
                 Text("Jot")
             }
+            .tint(JotLedger.amber)
         }
         .displayName("Dictate with Jot")
         .description("Starts or finishes on-device dictation and copies the text.")

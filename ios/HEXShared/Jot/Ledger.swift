@@ -20,6 +20,11 @@ enum JotLedger {
     static let inkUI = uiColor(inkHex)
     static let amberUI = uiColor(amberHex)
 
+    /// The fine wordmark period needs the deeper amber on a paper key.
+    static func spacePeriod(isDark: Bool) -> UIColor {
+        isDark ? amberUI : uiColor(0x995D00)
+    }
+
     static func color(_ hex: UInt32) -> Color {
         Color(uiColor: uiColor(hex))
     }

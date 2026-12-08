@@ -277,8 +277,23 @@ def chrome(ios):
                 ".font(.system(size: 13, weight: .semibold, design: .monospaced))", "KeyboardWarmRemainingText")
     change_line(compact, "compact mark ink", r"HexMarkView\(size: 18, color: (?!p\.isDark)[^\n]+\)",
                 "HexMarkView(size: 18, color: p.isDark ? JotLedger.amber : p.textBase)", "KeyboardSurfaceView")
-    change_line(compact, "action key ink", r"return model\.returnKey\.isAction \? \.white : p\.textBase",
-                "return model.returnKey.isAction ? JotLedger.ink : p.textBase", "KeyboardSurfaceView")
+    compact.change(
+        "compact space signature",
+        r'^        Text\("space"\)\n            \.font\([^\n]+\)\n            \.foregroundStyle\(palette\.textMuted\)$',
+        r"^        LedgerBarSpaceLabel\(ink: palette\.textBase, isDark: palette\.isDark\)$",
+        lambda _: "        LedgerBarSpaceLabel(ink: palette.textBase, isDark: palette.isDark)", "TrackpadSpaceKey",
+    )
+    change_line(compact, "compact return color",
+                r"guard model\.returnKey\.isAction, !isTrackpadActive else \{ return nil \}",
+                "guard !isTrackpadActive else { return nil }", "KeyboardSurfaceView")
+    change_line(compact, "compact disabled return color", r": \(p\.actionDisabledFill, p\.actionDisabledFill\)",
+                ": (p.actionFill, p.actionFill)", "KeyboardSurfaceView")
+    change_line(compact, "compact disabled return ink",
+                r"if !model\.returnKeyEnabled \{ return p\.returnDisabledInk \}",
+                "if !model.returnKeyEnabled { return JotLedger.ink.opacity(0.55) }", "KeyboardSurfaceView")
+    change_line(compact, "compact action key ink",
+                r"return model\.returnKey\.isAction \? (?:\.white|JotLedger\.ink) : p\.textBase",
+                "return isTrackpadActive ? p.textBase : JotLedger.ink", "KeyboardSurfaceView")
     for label, fill in (("icon", "textMuted"), ("text", "textBase")):
         compact.change(
             f"Dictate {label} ink",
@@ -304,7 +319,42 @@ def chrome(ios):
         r"else if activeAction \{\n                    palette\.actionText$",
         lambda _: "                    palette.actionText", "KeyboardKeyPlaneView",
     )
+    for name, old, new in (
+        ("Ledger action return", r"let isAction = returnStyle\.isAction && !hideGlyphs",
+         "let isAction = (returnStyle.isAction || palette.theme == .ledger) && !hideGlyphs"),
+        ("disabled Ledger return fill", r"palette\.actionDisabledFill", "palette.ledgerDisabledReturnFill"),
+        ("disabled Ledger return ink", r"palette\.returnDisabledInk", "palette.ledgerDisabledReturnInk"),
+    ):
+        change_line(plane, name, old, new, "KeyboardKeyPlaneView")
+    space = "                if showGlyphs(), palette.drawSpaceSignature(in: labelFrame, language: ledgerSpaceLanguage) { continue }"
+    plane.change(
+        "Ledger space signature",
+        rf"(?<!{re.escape(space)}\n)^(                guard showGlyphs\(\), let spaceLabel else \{{ continue \}})$",
+        rf"^{re.escape(space)}$", lambda m: space + "\n" + m[1], "KeyboardKeyPlaneView",
+    )
+    language = "    var ledgerSpaceLanguage: String? { didSet { if ledgerSpaceLanguage != oldValue { setNeedsDisplay() } } }"
+    plane.change(
+        "Ledger space language field",
+        rf"^(    var spaceLabel: String\?[^\n]*)$(?!\n{re.escape(language)}$)",
+        rf"^{re.escape(language)}$", lambda m: m[1] + "\n" + language, "KeyboardKeyPlaneView",
+    )
     plane.save()
+
+    keyboard = Source(ios, "HEXShared/FullKeyboard/View/FullKeyboardView.swift")
+    language = "        plane.ledgerSpaceLanguage = languages.spaceLabel"
+    keyboard.change(
+        "Ledger bilingual space label",
+        rf"^(    private func refreshSpaceLabel\(\) \{{)$(?!\n{re.escape(language)}$)",
+        rf"^{re.escape(language)}$", lambda m: m[1] + "\n" + language, "FullKeyboardView",
+    )
+    keyboard.save()
+
+    fixture = Source(ios, "HEXMobile/FullKeyboardSnapshotStage.swift")
+    change_line(fixture, "multilingual space fixture",
+                r"view\.languageOverride = FullKeyboardSnapshotStage\.layout",
+                'view.languageOverride = state == "multilingual" ? nil : FullKeyboardSnapshotStage.layout',
+                "FullKeyboardFixture")
+    fixture.save()
 
     keys = Source(ios, "HEXShared/FullKeyboard/HexKeyViews.swift")
     change_line(keys, "Jot key ink", r"private var ink: UIColor \{ inStrip \? palette\.textBase : palette\.keyText \}",

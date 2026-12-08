@@ -17,14 +17,13 @@ struct HexDictationLiveActivity: Widget {
                     LockScreenBanner(state: context.state, isStale: context.isStale)
                 }
             } compactLeading: {
-                HexDotMatrixBadge(columns: 9, rows: 5, pitch: 2.2, cooling: isCooling)
+                HexMarkView(size: 18)
                     .padding(.leading, 2)
             } compactTrailing: {
                 if isRecording {
                     Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
-                        .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(HexTheme.warmPearl)
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(JotLedger.amber)
                         .frame(maxWidth: 44, alignment: .trailing)
                         .padding(.trailing, 3)
                 } else {
@@ -34,9 +33,13 @@ struct HexDictationLiveActivity: Widget {
                         .padding(.trailing, 4)
                 }
             } minimal: {
-                HexDotMatrixBadge(columns: 7, rows: 5, pitch: 2.1, cooling: isCooling)
+                HexMarkView(
+                    size: 18,
+                    color: isCooling ? HexTheme.textMuted : HexTheme.textBase,
+                    coreColor: isRecording ? .red : nil
+                )
             }
-            .keylineTint(isRecording ? HexTheme.warmPearl : HexTheme.agentBlue)
+            .keylineTint(JotLedger.amber)
         }
     }
 }
@@ -61,18 +64,12 @@ private struct LockScreenBanner: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(HexTheme.textBase)
             } else {
-                HexDotMatrixBadge(
-                    columns: activeStage == .recording ? 25 : 19,
-                    rows: 7,
-                    pitch: 2.5,
-                    cooling: activeStage == .transcribing
-                )
+                LedgerLiveActivityStatus(isRecording: activeStage == .recording)
 
                 if activeStage == .recording {
                     Text(timerInterval: state.startedAt...Date.distantFuture, countsDown: false)
-                        .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(HexTheme.textMuted)
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(JotLedger.amber)
                 }
             }
 

@@ -19,6 +19,7 @@ final class KeyboardKeyPlaneView: UIView {
     /// or more ("Français"), else the dictation language's name ("English", "Norsk"), with
     /// the language dictations paste in while they're translated ("Español → English").
     var spaceLabel: String? { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
+    var ledgerSpaceLanguage: String? { didSet { if ledgerSpaceLanguage != oldValue { setNeedsDisplay() } } }
     /// A key just let go whose pop-up is still up: drawn held a moment longer, with it.
     var lingeringKind: KeyKind? { didSet { if lingeringKind != oldValue { invalidateChanges() } } }
     /// Called on every key going down, for clicks and haptics.
@@ -174,6 +175,7 @@ final class KeyboardKeyPlaneView: UIView {
                 // Apple's space bar unshades as it becomes the trackpad.
                 let fill = pressed.contains(.space) && !hideGlyphs ? palette.spaceHeldFill : palette.keyFill
                 context.fillKeycap(frame, fill: fill, shadow: palette.keyShadow, radius: radius)
+                if showGlyphs(), palette.drawSpaceSignature(in: labelFrame, language: ledgerSpaceLanguage) { continue }
                 guard showGlyphs(), let spaceLabel else { continue }
                 drawText(
                     spaceLabel,
@@ -183,17 +185,17 @@ final class KeyboardKeyPlaneView: UIView {
                 )
             case .returnKey:
                 let isPressed = pressed.contains(.returnKey) && returnIsEnabled
-                let isAction = returnStyle.isAction && !hideGlyphs
+                let isAction = (returnStyle.isAction || palette.theme == .ledger) && !hideGlyphs
                 let activeAction = isAction && returnIsEnabled
                 let fill: UIColor = if activeAction {
                     isPressed ? palette.actionPressedFill : palette.actionFill
                 } else if isAction {
-                    palette.actionDisabledFill
+                    palette.ledgerDisabledReturnFill
                 } else {
                     isPressed ? palette.functionHeldFill : palette.keyFill
                 }
                 let ink: UIColor = if !returnIsEnabled {
-                    palette.returnDisabledInk
+                    palette.ledgerDisabledReturnInk
                 } else if activeAction {
                     palette.actionText
                 } else {
