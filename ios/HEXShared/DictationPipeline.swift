@@ -123,6 +123,11 @@ nonisolated struct GreeklishSettings {
 /// Action Button, Control Center and Siri) and in-keyboard dictation
 /// (`KeyboardLocalDictation`), so a style and Lowercase apply on every path.
 ///
+/// Jot adds two steps. Spoken commands (`SpokenCommands`) run on the words as spoken, before
+/// any cleanup could remove the sentence a command refers to; text they shaped is then cleaned
+/// a line at a time and its bullets are left alone. My style (`MyStyleRewriter`) takes the
+/// place of the style formatter for that style, and falls back to Polished.
+///
 /// In order: Hinglish (Hindi in Latin letters, while that experiment is on) or Greeklish
 /// (Greek in Latin letters, while that one is on), Word replacements, learned fixes, custom vocabulary,
 /// deterministic spoken symbols, counts, and Numbers as digits, Clean up what I say
@@ -161,6 +166,10 @@ nonisolated struct DictationPipeline: Sendable {
     var endsWithPeriod = true
     /// Translate what I say's translator; nil is Apple's. Tests stand in for it.
     var translationEngine: TranslationEngine?
+    /// The word that starts a spoken command; empty turns commands off.
+    var commandTrigger = ""
+    /// Apple's on-device model for commands and My style; nil is Apple's. Tests stand in for it.
+    var writer: (any OnDeviceWriting)?
 
     /// Snapshot of processing preferences captured once when a dictation starts, shared by
     /// `DictationController` and `KeyboardLocalDictation` so neither path re-reads defaults mid-flight.
@@ -177,6 +186,7 @@ nonisolated struct DictationPipeline: Sendable {
         var hinglish = false
         var greeklish = false
         var endsWithPeriod = true
+        var commandTrigger = ""
 
         /// Custom vocabulary plus the learned fixes' meant words, for speech recognition hints.
         var recognitionHints: [String] {
@@ -195,7 +205,8 @@ nonisolated struct DictationPipeline: Sendable {
             cleanupTagger: CleanupTaggerSettings = CleanupTaggerSettings(),
             hinglish: HinglishSettings = HinglishSettings(),
             greeklish: GreeklishSettings = GreeklishSettings(),
-            period: DictationPeriodSettings = DictationPeriodSettings()
+            period: DictationPeriodSettings = DictationPeriodSettings(),
+            commands: SpokenCommandSettings = SpokenCommandSettings()
         ) -> Preferences {
             Preferences(
                 style: style,
@@ -209,7 +220,8 @@ nonisolated struct DictationPipeline: Sendable {
                 cleanupTagger: cleanupTagger.isEnabled,
                 hinglish: hinglish.isEnabled,
                 greeklish: greeklish.isEnabled,
-                endsWithPeriod: period.isEnabled
+                endsWithPeriod: period.isEnabled,
+                commandTrigger: commands.trigger
             )
         }
     }
@@ -228,7 +240,9 @@ nonisolated struct DictationPipeline: Sendable {
         hinglish: Bool = false,
         greeklish: Bool = false,
         endsWithPeriod: Bool = true,
-        translationEngine: TranslationEngine? = nil
+        translationEngine: TranslationEngine? = nil,
+        commandTrigger: String = "",
+        writer: (any OnDeviceWriting)? = nil
     ) {
         self.style = style
         self.language = language
@@ -244,6 +258,8 @@ nonisolated struct DictationPipeline: Sendable {
         self.greeklish = greeklish
         self.endsWithPeriod = endsWithPeriod
         self.translationEngine = translationEngine
+        self.commandTrigger = commandTrigger
+        self.writer = writer
     }
 
     init(
@@ -265,7 +281,8 @@ nonisolated struct DictationPipeline: Sendable {
             hinglish: preferences.hinglish,
             greeklish: preferences.greeklish,
             endsWithPeriod: preferences.endsWithPeriod,
-            translationEngine: translationEngine
+            translationEngine: translationEngine,
+            commandTrigger: preferences.commandTrigger
         )
     }
 
@@ -287,6 +304,31 @@ nonisolated struct DictationPipeline: Sendable {
         var translationFailure: TranslationFailure?
         /// What Hex inserts.
         var formatted: String
+        /// Spoken instructions that couldn't be applied.
+        var commandFailures: [String] = []
+        var usedCommands = false
+        /// Why My style went in as Polished.
+        var styleFallback: MyStyleFallback?
+        var rewritten = false
+
+        /// `heard`, when the inserted text can be compared with it to learn from edits.
+        var learnable: String? {
+            translated == nil && !usedCommands && !rewritten ? heard : nil
+        }
+
+        var historyEntry: DictationHistoryEntry {
+            DictationHistoryEntry(
+                text: formatted,
+                original: heard,
+                failedInstructions: commandFailures,
+                styleNote: styleFallback?.note
+            )
+        }
+
+        /// What the keyboard's bar says after inserting it, if anything.
+        var note: String? {
+            historyEntry.notes.first
+        }
     }
 
     /// `translationSource` is the dictation language as Apple Speech names it; nil reads
@@ -330,28 +372,55 @@ nonisolated struct DictationPipeline: Sendable {
         )
         let spelled = SoundAlikeSpelling.apply(vocabulary, to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
-        let tagged: String
-        if style == .verbatim || spelled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            tagged = spelled
+        let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
+        let commanded: SpokenCommands.Result
+        if commandTrigger.isEmpty {
+            commanded = SpokenCommands.Result(text: spelled)
         } else {
+            let language = language
+            commanded = await SpokenCommands.apply(to: spelled, trigger: commandTrigger) { instruction, text in
+                await writer.apply(instruction: instruction, to: text, language: language)
+            }
+        }
+        func tidy(_ text: String) async -> String {
+            guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return text
+            }
             let counted = SpokenCleanupRules.spokenCounts(
-                in: SpokenCleanupRules.spokenSymbols(in: spelled, language: language),
+                in: SpokenCleanupRules.spokenSymbols(in: text, language: language),
                 language: language
             )
             let deterministic = numbersAsDigits
                 ? SpokenNumbers.digits(in: counted, language: language, protectedTerms: protectedTerms)
                 : counted
             if !cleanupTagger {
-                tagged = deterministic
+                return deterministic
             } else if !SpeechLanguagePicker.isEnglish(language) {
-                tagged = SpokenCleanupRules.clean(deterministic, language: language)
+                return SpokenCleanupRules.clean(deterministic, language: language)
             } else if let cleanupOverride, let overridden = await cleanupOverride(deterministic) {
-                tagged = overridden
-            } else {
-                tagged = deterministic
+                return overridden
             }
+            return deterministic
         }
-        let refined = await refine?(tagged) ?? tagged
+        let tagged: String
+        if commanded.hadCommands {
+            var lines: [String] = []
+            for line in commanded.text.components(separatedBy: "\n") {
+                if line.hasPrefix("- ") {
+                    lines.append(line)
+                } else {
+                    lines.append(await tidy(line))
+                }
+            }
+            tagged = lines.joined(separator: "\n")
+        } else {
+            tagged = await tidy(commanded.text)
+        }
+        // Apple Intelligence's cleanup would flatten the lines a command made.
+        var refined = tagged
+        if !commanded.hadCommands, let refine {
+            refined = await refine(tagged)
+        }
         let outcome = await DictationTranslator.translate(
             refined,
             source: source,
@@ -367,6 +436,18 @@ nonisolated struct DictationPipeline: Sendable {
             : romanized
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
+        let finished = translated ?? cleaned
+        var styleFallback: MyStyleFallback?
+        var rewrittenText: String?
+        if style == .myStyle, !finished.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let spokenMarks = TranscriptFormatter.spoken(finished, formatLists, spokenPunctuation, formatLanguage)
+            switch await MyStyleRewriter.rewrite(spokenMarks, language: formatLanguage, writer: writer) {
+            case .success(let text): rewrittenText = text
+            case .failure(let error): styleFallback = error.fallback
+            }
+        }
+        let formatted = rewrittenText.map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod) }
+            ?? format(finished, language: formatLanguage, keepingBullets: commanded.hadCommands)
         return Stages(
             heard: heard,
             fixed: fixed,
@@ -375,7 +456,11 @@ nonisolated struct DictationPipeline: Sendable {
             cleaned: cleaned,
             translated: translated,
             translationFailure: outcome.failure,
-            formatted: format(translated ?? cleaned, language: formatLanguage)
+            formatted: formatted,
+            commandFailures: commanded.failedInstructions,
+            usedCommands: commanded.hadCommands,
+            styleFallback: styleFallback,
+            rewritten: rewrittenText != nil
         )
     }
 
@@ -385,15 +470,29 @@ nonisolated struct DictationPipeline: Sendable {
     /// "οδος"), where Swift's `lowercased()` always gives σ, then, in French, the spaces before
     /// `? ! ; :` and inside `« »` that the styles take out (`FrenchSpacing`; Verbatim keeps the
     /// model's).
-    func format(_ text: String, language: String?) -> String {
-        let styled = TranscriptFormatter.format(
-            text,
-            style: style,
-            language: language,
-            lists: formatLists,
-            punctuation: spokenPunctuation,
-            endsWithPeriod: endsWithPeriod
-        )
+    func format(_ text: String, language: String?, keepingBullets: Bool = false) -> String {
+        func inStyle(_ text: String) -> String {
+            TranscriptFormatter.format(
+                text,
+                style: style,
+                language: language,
+                lists: formatLists,
+                punctuation: spokenPunctuation,
+                endsWithPeriod: endsWithPeriod
+            )
+        }
+        let styled = keepingBullets
+            ? text.components(separatedBy: "\n").map { $0.hasPrefix("- ") ? $0 : inStyle($0) }.joined(separator: "\n")
+            : inStyle(text)
+        return finishing(styled, language: language, dropsFullStops: false)
+    }
+
+    /// What every style ends with. `dropsFullStops` is for a rewrite, which the formatter, that
+    /// drops them for its own styles, never saw.
+    private func finishing(_ text: String, language: String?, dropsFullStops: Bool) -> String {
+        let styled = dropsFullStops
+            ? text.components(separatedBy: "\n").map(TranscriptFormatter.droppingFinalFullStop).joined(separator: "\n")
+            : text
         let spelled = VocabularySpelling.apply(vocabulary + DictationCorrections.spellings(corrections), to: styled)
         let cased = lowercase ? spelled.lowercased(with: nil) : spelled
         return style == .verbatim ? cased : FrenchSpacing.apply(cased, language: language)

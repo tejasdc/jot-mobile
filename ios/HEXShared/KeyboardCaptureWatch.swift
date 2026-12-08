@@ -68,6 +68,8 @@ nonisolated struct KeyboardResult: Equatable, Sendable {
     let heard: String?
     let stages: DictationStages?
     let translationFailure: TranslationFailure?
+    /// A command that couldn't be applied, or why My style wasn't.
+    let note: String?
     let expiresAt: TimeInterval?
 
     init(
@@ -76,6 +78,7 @@ nonisolated struct KeyboardResult: Equatable, Sendable {
         heard: String? = nil,
         stages: DictationStages? = nil,
         translationFailure: TranslationFailure? = nil,
+        note: String? = nil,
         expiresAt: TimeInterval? = nil
     ) {
         self.id = id
@@ -83,6 +86,7 @@ nonisolated struct KeyboardResult: Equatable, Sendable {
         self.heard = heard
         self.stages = stages
         self.translationFailure = translationFailure
+        self.note = note
         self.expiresAt = expiresAt
     }
 
@@ -181,7 +185,8 @@ nonisolated enum KeyboardLocalCapturePhase: Equatable, Sendable {
                 transcript: result.transcript,
                 heard: result.heard,
                 stages: result.stages,
-                translationFailure: result.translationFailure
+                translationFailure: result.translationFailure,
+                jotNote: result.note
             )
         case .failed(let message, let until):
             guard until > now else { return nil }

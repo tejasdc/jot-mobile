@@ -793,6 +793,7 @@ final class DictationController {
                     return
                 }
                 let formatted = stages.formatted
+                DictationHistory().add(stages.historyEntry)
                 self.recordingDuration = 0
                 self.transcript = formatted
                 if keyboardJobID == nil && !formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -827,10 +828,11 @@ final class DictationController {
                     self.keyboardResult = KeyboardResult(
                         id: UUID().uuidString,
                         transcript: formatted,
-                        // A translation's words can't be compared with what was heard.
-                        heard: session.sharesHeard && translated == nil ? stages.heard : nil,
+                        // Nor can a command's or a rewrite's words be compared with what was heard.
+                        heard: session.sharesHeard ? stages.learnable : nil,
                         stages: dictationStages,
                         translationFailure: stages.translationFailure,
+                        note: stages.note,
                         expiresAt: self.now() + Self.resultDeliveryTTL
                     )
                     self.setKeyboardMessage(nil)
@@ -1121,7 +1123,8 @@ final class DictationController {
                 heard: keyboardResult?.heard,
                 stages: keyboardResult?.stages,
                 translationFailure: keyboardResult?.translationFailure,
-                messageAt: displayedMessage?.at
+                messageAt: displayedMessage?.at,
+                jotNote: keyboardResult?.note
             )
         )
     }

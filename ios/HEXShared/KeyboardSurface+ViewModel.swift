@@ -200,10 +200,12 @@ final class KeyboardViewModel: ObservableObject {
             if let dictationBlock { return .dictationBlock(dictationBlock) }
             if let statusMessage { return .message(statusMessage, isFailure: true) }
             if let translationNote { return .translationNote(translationNote) }
+            if let jotNote { return .message(jotNote, isFailure: false) }
             return isWarmAvailable ? .warm : .none
         case .idle:
             if let dictationBlock { return .dictationBlock(dictationBlock) }
             if let translationNote { return .translationNote(translationNote) }
+            if let jotNote { return .message(jotNote, isFailure: false) }
             if let statusMessage { return .message(statusMessage, isFailure: false) }
             if let stoppedNote { return .message("\(stoppedNote.title). \(stoppedNote.detail)", isFailure: false) }
             return isWarmAvailable ? .warm : .none
@@ -308,6 +310,9 @@ final class KeyboardViewModel: ObservableObject {
     /// The last dictation went in as spoken while Translate what I say was on: both keyboards
     /// say so for a few seconds, with the fix, which opens Hex's Settings.
     @Published var translationNote: TranslationFailure?
+    /// The last dictation had a command that couldn't be applied, or went in as Polished
+    /// instead of My style: both keyboards say so for a few seconds.
+    @Published var jotNote: String?
     /// Translate what I say's target whether it is on or off, for the keyboards' Translate to
     /// <language> switch; nil hides the switch (no Apple translation before iOS 26).
     @Published var translationLanguage: String?

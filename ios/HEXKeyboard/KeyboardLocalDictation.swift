@@ -1000,11 +1000,12 @@ final class KeyboardLocalDictation {
                 )
                 let steps = await DictationPipeline(preferences: preferences, language: language.identifier)
                     .run(heard, translationSource: language.locale.language)
+                DictationHistory().add(steps.historyEntry)
                 guard !steps.formatted.isEmpty else { return }
                 Self.hold(
                     resultID: UUID().uuidString,
                     text: steps.formatted,
-                    heard: steps.translated == nil ? steps.heard : nil,
+                    heard: steps.learnable,
                     document: record.document,
                     stoppedAfter: record.cutShort ? record.seconds : nil
                 )
@@ -1133,9 +1134,11 @@ final class KeyboardLocalDictation {
                     KeyboardProbeLog.shared.write("pasted as spoken: \(failure.source)->\(failure.target) \(failure.reason.rawValue) \(failure.detail ?? "")")
                 }
                 guard !Task.isCancelled else { return }
-                // A translation's words can't be compared with what was heard, so it isn't learned from.
+                DictationHistory().add(steps.historyEntry)
+                // A translation's, command's or rewrite's words can't be compared with what was
+                // heard, so they aren't learned from.
                 let resultID = UUID().uuidString
-                let learnable = translated == nil ? steps.heard : nil
+                let learnable = steps.learnable
                 guard let self, !job.interrupted else {
                     // The keyboard hid before it finished, or is gone: the next one delivers it.
                     if !text.isEmpty {
@@ -1171,7 +1174,8 @@ final class KeyboardLocalDictation {
                         transcript: text,
                         heard: learnable,
                         stages: stages,
-                        translationFailure: steps.translationFailure
+                        translationFailure: steps.translationFailure,
+                        note: steps.note
                     )
                 ))
             } catch {

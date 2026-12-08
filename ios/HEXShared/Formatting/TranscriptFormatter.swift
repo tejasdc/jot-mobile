@@ -5,6 +5,10 @@ nonisolated enum DictationStyle: String, Codable, CaseIterable, Sendable {
     case casual
     case notes
     case verbatim
+    /// Jot: the dictation rewritten in the speaker's own style on device (`MyStyleRewriter`,
+    /// run by `DictationPipeline`). The formatter alone writes it as Polished, which is also
+    /// what goes in when the rewrite can't.
+    case myStyle
 
     var label: String {
         switch self {
@@ -12,6 +16,7 @@ nonisolated enum DictationStyle: String, Codable, CaseIterable, Sendable {
         case .casual: String(localized: "Casual")
         case .notes: String(localized: "Notes")
         case .verbatim: String(localized: "Verbatim")
+        case .myStyle: String(localized: "My style")
         }
     }
 
@@ -21,6 +26,7 @@ nonisolated enum DictationStyle: String, Codable, CaseIterable, Sendable {
         case .casual: String(localized: "Texting: lowercase start, no final period")
         case .notes: String(localized: "Short lines, a list for several items")
         case .verbatim: String(localized: "Exact words from the model")
+        case .myStyle: String(localized: "Thinking out loud, written your way")
         }
     }
 
@@ -83,7 +89,7 @@ nonisolated enum TranscriptFormatter {
         case .verbatim:
             return collapseHorizontalSpaces(in: trimmed)
 
-        case .polished:
+        case .polished, .myStyle:
             return polishSentences(cleaned(), english: english, unspaced: unspaced)
 
         case .casual:
@@ -96,7 +102,7 @@ nonisolated enum TranscriptFormatter {
 
     /// Spoken lists, then spoken punctuation: lists first, so "dash … dash …" stays a list and
     /// "comma, new line" keeps its comma.
-    private static func spoken(_ text: String, _ lists: Bool, _ punctuation: Bool, _ language: String?) -> String {
+    static func spoken(_ text: String, _ lists: Bool, _ punctuation: Bool, _ language: String?) -> String {
         let listed = lists ? SpokenLists.format(text, language: language) : text
         return punctuation ? SpokenPunctuation.format(listed, language: language) : listed
     }

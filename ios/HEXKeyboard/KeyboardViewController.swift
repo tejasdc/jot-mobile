@@ -63,6 +63,7 @@ final class KeyboardViewController: UIInputViewController {
     private var pendingHostContext: DispatchWorkItem?
     /// Hides the translation note (`showTranslationNote`).
     private var translationNoteWork: DispatchWorkItem?
+    private var jotNoteWork: DispatchWorkItem?
     /// How long the note that a dictation went in as spoken stays up.
     static let translationNoteDuration: TimeInterval = 8
     private var isShown = false
@@ -1069,6 +1070,7 @@ final class KeyboardViewController: UIInputViewController {
             heard: snap.heard,
             stages: snap.stages,
             translationFailure: snap.translationFailure,
+            note: snap.jotNote,
             source: source
         )
         if source == "keyboard" {
@@ -1139,6 +1141,7 @@ final class KeyboardViewController: UIInputViewController {
         heard: String?,
         stages: DictationStages?,
         translationFailure: TranslationFailure? = nil,
+        note: String? = nil,
         source: String
     ) {
         // A two-thumb Dictate's words replace the range it picked, if the field still shows
@@ -1181,6 +1184,21 @@ final class KeyboardViewController: UIInputViewController {
             bridge.recordSuccessfulDictation()
         }
         showTranslationNote(translationFailure)
+        showJotNote(note)
+    }
+
+    private func showJotNote(_ note: String?) {
+        jotNoteWork?.cancel()
+        jotNoteWork = nil
+        if viewModel.jotNote != note {
+            viewModel.jotNote = note
+            fullKeyboard?.refreshStrip()
+        }
+        guard let note else { return }
+        UIAccessibility.post(notification: .announcement, argument: note)
+        let work = DispatchWorkItem { [weak self] in self?.showJotNote(nil) }
+        jotNoteWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.translationNoteDuration, execute: work)
     }
 
     /// Translate what I say pasted a dictation as spoken: both keyboards say so with the fix

@@ -923,7 +923,7 @@ final class FullKeyboardView: UIView {
             statusText: status,
             clipboard: clipboardOffer,
             fullAccessHint: showsFullAccessHint && !model.hasFullAccess,
-            notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? modelNotice
+            notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? jotNotice ?? modelNotice
         )
     }
 
@@ -950,6 +950,11 @@ final class FullKeyboardView: UIView {
             model.onDismissTranslationNote?()
             return
         }
+        if (allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice) == nil, jotNotice != nil {
+            model.jotNote = nil
+            refreshStrip()
+            return
+        }
         dismissModelNotice()
     }
 
@@ -957,6 +962,12 @@ final class FullKeyboardView: UIView {
     private var stoppedNotice: KeyboardStripNotice? {
         guard let note = model.stoppedNote else { return nil }
         return KeyboardStripNotice(title: note.title, detail: note.detail, button: String(localized: "Paste"))
+    }
+
+    /// `KeyboardViewModel.jotNote` on the full keyboard's strip.
+    private var jotNotice: KeyboardStripNotice? {
+        guard model.hasFullAccess, let note = model.jotNote else { return nil }
+        return KeyboardStripNotice(title: note, detail: "", button: "", dismissible: true)
     }
 
     /// The last dictation went in as spoken while Translate what I say was on: what happened,
@@ -1161,7 +1172,7 @@ final class FullKeyboardView: UIView {
         let bar = CGRect(x: 0, y: appliedLift, width: bounds.width, height: m.stripTop + m.stripHeight)
         guard bar.contains(point), !showsRecording, emojiPanel == nil, styleMenu == nil,
               !(showsFullAccessHint && !model.hasFullAccess), vocabularyNotice == nil, stoppedNotice == nil, translationNotice == nil,
-              modelNotice == nil
+              jotNotice == nil, modelNotice == nil
         else { return false }
         return model.stagePhase == .idle || model.stagePhase == .failed
     }

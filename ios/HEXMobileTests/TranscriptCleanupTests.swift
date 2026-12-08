@@ -1239,15 +1239,16 @@ final class SpokenCleanupRulesTests: XCTestCase {
         func styled(_ text: String) -> [String] {
             DictationStyle.allCases.map { TranscriptFormatter.format(text, style: $0) }
         }
-        // Polished, Casual, Notes, Verbatim.
+        // Polished, Casual, Notes, Verbatim, and My style (Polished until it is rewritten).
         XCTAssertEqual(styled("Sounds good, see you at 5."), [
             "Sounds good, see you at 5.", "sounds good, see you at 5", "Sounds good, see you at 5",
-            "Sounds good, see you at 5.",
+            "Sounds good, see you at 5.", "Sounds good, see you at 5.",
         ])
         XCTAssertEqual(styled("Um, buy milk. Call the dentist. Book the flights."), [
             "Buy milk. Call the dentist. Book the flights.", "buy milk. call the dentist. book the flights",
             "- Buy milk\n- Call the dentist\n- Book the flights",
             "Um, buy milk. Call the dentist. Book the flights.",
+            "Buy milk. Call the dentist. Book the flights.",
         ])
         // An already punctuated sentence reads the same in Polished and Verbatim.
         XCTAssertEqual(styled("I'll be there in 10."), [
@@ -1869,7 +1870,7 @@ final class SpokenListsTests: XCTestCase {
         }
         XCTAssertEqual(
             DictationStyle.allCases.map { TranscriptFormatter.format("Test 1, 2, 3", style: $0, language: "en-US", lists: true) },
-            ["Test 1, 2, 3.", "test 1, 2, 3", "Test 1, 2, 3", "Test 1, 2, 3"]
+            ["Test 1, 2, 3.", "test 1, 2, 3", "Test 1, 2, 3", "Test 1, 2, 3", "Test 1, 2, 3."]
         )
     }
 
@@ -1884,6 +1885,7 @@ final class SpokenListsTests: XCTestCase {
             "so the plan is:\n1. Call the bank\n2. Pay rent\nthanks!",
             "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
             heard,
+            "So the plan is:\n1. Call the bank.\n2. Pay rent.\nThanks!",
         ])
         XCTAssertEqual(
             TranscriptFormatter.format("Groceries, bullet, eggs, bullet, milk.", style: .polished, language: "en-US", lists: true),
@@ -1907,6 +1909,7 @@ final class SpokenListsTests: XCTestCase {
             "so the plan is:\n1. Call the bank\n2. Pay rent\nthanks!",
             "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
             heard,
+            "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
         ])
         XCTAssertEqual(
             TranscriptFormatter.format("首先，买牛奶。其次，给妈妈打电话。", style: .polished, language: "zh-CN", lists: true, endsWithPeriod: false),
@@ -2414,6 +2417,7 @@ final class SpokenPunctuationTests: XCTestCase {
             "okay so here is the plan: we leave at noon. see you there!",
             "- So here is the plan: we leave at noon\n- See you there!",
             heard,
+            "Okay, so here is the plan: we leave at noon. See you there!",
         ])
         XCTAssertEqual(
             TranscriptFormatter.format("love you smiley face", style: .polished, language: "en-US", punctuation: true),

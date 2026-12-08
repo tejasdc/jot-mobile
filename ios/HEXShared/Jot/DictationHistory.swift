@@ -1,0 +1,95 @@
+import Foundation
+
+/// One finished dictation: what was inserted and what was said.
+nonisolated struct DictationHistoryEntry: Codable, Identifiable, Equatable, Sendable {
+    var id = UUID()
+    var date = Date()
+    /// What Jot wrote.
+    var text: String
+    /// What the speech model heard, before commands, cleanup and style.
+    var original: String
+    var failedInstructions: [String] = []
+    /// Why My style wasn't used, when it was asked for.
+    var styleNote: String?
+
+    /// What there is to say about it, in History and the keyboard's bar.
+    var notes: [String] {
+        failedInstructions.map { "Couldn't apply: \($0)" } + (styleNote.map { [$0] } ?? [])
+    }
+}
+
+/// History, on this iPhone only: one file per dictation in the App Group, so the app and the
+/// keyboard can both add without either overwriting the other.
+nonisolated struct DictationHistory {
+    static let limit = 200
+
+    let folder: URL?
+
+    init(folder: URL? = DictationHistory.sharedFolder) {
+        self.folder = folder
+    }
+
+    static var sharedFolder: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)?
+            .appendingPathComponent("History", isDirectory: true)
+    }
+
+    func add(_ entry: DictationHistoryEntry) {
+        guard let folder, !entry.original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let data = try? JSONEncoder().encode(entry) else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The name sorts by time, so reading the newest needs no other index.
+        let name = String(format: "%017.3f-%@.json", entry.date.timeIntervalSince1970, entry.id.uuidString)
+        try? data.write(
+            to: folder.appendingPathComponent(name),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+        for old in files().dropFirst(Self.limit) {
+            try? FileManager.default.removeItem(at: old)
+        }
+    }
+
+    /// Newest first.
+    func entries(limit: Int = DictationHistory.limit) -> [DictationHistoryEntry] {
+        files().prefix(limit).compactMap { url in
+            (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(DictationHistoryEntry.self, from: $0) }
+        }
+    }
+
+    func delete(_ id: UUID) {
+        for url in files() where url.lastPathComponent.contains(id.uuidString) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func clear() {
+        guard let folder else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func files() -> [URL] {
+        guard let folder,
+              let all = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        else { return [] }
+        return all.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
+    /// The old Jot app left its last 20 dictations in the App Group for its keyboard
+    /// (`transcript-history.json`). Brought in once; the old file is then removed.
+    func importOldJotHistory() {
+        guard let folder else { return }
+        let url = folder.deletingLastPathComponent().appendingPathComponent("transcript-history.json")
+        struct Old: Decodable {
+            let id: UUID
+            let text: String
+            let createdAt: Date
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: url), let old = try? decoder.decode([Old].self, from: data) else { return }
+        for entry in old {
+            add(DictationHistoryEntry(id: entry.id, date: entry.createdAt, text: entry.text, original: entry.text))
+        }
+        try? FileManager.default.removeItem(at: url)
+    }
+}

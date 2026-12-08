@@ -1105,7 +1105,8 @@ final class DictationControllerTests: XCTestCase {
         for (cleanup, lower) in [(false, false), (true, false), (false, true)] {
             tagger.isEnabled = cleanup
             lowercase.isEnabled = lower
-            for style in DictationStyle.allCases {
+            // My style rewrites with Apple Intelligence, which differs by run: MyStyleTests.
+            for style in DictationStyle.allCases where style != .myStyle {
                 controller.clearTranscript()
                 controller.startRecording(keyboardJobID: "parity-\(style)-\(cleanup)-\(lower)", styleOverride: style)
                 try await settle()
