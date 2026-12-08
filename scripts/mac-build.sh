@@ -3,7 +3,8 @@
 #   ssh -i /root/.ssh/mac_ed25519 tejasdc@<mac> 'bash -s -- test <branch>' < scripts/mac-build.sh
 # It works in ~/Library/Caches/jot-build (a detached worktree of ~/workspace/jot-mobile),
 # so no checkout anyone is using is touched. Simulator builds need no signing and prompt
-# for nothing.
+# for nothing. `testflight` archives and uploads the branch (scripts/testflight.sh) as a
+# one-off job in the logged-in session, where codesign can reach the signing key.
 set -euo pipefail
 
 action="${1:-test}"
@@ -27,10 +28,28 @@ if ! xcodegen --version 2>/dev/null | grep -qE '2\.(4[6-9]|[5-9][0-9])'; then
 fi
 (cd "$src/ios" && xcodegen generate --quiet)
 
+if [[ "$action" == testflight ]]; then
+  job="$(mktemp -d -t jot-release)"
+  label="nyc.tejas.jot-release.$$"
+  : > "$job/out"
+  # launchd may start a submitted job again when it ends; the marker makes that a no-op.
+  launchctl submit -l "$label" -o "$job/out" -e "$job/out" -- /bin/bash -c \
+    "[ -e '$job/started' ] && exit 0; touch '$job/started'; export PATH='$cache/tools/xcodegen/bin:/opt/homebrew/bin':\$PATH; JOT_RELEASE_DIR='$cache/release' JOT_DERIVED_DATA_PATH='$cache/dd-release' '$src/scripts/testflight.sh'; echo JOB-EXIT=\$?"
+  code=""
+  for _ in $(seq 1 720); do
+    code="$(sed -n 's/^JOB-EXIT=//p' "$job/out" | head -1)"
+    [[ -n "$code" ]] && break
+    sleep 5
+  done
+  launchctl remove "$label" 2>/dev/null || true
+  cat "$job/out"
+  exit "${code:-1}"
+fi
+
 case "$action" in
   build) xcode_action=build-for-testing ;;
   test) xcode_action=test ;;
-  *) echo "usage: mac-build.sh build|test [branch]" >&2; exit 2 ;;
+  *) echo "usage: mac-build.sh build|test|testflight [branch]" >&2; exit 2 ;;
 esac
 
 udid="$(xcrun simctl list devices available | sed -nE 's/^ +iPhone 17 Pro \(([0-9A-F-]+)\).*/\1/p' | head -1)"
