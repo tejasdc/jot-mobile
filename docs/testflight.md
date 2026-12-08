@@ -41,7 +41,7 @@ Mac session with an iOS need (see TESTING.md).
   which asks for no password.
 - **App Intent descriptions naming Apple products** ("iPhone", "Siri"): App Store Connect
   rejects the build while processing it. Say "device".
-- **Not listed in TestFlight on the phone:** an internal tester who never accepted the
-  invitation does not see the app. Resend it (App Store Connect API,
+- **Not listed in TestFlight on the phone:** likely an internal tester who never accepted
+  the invitation (not yet confirmed). Resend it (App Store Connect API,
   `betaTesterInvitations`) and have him tap View in TestFlight in the email. TestFlight
   names the app `Jot..`, from its App Store record. (Dec 8: build was available, app absent.)
