@@ -154,6 +154,7 @@ targets:
       - HEXWidgets
       - HEXActivity
       - HEXShared/HexTheme.swift
+      - HEXShared/Jot/Ledger.swift
     info:
       path: HEXWidgets/Info.plist
       properties:

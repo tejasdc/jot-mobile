@@ -280,18 +280,19 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
 
     /// Matches OpenCode iOS `pearlPalette(dark:)` (`DotScopeView.swift:363-372`).
     static func palette(isDark: Bool, pose: DotScopePose, saturation: Float = 1.0) -> DotScopePalette {
+        // Jot's amber (`JotLedger`) while listening, a paler one while transcribing.
         let you = isDark
-            ? SIMD3<Float>(0.86, 0.83, 0.77)
-            : SIMD3<Float>(0.62, 0.53, 0.40)
+            ? SIMD3<Float>(1.00, 0.72, 0.10)
+            : SIMD3<Float>(0.72, 0.50, 0.04)
         let youCore = isDark
-            ? SIMD3<Float>(0.98, 0.96, 0.92)
-            : SIMD3<Float>(0.47, 0.38, 0.26)
+            ? SIMD3<Float>(1.00, 0.86, 0.50)
+            : SIMD3<Float>(0.52, 0.36, 0.02)
         let agent = isDark
-            ? SIMD3<Float>(0.70, 0.75, 0.84)
-            : SIMD3<Float>(0.40, 0.47, 0.58)
+            ? SIMD3<Float>(0.85, 0.75, 0.54)
+            : SIMD3<Float>(0.50, 0.42, 0.26)
         let agentCore = isDark
-            ? SIMD3<Float>(0.92, 0.95, 1.00)
-            : SIMD3<Float>(0.24, 0.31, 0.43)
+            ? SIMD3<Float>(0.97, 0.92, 0.80)
+            : SIMD3<Float>(0.34, 0.28, 0.16)
         let coral = isDark
             ? SIMD3<Float>(1.00, 0.38, 0.31)
             : SIMD3<Float>(0.82, 0.24, 0.20)
@@ -337,8 +338,8 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
         guard isDark else {
             let coral = SIMD3<Float>(0.82, 0.22, 0.18)
             return DotScopePalette(
-                base: mix3(SIMD3<Float>(0.20, 0.20, 0.23), coral, pose.fail),
-                core: mix3(SIMD3<Float>(0.07, 0.07, 0.09), coral, pose.fail),
+                base: mix3(SIMD3<Float>(0.72, 0.50, 0.04), coral, pose.fail),
+                core: mix3(SIMD3<Float>(0.45, 0.30, 0.00), coral, pose.fail),
                 plate: clear, rim: clear, shadow: clear
             )
         }
@@ -346,10 +347,10 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
             let l = SIMD3<Float>(repeating: 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z)
             return pointwiseMin(pointwiseMax(l + (c - l) * saturation, SIMD3<Float>(repeating: 0)), SIMD3<Float>(repeating: 1))
         }
-        let you = SIMD3<Float>(0.86, 0.83, 0.77)
-        let youCore = SIMD3<Float>(0.98, 0.96, 0.92)
-        let agent = SIMD3<Float>(0.70, 0.78, 0.90)
-        let agentCore = SIMD3<Float>(0.92, 0.95, 1.0)
+        let you = SIMD3<Float>(1.00, 0.72, 0.10)
+        let youCore = SIMD3<Float>(1.00, 0.86, 0.50)
+        let agent = SIMD3<Float>(0.85, 0.75, 0.54)
+        let agentCore = SIMD3<Float>(0.97, 0.92, 0.80)
         return DotScopePalette(
             base: sat(mix3(mix3(you, agent, pose.cool), SIMD3<Float>(1.0, 0.38, 0.31), pose.fail)),
             core: sat(mix3(mix3(youCore, agentCore, pose.cool), SIMD3<Float>(1.0, 0.66, 0.6), pose.fail)),

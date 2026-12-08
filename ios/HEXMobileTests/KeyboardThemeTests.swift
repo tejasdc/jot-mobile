@@ -19,32 +19,31 @@ final class KeyboardThemeTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    /// Off by default, like every experiment, and the stored theme is ignored while it's off.
-    func testTheExperimentDefaultsOffAndAutomaticUntilOn() {
+    /// Key colors is off by default, and Jot's Ledger is what it draws until turned on.
+    func testTheExperimentDefaultsOffAndLedgerUntilOn() {
         let settings = FullKeyboardSettings(defaults: defaults)
         XCTAssertFalse(settings.keyboardThemesEnabled, "off by default")
-        XCTAssertEqual(settings.keyboardTheme, .automatic)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(settings.keyboardTheme, .ledger)
+        XCTAssertEqual(settings.effectiveKeyboardTheme, .ledger)
 
         settings.keyboardTheme = .navy
         XCTAssertEqual(settings.keyboardTheme, .navy)
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic, "off, whatever theme is stored")
+        XCTAssertEqual(settings.effectiveKeyboardTheme, .ledger, "off, whatever theme is stored")
 
         settings.keyboardThemesEnabled = true
         XCTAssertEqual(settings.effectiveKeyboardTheme, .navy)
 
         XCTAssertFalse(FullKeyboardSettings(defaults: nil).keyboardThemesEnabled, "without the App Group")
-        XCTAssertEqual(FullKeyboardSettings(defaults: nil).keyboardTheme, .automatic)
-        XCTAssertEqual(FullKeyboardSettings(defaults: nil).effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(FullKeyboardSettings(defaults: nil).effectiveKeyboardTheme, .ledger)
     }
 
-    /// An unknown raw value (a newer build's theme, a damaged write) reads as Automatic.
-    func testUnknownStoredThemeIsAutomatic() {
+    /// An unknown raw value (a newer build's theme, a damaged write) reads as Ledger.
+    func testUnknownStoredThemeIsLedger() {
         defaults.set("chartreuse", forKey: "settings.keyboardTheme")
         let settings = FullKeyboardSettings(defaults: defaults)
-        XCTAssertEqual(settings.keyboardTheme, .automatic)
+        XCTAssertEqual(settings.keyboardTheme, .ledger)
         settings.keyboardThemesEnabled = true
-        XCTAssertEqual(settings.effectiveKeyboardTheme, .automatic)
+        XCTAssertEqual(settings.effectiveKeyboardTheme, .ledger)
     }
 
     /// `--experiment-keyboard-themes` turns it on and `--keyboard-theme <raw>` picks the theme.
@@ -119,7 +118,8 @@ final class KeyboardThemeTests: XCTestCase {
     /// panel, the strip's words and capsule, menus, the emoji grid's pressed grey) is
     /// Automatic's for that appearance. Only the keys, their pop-ups and labels change.
     func testAThemeColoursOnlyTheKeys() throws {
-        for theme in KeyboardTheme.allCases where theme != .automatic {
+        // Ledger is Jot's whole look: its "J." capsule is its own too.
+        for theme in KeyboardTheme.allCases where theme != .automatic && theme != .ledger {
             let colors = try XCTUnwrap(theme.colors, theme.rawValue)
             for isDark in [false, true] {
                 let themed = FullKeyboardPalette(isDark: isDark, theme: theme)

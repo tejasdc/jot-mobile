@@ -10,6 +10,8 @@ import UIKit
 /// default, leaves every colour exactly as it was.
 nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     case automatic
+    /// Jot's own look and its default: ink keys, an amber return key and an ink "J." key.
+    case ledger
     case black
     case white
     case navy
@@ -21,6 +23,7 @@ nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     var name: String {
         switch self {
         case .automatic: String(localized: "Automatic")
+        case .ledger: String(localized: "Ledger")
         case .black: String(localized: "Black")
         case .white: String(localized: "White")
         case .navy: String(localized: "Navy")
@@ -34,6 +37,7 @@ nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     var colors: KeyboardThemeColors? {
         switch self {
         case .automatic: nil
+        case .ledger: KeyboardThemeColors.ledger
         case .black: KeyboardThemeColors.black
         case .white: KeyboardThemeColors.white
         case .navy: KeyboardThemeColors.navy
@@ -108,6 +112,18 @@ nonisolated struct KeyboardThemeColors: Equatable, Sendable {
 
 fileprivate extension KeyboardThemeColors {
     /// Black keys with white labels, on whichever glass the phone shows.
+    static let ledger = KeyboardThemeColors(
+        keyFill: 0x1F1F24,
+        keyPressedFill: 0x34343B,
+        keyHeldFill: 0x3A3A42,
+        functionHeldFill: 0x45454E,
+        spaceHeldFill: 0x29292F,
+        bubbleFill: 0x2A2A30,
+        accentSelectFill: 0x45454E,
+        actionFill: JotLedger.amberHex,
+        actionPressedFill: JotLedger.amberPressedHex
+    )
+
     static let black = KeyboardThemeColors(
         keyFill: 0x000000,
         keyPressedFill: 0x2C2C2E,

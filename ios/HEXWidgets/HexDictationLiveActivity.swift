@@ -7,7 +7,7 @@ struct HexDictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: HexDictationActivityAttributes.self) { context in
             LockScreenBanner(state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(Color(red: 0x11 / 255.0, green: 0x13 / 255.0, blue: 0x16 / 255.0))
+                .activityBackgroundTint(JotLedger.ink)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let isRecording = !context.isStale && context.state.stage == .recording
@@ -96,7 +96,7 @@ private struct LockScreenBanner: View {
                             .foregroundStyle(HexTheme.textContrast)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
-                            .background(HexTheme.bgContrast, in: Capsule())
+                            .background(JotLedger.amber, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Finish dictation")

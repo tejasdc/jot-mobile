@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Home › History: what was dictated, newest first, with what was said beside what Jot wrote.
+/// Home › History, as Jot's ledger: numbered entries on ruled ink, newest first, with what
+/// was said beside what Jot wrote.
 struct DictationHistoryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [DictationHistoryEntry] = []
@@ -20,28 +21,30 @@ struct DictationHistoryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            ZStack {
+                JotLedger.ink.ignoresSafeArea()
+                JotLedgerRules().ignoresSafeArea()
                 if entries.isEmpty {
-                    ContentUnavailableView(
-                        "No dictations yet",
-                        systemImage: "clock",
-                        description: Text("What you dictate is kept here, on this iPhone only.")
-                    )
+                    emptyState
                 } else {
                     List {
                         ForEach(shown) { entry in
                             row(entry)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparatorTint(JotLedger.rule)
                         }
                         .onDelete { offsets in
-                            for entry in offsets.map({ shown[$0] }) { history.delete(entry.id) }
-                            entries = history.entries()
+                            for entry in offsets.map({ shown[$0] }) { delete(entry) }
                         }
                     }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                     .searchable(text: $search)
                 }
             }
             .navigationTitle("History")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(JotLedger.ink, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Clear", role: .destructive) { confirmingClear = true }
@@ -58,48 +61,92 @@ struct DictationHistoryView: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
         .onAppear { entries = history.entries() }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("— no entries —")
+                .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                .tracking(2)
+                .foregroundStyle(.white.opacity(0.55))
+            Text("What you dictate is kept here, on this iPhone only.")
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.45))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func row(_ entry: DictationHistoryEntry) -> some View {
         let differs = entry.original != entry.text
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(entry.text.isEmpty ? "Nothing was written" : entry.text)
+        // Counted from the oldest kept, so a new dictation takes the next number.
+        let number = (entries.firstIndex(of: entry)).map { entries.count - $0 } ?? 0
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text(String(format: "#%04d", number))
+                    .foregroundStyle(JotLedger.amber)
+                Text("·").foregroundStyle(.white.opacity(0.3))
+                Text(entry.date, format: .dateTime.month().day().hour().minute())
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+            .font(.system(.footnote, design: .monospaced).weight(.bold))
+
+            Text(entry.text.isEmpty ? "— nothing written —" : entry.text)
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(.white.opacity(0.92))
+                .lineSpacing(3)
                 .textSelection(.enabled)
+
             if differs {
-                DisclosureGroup("Original") {
+                DisclosureGroup {
                     Text(entry.original)
-                        .foregroundStyle(HexTheme.textMuted)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    label("AS SAID")
                 }
-                .font(.subheadline)
             }
             ForEach(entry.notes, id: \.self) { note in
                 Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(HexTheme.textMuted)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(JotLedger.amber.opacity(0.8))
             }
-            HStack(spacing: 16) {
-                Text(entry.date, format: .dateTime.month().day().hour().minute())
-                    .font(.caption)
-                    .foregroundStyle(HexTheme.textMuted)
-                Spacer()
-                if differs {
-                    Button("Use original") { copy(entry.original, entry.id) }
-                }
-                Button(copiedID == entry.id ? "Copied" : "Copy") { copy(entry.text, entry.id) }
+            HStack(spacing: 18) {
+                action(copiedID == entry.id ? "COPIED" : "COPY") { copy(entry.text, entry.id) }
                     .disabled(entry.text.isEmpty)
-                ShareLink(item: entry.text.isEmpty ? entry.original : entry.text) {
-                    Image(systemName: "square.and.arrow.up")
+                if differs {
+                    action("USE ORIGINAL") { copy(entry.original, entry.id) }
                 }
-                .accessibilityLabel("Share")
+                ShareLink(item: entry.text.isEmpty ? entry.original : entry.text) {
+                    label("SHARE")
+                }
+                action("DELETE", color: .red) { delete(entry) }
+                Spacer()
             }
-            .font(.subheadline)
             // Each button takes its own taps inside a list row.
             .buttonStyle(.borderless)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 10)
+    }
+
+    private func label(_ title: String, color: Color = .white.opacity(0.6)) -> some View {
+        Text(title)
+            .font(JotLedger.labelFont())
+            .tracking(2)
+            .foregroundStyle(color)
+    }
+
+    private func action(_ title: String, color: Color = .white.opacity(0.6), perform: @escaping () -> Void) -> some View {
+        Button(action: perform) { label(title, color: color) }
+    }
+
+    private func delete(_ entry: DictationHistoryEntry) {
+        history.delete(entry.id)
+        entries = history.entries()
     }
 
     /// Onto the clipboard, where the keyboard's Paste offers it.

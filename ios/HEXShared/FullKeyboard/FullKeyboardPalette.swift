@@ -92,10 +92,21 @@ struct FullKeyboardPalette: Equatable {
 
     var chipFill: UIColor { isDark ? UIColor(white: 1, alpha: 0.11) : UIColor(white: 0, alpha: 0.065) }
     /// The strip's Hex capsule on iOS's glass: subtle at rest, brighter when pressed, warm when a session is ready.
-    var stripHexFill: UIColor { isDark ? UIColor(white: 1, alpha: 0.10) : UIColor(white: 0, alpha: 0.065) }
-    var stripHexPressedFill: UIColor { isDark ? UIColor(white: 1, alpha: 0.24) : UIColor(white: 0, alpha: 0.13) }
-    var stripHexWarmFill: UIColor { Self.rgb(0xFF9500, alpha: isDark ? 0.16 : 0.14) }
-    var stripHexWarmPressedFill: UIColor { Self.rgb(0xFF9500, alpha: isDark ? 0.28 : 0.24) }
+    /// Jot's capsule is ink with an amber "J.", light or dark; Hex's other looks keep theirs.
+    var stripHexFill: UIColor {
+        if theme == .ledger { return JotLedger.inkUI }
+        return isDark ? UIColor(white: 1, alpha: 0.10) : UIColor(white: 0, alpha: 0.065)
+    }
+    var stripHexPressedFill: UIColor {
+        if theme == .ledger { return JotLedger.uiColor(0x2A2A30) }
+        return isDark ? UIColor(white: 1, alpha: 0.24) : UIColor(white: 0, alpha: 0.13)
+    }
+    /// The mark on that capsule.
+    var stripMarkInk: UIColor { theme == .ledger ? .white : textBase }
+    /// A label on the acting return key: ink on Jot's amber.
+    var actionText: UIColor { theme == .ledger ? JotLedger.inkUI : .white }
+    var stripHexWarmFill: UIColor { theme == .ledger ? JotLedger.inkUI : Self.rgb(0xFF9500, alpha: isDark ? 0.16 : 0.14) }
+    var stripHexWarmPressedFill: UIColor { theme == .ledger ? JotLedger.uiColor(0x2A2A30) : Self.rgb(0xFF9500, alpha: isDark ? 0.28 : 0.24) }
     var separator: UIColor { isDark ? UIColor(white: 1, alpha: 0.12) : UIColor(white: 0, alpha: 0.10) }
     var selectFill: UIColor { isDark ? UIColor(white: 1, alpha: 0.18) : UIColor(white: 0, alpha: 0.075) }
     var selectText: UIColor { textBase }
@@ -123,50 +134,18 @@ struct FullKeyboardPalette: Equatable {
     }
     /// An off return key's glyph: barely there (10% of the label colour on Apple's, light or dark).
     var returnDisabledInk: UIColor { keyText.withAlphaComponent(0.1) }
-    var warmCore: UIColor { Self.rgb(0xFF9500) }
+    var warmCore: UIColor { JotLedger.amberUI }
 
     static let cornerRadius: CGFloat = 8.5
 }
 
-/// The Hex mark (two hexagon outlines and a filled core) as UIKit paths.
+/// The Jot key's mark, the serif "J." (the type keeps Hex's name). `coreColor` lights the
+/// letter too while a session is warm.
 enum HexMarkPath {
-    private static let outer: [CGPoint] = [
-        CGPoint(x: 32, y: 4), CGPoint(x: 57, y: 18.5), CGPoint(x: 57, y: 45.5),
-        CGPoint(x: 32, y: 60), CGPoint(x: 7, y: 45.5), CGPoint(x: 7, y: 18.5),
-    ]
-    private static let middle: [CGPoint] = [
-        CGPoint(x: 32, y: 15), CGPoint(x: 48, y: 24.25), CGPoint(x: 48, y: 39.75),
-        CGPoint(x: 32, y: 49), CGPoint(x: 16, y: 39.75), CGPoint(x: 16, y: 24.25),
-    ]
-    private static let core: [CGPoint] = [
-        CGPoint(x: 32, y: 24), CGPoint(x: 39.5, y: 28.25), CGPoint(x: 39.5, y: 36.75),
-        CGPoint(x: 32, y: 41), CGPoint(x: 24.5, y: 36.75), CGPoint(x: 24.5, y: 28.25),
-    ]
-
     static func draw(in context: CGContext, rect: CGRect, color: UIColor, coreColor: UIColor?) {
-        let side = min(rect.width, rect.height)
-        let s = side / 64
-        let origin = CGPoint(x: rect.midX - side / 2, y: rect.midY - side / 2)
-
-        func path(_ points: [CGPoint]) -> CGPath {
-            let p = CGMutablePath()
-            p.addLines(between: points.map { CGPoint(x: origin.x + $0.x * s, y: origin.y + $0.y * s) })
-            p.closeSubpath()
-            return p
-        }
-
-        context.saveGState()
-        context.setLineWidth(max(1.15, 4.5 * s))
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
-        context.setStrokeColor(color.cgColor)
-        context.addPath(path(outer))
-        context.addPath(path(middle))
-        context.strokePath()
-        context.setFillColor((coreColor ?? color).cgColor)
-        context.addPath(path(core))
-        context.fillPath()
-        context.restoreGState()
+        UIGraphicsPushContext(context)
+        JotLedger.drawMark(in: rect, letter: coreColor ?? color, period: JotLedger.amberUI)
+        UIGraphicsPopContext()
     }
 }
 

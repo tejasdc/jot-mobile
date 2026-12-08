@@ -192,7 +192,7 @@ final class HexKeyControl: UIControl {
     }
 
     /// The mark's colour: a key's label on its keycap, the glass's ink in the strip.
-    private var ink: UIColor { inStrip ? palette.textBase : palette.keyText }
+    private var ink: UIColor { inStrip ? palette.stripMarkInk : palette.keyText }
 
     /// "EN" in a small capsule at the keycap's top trailing corner, over the mark's edge.
     private func drawTranslationBadge(_ code: String, keycap cap: CGRect, mark: CGRect) {
@@ -284,6 +284,8 @@ final class HexKeyRecordingPanel: UIView {
 
     let scope: DotScopeHostView
     private let well = UIView()
+    /// Jot's status chip in the well: REC while listening, PROC while transcribing.
+    private let statusChip = UILabel()
     private let cancelButton = PanelKeyButton()
     private let doneButton = PanelKeyButton()
     private let doneSpinner = UIActivityIndicatorView(style: .medium)
@@ -317,6 +319,12 @@ final class HexKeyRecordingPanel: UIView {
         well.layer.cornerCurve = .continuous
         well.clipsToBounds = true
         well.addSubview(scope)
+        statusChip.textAlignment = .center
+        statusChip.layer.cornerRadius = 8
+        statusChip.clipsToBounds = true
+        statusChip.backgroundColor = JotLedger.inkUI
+        statusChip.isAccessibilityElement = false
+        well.addSubview(statusChip)
 
         cancelButton.symbol = "xmark"
         cancelButton.accessibilityLabel = "Cancel dictation"
@@ -349,6 +357,15 @@ final class HexKeyRecordingPanel: UIView {
         let firstUpdate = currentPhase == nil
         currentPhase = phase
         showsSpinner = phase == .starting || phase == .processing
+        statusChip.attributedText = NSAttributedString(
+            string: phase == .processing ? "PROC" : phase == .starting ? "MIC" : "REC",
+            attributes: [
+                .font: UIFont.monospacedSystemFont(ofSize: 10, weight: .heavy),
+                .foregroundColor: JotLedger.amberUI,
+                .kern: 2,
+            ]
+        )
+        setNeedsLayout()
         scope.phase = phase
         // The scope, then two round buttons, ✕ and ✓; while starting (waiting for the first
         // audio buffer) and while transcribing, ✓'s spot shows the spinner so there's one place
@@ -488,6 +505,7 @@ final class HexKeyRecordingPanel: UIView {
         let wellRight = hexOnLeading ? innerRight : cancelRect.minX - 6
         well.frame = CGRect(x: wellLeft, y: rowY, width: max(24, wellRight - wellLeft), height: rowH)
         scope.frame = well.bounds
+        statusChip.frame = CGRect(x: 6, y: (rowH - 16) / 2, width: 44, height: 16)
     }
 
     @objc private func done() { onDone?() }
@@ -556,17 +574,19 @@ final class PanelKeyButton: UIControl {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
+        // Jot's Done is amber, with an ink tick.
+        let isAmber = isPrimary && !isPlain && isEnabled && palette.theme == .ledger
         if isHighlighted {
             // A plain one (the emoji panel's ABC and delete) is on the glass, not a key.
-            context.fillKeycap(bounds, fill: isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius)
+            context.fillKeycap(bounds, fill: isAmber ? palette.actionPressedFill : isPlain ? palette.systemPressedFill : palette.keyPressedFill, radius: cornerRadius)
         } else if !isPlain {
-            context.fillKeycap(bounds, fill: isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius)
+            context.fillKeycap(bounds, fill: isAmber ? palette.actionFill : isPrimary ? palette.keyFill : palette.functionFill, radius: cornerRadius)
         }
         // A label on a key's own fill takes the keys' label colour; on the glass, or the
         // secondary fill over it, the glass's ink.
         let onKey = !isPlain && (isHighlighted || isPrimary)
         let ink = isEnabled
-            ? (onKey ? palette.keyText : palette.textBase)
+            ? (isAmber ? JotLedger.inkUI : onKey ? palette.keyText : palette.textBase)
             : (onKey ? palette.keyTextMuted : palette.textMuted)
         if let symbol {
             let config = drawsLikeKeys

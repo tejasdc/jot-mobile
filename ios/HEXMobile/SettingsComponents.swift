@@ -109,8 +109,11 @@ struct SettingsSectionHeader: View {
     let title: LocalizedStringKey
 
     var body: some View {
+        // Ledger labels: monospaced tracked capitals.
         Text(title)
-            .font(.subheadline.weight(.medium))
+            .textCase(.uppercase)
+            .font(JotLedger.labelFont(11))
+            .tracking(2)
             .foregroundStyle(HexTheme.textMuted)
             .padding(.leading, 16)
             .padding(.top, 12)

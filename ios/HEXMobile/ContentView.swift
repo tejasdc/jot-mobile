@@ -315,7 +315,13 @@ struct ContentView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
-        .background(HexTheme.bgDeep.ignoresSafeArea())
+        .background {
+            ZStack {
+                HexTheme.bgDeep
+                JotLedgerRules()
+            }
+            .ignoresSafeArea()
+        }
     }
 
     /// Home's dictation column: the header and its status, Dictate, then the transcript,
@@ -471,15 +477,7 @@ struct ContentView: View {
         let showSetupStatus = !showRecordingPill && !showWarmPill
 
         return HStack(alignment: .center, spacing: 9) {
-            HexMarkView(
-                size: headerMarkSize,
-                color: showRecordingPill ? HexTheme.warmPearl : HexTheme.textBase
-            )
-
-            Text("Jot")
-                .font(.title3.weight(.semibold))
-                .tracking(-0.2)
-                .foregroundStyle(HexTheme.textBase)
+            JotWordmark()
 
             Spacer()
 
@@ -590,9 +588,9 @@ struct ContentView: View {
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
-                        .foregroundStyle(HexTheme.textBase)
+                        .foregroundStyle(JotLedger.ink)
                         .frame(width: stageDoneWidth, height: stageControlHeight)
-                        .background(Color.white.opacity(0.15), in: Capsule())
+                        .background(JotLedger.amber, in: Capsule())
                         .frame(minHeight: stageWellHeight, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
@@ -635,17 +633,17 @@ struct ContentView: View {
                     HStack(spacing: 6) {
                         Image(systemName: primaryActionIcon)
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(HexTheme.textMuted)
+                            .foregroundStyle(JotLedger.ink)
                         Text(primaryActionLabel)
                             .font(.body.weight(.medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
-                            .foregroundStyle(HexTheme.textBase)
+                            .foregroundStyle(JotLedger.ink)
                     }
                     .padding(.horizontal, 12)
                     .frame(minWidth: idleWidth)
                     .frame(height: stageControlHeight)
-                    .background(Color.white.opacity(0.09), in: Capsule())
+                    .background(JotLedger.amber, in: Capsule())
                 }
                 .padding(.horizontal, Self.stageInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -737,15 +735,7 @@ struct ContentView: View {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     HStack(alignment: .center, spacing: 9) {
-                        HexMarkView(
-                            size: headerMarkSize,
-                            color: showRecordingControls ? HexTheme.warmPearl : HexTheme.textBase
-                        )
-
-                        Text("Jot")
-                            .font(.title3.weight(.semibold))
-                            .tracking(-0.2)
-                            .foregroundStyle(HexTheme.textBase)
+                        JotWordmark()
 
                         Spacer()
 
@@ -833,9 +823,9 @@ struct ContentView: View {
                                             .font(.body.weight(.semibold))
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.85)
-                                            .foregroundStyle(HexTheme.textBase)
+                                            .foregroundStyle(JotLedger.ink)
                                             .frame(width: handoffDoneWidth, height: handoffControlHeight)
-                                            .background(Color.white.opacity(0.15), in: Capsule())
+                                            .background(JotLedger.amber, in: Capsule())
                                             .frame(minHeight: handoffWellHeight, alignment: .trailing)
                                             .contentShape(Rectangle())
                                     }

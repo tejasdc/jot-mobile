@@ -123,8 +123,8 @@ private struct KeyboardChromePalette {
     }
 
     /// The return key's colours, as the full keyboard's (`FullKeyboardPalette`).
-    var actionFill: Color { Color(red: 0, green: 0x7A / 255.0, blue: 1) }
-    var actionPressedFill: Color { Color(red: 0, green: 0x62 / 255.0, blue: 0xCC / 255.0) }
+    var actionFill: Color { JotLedger.amber }
+    var actionPressedFill: Color { JotLedger.color(JotLedger.amberPressedHex) }
     var actionDisabledFill: Color {
         isDark ? Color.white.opacity(0.39) : Color(red: 0xBF / 255.0, green: 0xC0 / 255.0, blue: 0xC5 / 255.0)
     }
@@ -1494,6 +1494,6 @@ struct KeyboardSurfaceView: View {
 
     private func returnInk(_ p: KeyboardChromePalette) -> Color {
         if !model.returnKeyEnabled { return p.returnDisabledInk }
-        return model.returnKey.isAction ? .white : p.textBase
+        return model.returnKey.isAction ? JotLedger.ink : p.textBase
     }
 }

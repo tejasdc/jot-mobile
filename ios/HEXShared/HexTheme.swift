@@ -1,29 +1,29 @@
 import SwiftUI
 
 enum HexTheme {
-    // OpenCode dark palette — single cool-neutral temperature, tints via opacity.
-    static let bgDeep = Color(red: 0x0A / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0)
-    static let bgBase = Color(red: 0x11 / 255.0, green: 0x13 / 255.0, blue: 0x16 / 255.0)
-    static let layer01 = Color(red: 0x17 / 255.0, green: 0x19 / 255.0, blue: 0x1D / 255.0)
-    static let layer02 = Color(red: 0x20 / 255.0, green: 0x23 / 255.0, blue: 0x29 / 255.0)
+    // Jot's Ledger (`JotLedger`): ink ground, raised ink, amber accent. The names stay Hex's.
+    static let bgDeep = JotLedger.ink
+    static let bgBase = JotLedger.inkSoft
+    static let layer01 = JotLedger.color(0x1C1C20)
+    static let layer02 = JotLedger.color(0x242429)
 
     static let textBase = Color.white.opacity(0.94)
     static let textMuted = Color.white.opacity(0.56)
     static let textFaint = Color.white.opacity(0.36)
 
-    static let borderWeak = Color.white.opacity(0.06)
+    static let borderWeak = JotLedger.rule
     static let borderStrong = Color.white.opacity(0.11)
 
     static let bgContrast = Color.white.opacity(0.96)
-    static let textContrast = Color(red: 0x0A / 255.0, green: 0x0B / 255.0, blue: 0x0D / 255.0)
+    static let textContrast = JotLedger.ink
 
     static let danger = Color(red: 0xE5 / 255.0, green: 0x4D / 255.0, blue: 0x42 / 255.0)
     static let dangerSurface = Color(red: 0xE5 / 255.0, green: 0x4D / 255.0, blue: 0x42 / 255.0).opacity(0.14)
-    static let warmMic = Color(red: 0xFF / 255.0, green: 0x95 / 255.0, blue: 0x00 / 255.0)
+    static let warmMic = JotLedger.amber
     static let success = Color(red: 0x34 / 255.0, green: 0xC7 / 255.0, blue: 0x59 / 255.0)
 
-    static let warmPearl = Color(red: 0.96, green: 0.94, blue: 0.89)
-    static let agentBlue = Color(red: 0.78, green: 0.86, blue: 0.97)
+    static let warmPearl = JotLedger.amber
+    static let agentBlue = JotLedger.color(0xD9C08A)
 
     static let cardRadius: CGFloat = 18
     static let controlRadius: CGFloat = 8.5
@@ -197,30 +197,18 @@ struct HexStatusDot: View {
     }
 }
 
-/// The app's mark. The type keeps Hex's name so its call sites merge cleanly.
+/// The app's mark, the serif "J.". The type keeps Hex's name so its call sites merge cleanly.
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
     var coreColor: Color? = nil
 
     var body: some View {
-        // Jot's mark in place of Hex's hexagons, which are Hex's brand: a J and its dot.
-        Canvas { context, canvasSize in
-            let s = min(canvasSize.width, canvasSize.height) / 64.0
-            var letter = Path()
-            letter.move(to: CGPoint(x: 40 * s, y: 22 * s))
-            letter.addLine(to: CGPoint(x: 40 * s, y: 42 * s))
-            letter.addCurve(
-                to: CGPoint(x: 18 * s, y: 46 * s),
-                control1: CGPoint(x: 40 * s, y: 58 * s),
-                control2: CGPoint(x: 22 * s, y: 58 * s)
-            )
-            context.stroke(letter, with: .color(color), style: StrokeStyle(lineWidth: max(1.5, 8 * s), lineCap: .round))
-            let dot = Path(ellipseIn: CGRect(x: 35 * s, y: 4 * s, width: 10 * s, height: 10 * s))
-            context.fill(dot, with: .color(coreColor ?? color))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        (Text("J").foregroundColor(color) + Text(".").foregroundColor(coreColor ?? JotLedger.amber))
+            .font(.system(size: size * 1.05, weight: .bold, design: .serif))
+            .fixedSize()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
@@ -239,8 +227,8 @@ struct HexDotMatrixBadge: View {
             let halfRows = CGFloat(rows - 1) * 0.5
             let halfCols = CGFloat(columns - 1) * 0.5
             let tint = cooling
-                ? SIMD3<Double>(0.76, 0.85, 0.98)
-                : SIMD3<Double>(0.96, 0.93, 0.87)
+                ? SIMD3<Double>(0.85, 0.75, 0.54)
+                : SIMD3<Double>(1.0, 0.72, 0.10)
 
             for i in 0..<columns {
                 let xn = Double(i) / Double(max(1, columns - 1))
