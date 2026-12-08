@@ -1,6 +1,5 @@
 {
  "version": "1.0.6",
  "ref": "ios-beta-appstore-1.0.6",
- "commit": "5d1fcbe27026720aea6b75182c64ad5c50807875",
- "split": "d1cd68cdde30c2ad4d9da25f9060f442a191196f"
+ "commit": "5d1fcbe27026720aea6b75182c64ad5c50807875"
 }

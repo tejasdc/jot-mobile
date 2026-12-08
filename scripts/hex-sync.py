@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Keep Jot current with Hex's releases.
 
-  hex-sync.py check          what is live on the App Store, against the base Jot is built on
-  hex-sync.py merge <ref>    merge that Hex release into ios/ in the current branch
+  hex-sync.py check                  what is live on the App Store, against Jot's Hex base
+  hex-sync.py merge <tag>            apply what Hex changed since the base to ios/, and commit
+  hex-sync.py finish <tag> <commit>  after resolving what `merge` couldn't, and `git add`
 
 Only releases live on the App Store are taken: they passed review with the in-keyboard
-microphone. `merge` resolves by itself what has one right answer (files Jot removed stay
-removed, names are redone by rebrand-hex.py) and stops on anything else, naming the files.
+microphone. The base release and the new one are both renamed to Jot (rebrand-hex.py)
+before they are compared, so only real changes can collide with Jot's own. Files Jot
+removed stay removed.
 """
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -21,12 +24,12 @@ UPSTREAM = "https://github.com/anomalyco/hex.git"
 LOOKUP = "https://itunes.apple.com/lookup?id=6836837368"
 TAG = "ios-beta-appstore-{}"
 
-# Hex's files Jot removed on purpose (AGENTS.md); a release that changes them changes nothing.
+# Hex's files Jot removed on purpose (AGENTS.md), relative to ios/.
 REMOVED = (
-    "ios/HEXResearch", "ios/HEXResearchKeyboard", "ios/HEXResearchTests", "ios/HEXResearchUITests",
-    "ios/HEXMobile/Feedback", "ios/HEXMobile/Feedback.xcconfig", "ios/HEXMobile/HexLinks.swift",
-    "ios/ci_scripts", "ios/docs/releasing.md", "ios/docs/keyboard-research.md",
-    "ios/HEXMobile/Assets.xcassets/WhatsNew",
+    "HEXResearch", "HEXResearchKeyboard", "HEXResearchTests", "HEXResearchUITests",
+    "HEXMobile/Feedback", "HEXMobile/Feedback.xcconfig", "HEXMobile/HexLinks.swift",
+    "ci_scripts", "docs/releasing.md", "docs/keyboard-research.md",
+    "HEXMobile/Assets.xcassets/WhatsNew",
 )
 # Files outside Hex's ios/ that Jot keeps copies of: theirs -> ours.
 COPIES = {
@@ -37,8 +40,8 @@ COPIES = {
 }
 
 
-def git(*args, cwd=ROOT, check=True):
-    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+def git(*args, check=True, **kwargs):
+    done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, **kwargs)
     if check and done.returncode:
         sys.exit(f"git {' '.join(args)} failed: {done.stderr.decode()[-800:]}")
     return done
@@ -71,58 +74,64 @@ def check():
     print(json.dumps(result))
 
 
+def fetch(ref):
+    """The commit `ref` names upstream: a release tag, or a branch for a rehearsal."""
+    if ref.startswith("ios-beta-appstore-"):
+        git("fetch", "-q", "--no-tags", "hex-upstream", f"+refs/tags/{ref}:refs/tags/{ref}")
+        return out("rev-parse", ref + "^{commit}")
+    git("fetch", "-q", "--no-tags", "hex-upstream", ref)
+    return out("rev-parse", "FETCH_HEAD^{commit}")
+
+
+def renamed_tree(commit, scratch):
+    """Hex's ios/ at `commit` with Jot's names, as a git tree."""
+    work = pathlib.Path(scratch) / commit
+    (work / "ios").mkdir(parents=True)
+    (work / "scripts").mkdir()
+    (work / "scripts" / "rebrand-hex.py").write_bytes((ROOT / "scripts" / "rebrand-hex.py").read_bytes())
+    archive = git("archive", f"{commit}:ios").stdout
+    subprocess.run(["tar", "-x", "-C", str(work / "ios")], input=archive, check=True)
+    subprocess.run([sys.executable, str(work / "scripts" / "rebrand-hex.py")], check=True, capture_output=True)
+    env = {**os.environ, "GIT_INDEX_FILE": str(work / "index")}
+    repo = [f"--git-dir={out('rev-parse', '--absolute-git-dir')}", f"--work-tree={work / 'ios'}"]
+    subprocess.run(["git", *repo, "add", "-A", "-f", "."], cwd=work / "ios", env=env, check=True)
+    return subprocess.run(["git", *repo, "write-tree"], env=env, check=True, capture_output=True).stdout.decode().strip()
+
+
 def merge(ref):
     if out("status", "--porcelain"):
         sys.exit("commit or set aside the current changes first")
     if git("remote", "get-url", "hex-upstream", check=False).returncode:
         git("remote", "add", "hex-upstream", UPSTREAM)
-    if ref.startswith("ios-beta-appstore-"):
-        git("fetch", "-q", "--no-tags", "hex-upstream", f"+refs/tags/{ref}:refs/tags/{ref}")
-    else:
-        git("fetch", "-q", "--no-tags", "hex-upstream", ref)
-    commit = out("rev-parse", f"{ref if ref.startswith('ios-beta-appstore-') else 'FETCH_HEAD'}^{{commit}}")
-
+    old = base()
+    fetch(old["ref"])
+    commit = fetch(ref)
     with tempfile.TemporaryDirectory() as scratch:
-        tree = pathlib.Path(scratch) / "hex"
-        git("worktree", "add", "-q", "--detach", str(tree), commit)
-        try:
-            split = out("subtree", "split", "--prefix=ios", cwd=tree).splitlines()[-1]
-        finally:
-            git("worktree", "remove", "--force", str(tree))
-
-    merged = git("subtree", "merge", "--prefix=ios", "--squash", split,
-                 "-m", f"Merge Hex {ref} into Jot", check=False)
+        before, after = renamed_tree(old["commit"], scratch), renamed_tree(commit, scratch)
+    kept_out = [f":(exclude){path}" for path in REMOVED]
+    patch = git("diff-tree", "-r", "-p", "--binary", "--full-index", before, after, "--", ".", *kept_out).stdout
+    applied = git("apply", "--3way", "--directory=ios", input=patch, check=False)
     conflicts = out("diff", "--name-only", "--diff-filter=U").splitlines()
-    for path in list(conflicts):
-        if path.startswith(REMOVED):
-            git("rm", "-q", "-f", path)
-            conflicts.remove(path)
-    if merged.returncode and conflicts:
-        print(json.dumps({"status": "conflicts", "commit": commit, "split": split, "files": conflicts}, indent=1))
-        print("Resolve them (name-only differences: take theirs, rebrand redoes them), commit the merge,\n"
-              f"then run: hex-sync.py finish {ref} {commit} {split}", file=sys.stderr)
+    if conflicts:
+        print(json.dumps({"status": "conflicts", "commit": commit, "files": conflicts}, indent=1))
+        print(f"Resolve them, `git add` them, then run: hex-sync.py finish {ref} {commit}", file=sys.stderr)
         sys.exit(3)
-    if git("rev-parse", "-q", "--verify", "MERGE_HEAD", check=False).returncode == 0:
-        git("commit", "-q", "--no-edit")
-    finish(ref, commit, split)
+    if applied.returncode:
+        sys.exit(f"the release did not apply: {applied.stderr.decode()[-1500:]}")
+    finish(ref, commit)
 
 
-def finish(ref, commit, split):
-    # A release may add files under folders Jot removed.
-    for path in REMOVED:
-        if (ROOT / path).exists():
-            git("rm", "-r", "-q", "-f", "--ignore-unmatch", path)
+def finish(ref, commit):
     for theirs, ours in COPIES.items():
         for name in out("ls-tree", "-r", "--name-only", commit, "--", theirs).splitlines():
-            target = ROOT / ours / name[len(theirs) + 1:] if name != theirs else ROOT / ours
+            target = ROOT / ours if name == theirs else ROOT / ours / name[len(theirs) + 1:]
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(git("show", f"{commit}:{name}").stdout)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "rebrand-hex.py")], check=True)
     version = ref.removeprefix("ios-beta-appstore-") if ref.startswith("ios-beta-appstore-") else base()["version"]
-    BASE_FILE.write_text(json.dumps({"version": version, "ref": ref, "commit": commit, "split": split}, indent=1) + "\n")
+    BASE_FILE.write_text(json.dumps({"version": version, "ref": ref, "commit": commit}, indent=1) + "\n")
     git("add", "-A", "ios")
-    if out("status", "--porcelain"):
-        git("commit", "-q", "-m", f"Jot on Hex {version}: removed files, fixtures, names")
+    git("commit", "-q", "-m", f"Merge Hex {ref} into Jot")
     print(json.dumps({"status": "merged", "version": version, "ref": ref, "commit": commit}))
 
 
