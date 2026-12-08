@@ -338,8 +338,8 @@ nonisolated struct DotScopePalette: Equatable, Sendable {
         guard isDark else {
             let coral = SIMD3<Float>(0.82, 0.22, 0.18)
             return DotScopePalette(
-                base: mix3(SIMD3<Float>(0.72, 0.50, 0.04), coral, pose.fail),
-                core: mix3(SIMD3<Float>(0.45, 0.30, 0.00), coral, pose.fail),
+                base: mix3(SIMD3<Float>(1.00, 0.72, 0.10), coral, pose.fail),
+                core: mix3(SIMD3<Float>(1.00, 0.86, 0.50), coral, pose.fail),
                 plate: clear, rim: clear, shadow: clear
             )
         }

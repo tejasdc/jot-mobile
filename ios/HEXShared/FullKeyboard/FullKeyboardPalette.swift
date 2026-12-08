@@ -21,7 +21,11 @@ struct FullKeyboardPalette: Equatable {
     }
 
     /// The theme's key colours, nil for Automatic.
-    private var colors: KeyboardThemeColors? { theme.colors }
+    private var colors: KeyboardThemeColors? {
+        // Jot's ledger is a book: warm paper keys by day, ink by night. Black tiles on a light
+        // keyboard overwhelmed it, and white ones read as Hex.
+        theme == .ledger && !isDark ? .ledgerPaper : theme.colors
+    }
 
     static func isDark(traits: UITraitCollection) -> Bool {
         traits.userInterfaceStyle == .dark

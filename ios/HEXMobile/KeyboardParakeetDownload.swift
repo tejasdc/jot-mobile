@@ -711,7 +711,7 @@ struct SpeechModelHomeCard: View {
         }
         .padding(14)
         .background(
-            Color.white.opacity(0.055),
+            HexTheme.bgBase,
             in: RoundedRectangle(cornerRadius: 14, style: .continuous)
         )
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

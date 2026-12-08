@@ -30,8 +30,9 @@ struct DictationHistoryView: View {
                     List {
                         ForEach(shown) { entry in
                             row(entry)
-                                .listRowBackground(Color.clear)
+                                .listRowBackground(JotLedger.ink)
                                 .listRowSeparatorTint(JotLedger.rule)
+                                .listSectionSeparator(.hidden)
                         }
                         .onDelete { offsets in
                             for entry in offsets.map({ shown[$0] }) { delete(entry) }
@@ -89,7 +90,7 @@ struct DictationHistoryView: View {
                     .foregroundStyle(JotLedger.amber)
                 Text("·").foregroundStyle(.white.opacity(0.3))
                 Text(entry.date, format: .dateTime.month().day().hour().minute())
-                    .foregroundStyle(.white.opacity(0.45))
+                    .foregroundStyle(.white.opacity(0.58))
             }
             .font(.system(.footnote, design: .monospaced).weight(.bold))
 
@@ -107,7 +108,10 @@ struct DictationHistoryView: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } label: {
-                    label("AS SAID")
+                    Text("AS SAID")
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .tracking(1.5)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
             }
             ForEach(entry.notes, id: \.self) { note in
@@ -136,7 +140,7 @@ struct DictationHistoryView: View {
     private func label(_ title: String, color: Color = .white.opacity(0.6)) -> some View {
         Text(title)
             .font(JotLedger.labelFont())
-            .tracking(2)
+            .tracking(1.2)
             .foregroundStyle(color)
     }
 

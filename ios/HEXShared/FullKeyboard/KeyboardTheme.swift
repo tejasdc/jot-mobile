@@ -113,13 +113,27 @@ nonisolated struct KeyboardThemeColors: Equatable, Sendable {
 fileprivate extension KeyboardThemeColors {
     /// Black keys with white labels, on whichever glass the phone shows.
     static let ledger = KeyboardThemeColors(
-        keyFill: 0x1F1F24,
-        keyPressedFill: 0x34343B,
-        keyHeldFill: 0x3A3A42,
-        functionHeldFill: 0x45454E,
-        spaceHeldFill: 0x29292F,
-        bubbleFill: 0x2A2A30,
-        accentSelectFill: 0x45454E,
+        keyFill: 0x2C2C33,
+        keyPressedFill: 0x404049,
+        keyHeldFill: 0x46464F,
+        functionHeldFill: 0x50505A,
+        spaceHeldFill: 0x35353D,
+        bubbleFill: 0x35353D,
+        accentSelectFill: 0x50505A,
+        actionFill: JotLedger.amberHex,
+        actionPressedFill: JotLedger.amberPressedHex
+    )
+
+    /// Ledger by day: warm paper under ink letters.
+    static let ledgerPaper = KeyboardThemeColors(
+        hasDarkLabels: true,
+        keyFill: 0xF7F0DF,
+        keyPressedFill: 0xE8DEC4,
+        keyHeldFill: 0xE2D7BB,
+        functionHeldFill: 0xD8CBAA,
+        spaceHeldFill: 0xEFE7D2,
+        bubbleFill: 0xFBF6E9,
+        accentSelectFill: 0xE2D7BB,
         actionFill: JotLedger.amberHex,
         actionPressedFill: JotLedger.amberPressedHex
     )

@@ -152,10 +152,11 @@ struct SetupStatusRow: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if stepsLeft == 0 {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(HexTheme.success)
+                    // Quiet, as the instrument says it.
                     Text("Ready")
+                        .textCase(.uppercase)
+                        .font(JotLedger.labelFont(11))
+                        .tracking(2)
                         .foregroundStyle(HexTheme.textMuted)
                 } else {
                     Image(systemName: "circle.dotted")

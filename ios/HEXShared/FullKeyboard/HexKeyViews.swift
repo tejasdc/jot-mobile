@@ -319,6 +319,8 @@ final class HexKeyRecordingPanel: UIView {
         well.layer.cornerCurve = .continuous
         well.clipsToBounds = true
         well.addSubview(scope)
+        // Ink behind the meter, so its dots read amber on a light keyboard too.
+        well.backgroundColor = JotLedger.inkUI
         statusChip.textAlignment = .center
         statusChip.layer.cornerRadius = 8
         statusChip.clipsToBounds = true
