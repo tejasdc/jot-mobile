@@ -30,7 +30,9 @@ NAME = re.compile(r"(?:(?<![A-Za-z])|(?<=\\n))Hex(?![A-Za-z])")
 
 # Hex keeps its own name here: the licence notices credit it, and the keyboard's
 # capture page stays exactly as App Review approved it.
-KEEP_NAME = {"AcknowledgementsView.swift", "KeyboardWebCapture.swift"}
+KEEP_NAME = {"AcknowledgementsView.swift", "KeyboardWebCapture.swift",
+             # "Hex" there is the word being spelled, not the app.
+             "CustomVocabularyTests.swift"}
 
 CODE_FOLDERS = ["HEXMobile", "HEXShared", "HEXKeyboard", "HEXWidgets", "HEXActivity", "HEXMobileTests"]
 SUFFIXES = {".swift", ".xcstrings", ".strings", ".plist", ".entitlements"}

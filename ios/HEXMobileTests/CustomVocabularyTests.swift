@@ -28,12 +28,12 @@ final class VocabularySpellingTests: XCTestCase {
 
     func testMatchesWholeWordsOnly() {
         XCTAssertEqual(
-            VocabularySpelling.apply(["Jot"], to: "hexagon"),
+            VocabularySpelling.apply(["Hex"], to: "hexagon"),
             "hexagon"
         )
         XCTAssertEqual(
-            VocabularySpelling.apply(["Jot"], to: "hex"),
-            "Jot"
+            VocabularySpelling.apply(["Hex"], to: "hex"),
+            "Hex"
         )
     }
 
