@@ -1414,19 +1414,22 @@ final class DictationControllerTests: XCTestCase {
         controller.prepareModel()
         try await settle()
 
-        for (style, enabled, expectedPrepares, expectedCleans, spoken) in [
-            (DictationStyle.polished, false, 0, 0, "Let's send it Tuesday, no wait, Thursday."),
-            (.polished, true, 1, 1, "Let's send it Thursday."),
-            (.verbatim, true, 1, 1, "Let's send it Tuesday, no wait, Thursday."),
-        ] {
-            tagger.isEnabled = enabled
+        XCTAssertEqual(spy.prepareCalls, 0, "Cleanup preparation starts with the first suitable dictation")
+        let cases: [(DictationStyle, Bool?, String)] = [
+            (.polished, nil, "Let's send it Thursday."),
+            (.polished, false, "Let's send it Tuesday, no wait, Thursday."),
+            (.verbatim, true, "Let's send it Tuesday, no wait, Thursday."),
+        ]
+        for (style, setting, spoken) in cases {
+            if let setting { tagger.isEnabled = setting }
+            let enabled = tagger.isEnabled
             controller.clearTranscript()
             controller.startRecording(keyboardJobID: "tagger-\(style)-\(enabled)", styleOverride: style)
-            XCTAssertEqual(spy.prepareCalls, expectedPrepares, "\(style), enabled \(enabled)")
+            XCTAssertEqual(spy.prepareCalls, 1, "\(style), enabled \(enabled)")
             try await settle()
             controller.finishRecording()
             try await settle()
-            XCTAssertEqual(spy.inputs.count, expectedCleans)
+            XCTAssertEqual(spy.inputs.count, 1)
             XCTAssertEqual(
                 controller.transcript,
                 TranscriptFormatter.format(spoken, style: style),
@@ -4123,6 +4126,198 @@ final class AppleSpeechClipTests: XCTestCase {
         let joined = report.joined(separator: "\n")
         print("HEX-SPEECH-CLIPS\n\(joined)\nHEX-SPEECH-CLIPS-END")
         try? joined.write(toFile: (folder as NSString).appendingPathComponent("transcripts.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Synthetic audio, real recognizer, real cleanup model, and the same pipeline as live
+    /// dictation. Enabled explicitly because downloading and compiling the models can take time.
+    @MainActor
+    func testJotCommandsAndCleanupFromAudio() async throws {
+        guard let path = ProcessInfo.processInfo.environment["JOT_SPEECH_CLIPS"] else {
+            throw XCTSkip("Set JOT_SPEECH_CLIPS to the folder of Jot audio fixtures")
+        }
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Apple Speech needs iOS 26") }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        let reportURL = folder.appendingPathComponent("jot-transcripts.txt")
+        let cases = [
+            ("remove", "I'm going to the store. I'm staying home."),
+            ("list", "- Buy milk\n- eggs\n- bread"),
+            ("replace", "Send it Friday."),
+            ("paragraph", ""),
+            ("scratch", ""),
+            ("ramble", "I think we should ship it on Friday."),
+        ]
+        let defaultsName = "jot.speech.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        let cleanupSettings = CleanupTaggerSettings(defaults: defaults)
+        let commandSettings = SpokenCommandSettings(defaults: defaults)
+        let preferences = DictationPipeline.Preferences.current(
+            style: KeyboardBridge(defaults: defaults).style,
+            lists: DictationListSettings(defaults: defaults),
+            cleanupTagger: cleanupSettings,
+            commands: commandSettings
+        )
+        XCTAssertEqual(preferences.style, .polished)
+        XCTAssertTrue(preferences.cleanupTagger)
+        XCTAssertEqual(preferences.commandTrigger, "hashtag")
+
+        let writer = AppleOnDeviceWriter()
+        var report = [
+            "Fresh preferences: Polished, cleanup=\(preferences.cleanupTagger), command word=\(preferences.commandTrigger)",
+            "Apple Intelligence: \(writer.unavailableReason ?? "available"), English support=\(writer.supports(language: "en-US"))",
+            "SpeechTranscriber.isAvailable=\(SpeechTranscriber.isAvailable)",
+        ]
+        defer {
+            let joined = report.joined(separator: "\n")
+            print(joined)
+            try? joined.write(to: reportURL, atomically: true, encoding: .utf8)
+            let attachment = XCTAttachment(string: joined)
+            attachment.name = "Jot audio transcripts"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+
+        // XCTest suppresses automatic background downloads. Call the same installer directly
+        // with its pinned network artifact in an empty directory owned by this test.
+        let models = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: models) }
+        let cleanupFolder = models.appendingPathComponent(CleanupV3ModelStore.taggerV3MacOS.root, isDirectory: true)
+        let cleanup = CleanupV3Engine(directory: cleanupFolder, modelsDirectory: models, usesDefaultDirectory: true)
+        XCTAssertFalse(cleanup.isInstalled)
+        do {
+            try await Self.installCleanupModel(in: models)
+            cleanup.prepare()
+            report.append("Cleanup model: downloaded and verified; installed=\(cleanup.isInstalled), loaded=\(cleanup.isLoaded)")
+            XCTAssertTrue(cleanup.isInstalled && cleanup.isLoaded)
+        } catch {
+            report.append("Cleanup model install failed: \(error)")
+            XCTFail("Could not install the cleanup model: \(error)")
+        }
+
+        func clip(_ name: String) -> URL {
+            folder.appendingPathComponent("\(name).wav")
+        }
+        var engines: [any LocalTranscribing] = []
+        if let language = await Self.resolveEnglishSpeech(suite: defaultsName) {
+            report.append("Apple Speech resolved to \(language.module.rawValue) at \(language.identifier)")
+            engines.append(AppleSpeechTranscriber(language: language))
+        } else {
+            report.append("Apple Speech has no supported English locale")
+        }
+        if ParakeetTranscriber.hasCachedModel || ProcessInfo.processInfo.environment["JOT_SPEECH_DOWNLOAD_PARAKEET"] == "1" {
+            engines.append(ParakeetTranscriber())
+        } else {
+            report.append("Parakeet V2 skipped: no cached model and download was not enabled")
+        }
+
+        func process(
+            _ raw: String, caseName: String, expecting expected: String,
+            source: String, engine: DictationEngine, language: String, preservingWordsOnly: Bool = false
+        ) async {
+            func check(_ result: String, style: String) {
+                let message = "\(source) \(caseName) \(style)"
+                if preservingWordsOnly {
+                    XCTAssertEqual(MyStyleRules.words(result), MyStyleRules.words(expected), message)
+                } else {
+                    XCTAssertEqual(result.replacingOccurrences(of: "’", with: "'"), expected, message)
+                }
+            }
+            report.append("\(source) \(caseName) raw: \(raw.debugDescription)")
+            let polished = await DictationPipeline(preferences: preferences, language: language)
+                .run(raw, cleanupOverride: { text in
+                    await cleanup.clean(text, engine: engine, style: .polished)
+                })
+            report.append("\(source) \(caseName) Polished: \(polished.formatted.debugDescription); cleanup: \(polished.tagged.debugDescription); command failures: \(polished.commandFailures)")
+            check(polished.formatted, style: "Polished")
+            XCTAssertEqual(polished.usedCommands, caseName != "ramble", "\(source) \(caseName)")
+            if preservingWordsOnly {
+                XCTAssertEqual(polished.commandFailures, ["Scratch That"], "\(source) reported the unsafe scope")
+            }
+
+            if writer.unavailableReason == nil, writer.supports(language: language) {
+                var myStyle = preferences
+                myStyle.style = .myStyle
+                for attempt in 1...(caseName == "ramble" ? 3 : 1) {
+                    let baseline = Self.residentMemoryMiB()
+                    let rewritten = await DictationPipeline(preferences: myStyle, language: language)
+                        .run(raw, cleanupOverride: { text in
+                            await cleanup.clean(text, engine: engine, style: .myStyle)
+                        })
+                    report.append("\(source) \(caseName) My style pass \(attempt): \(rewritten.formatted.debugDescription); used model=\(rewritten.rewritten); fallback: \(rewritten.styleFallback?.reason ?? "none"); app process footprint in MiB: \(baseline) → \(Self.residentMemoryMiB())")
+                    if caseName != "ramble" {
+                        check(rewritten.formatted, style: "My style")
+                    }
+                }
+            }
+        }
+
+        var completed = false
+        for engine in engines {
+            let baseline = Self.residentMemoryMiB()
+            let start = Date()
+            do {
+                try await engine.prepare { _ in }
+                let preparedMemory = Self.residentMemoryMiB()
+                let language = await engine.languageIdentifier
+                for (name, expected) in cases {
+                    let raw = try await engine.transcribe(clip(name), vocabulary: preferences.recognitionHints)
+                    await process(raw, caseName: name, expecting: expected, source: engine.displayName,
+                                  engine: engine.engine, language: language)
+                }
+                report.append("\(engine.displayName) process footprint in MiB: before=\(baseline), prepared=\(preparedMemory), after=\(Self.residentMemoryMiB()); elapsed=\(Date().timeIntervalSince(start))s")
+                completed = true
+            } catch {
+                report.append("\(engine.displayName) failed after \(Date().timeIntervalSince(start))s: \(error as NSError)")
+            }
+        }
+        // Only explicit fallback files from a native Mac recognizer. These verify the
+        // Simulator's processing stages using real recognition output, not its recognizer.
+        for (mode, source) in [("speech", "SpeechTranscriber"), ("dictation", "DictationTranscriber")] {
+            guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(mode)-remove.raw.txt").path)
+            else { continue }
+            let dictation = mode == "dictation"
+            let contexts = [
+                ("paragraph-context", dictation ? "First line.\n\n2Line." : "First line.\n\nSecond line."),
+                ("scratch-context", dictation ? "Keep the first sentence drop the second sentence" : "Keep the first sentence."),
+            ]
+            for (name, expected) in cases + contexts {
+                let rawURL = folder.appendingPathComponent("\(mode)-\(name).raw.txt")
+                if name.hasSuffix("-context"), !FileManager.default.fileExists(atPath: rawURL.path) { continue }
+                let raw = try String(contentsOf: rawURL, encoding: .utf8)
+                let recognizedExpected = dictation && name == "ramble" ? "I think we should ship that on Friday." : expected
+                await process(raw, caseName: name, expecting: recognizedExpected, source: "macOS \(source) → Simulator",
+                              engine: .appleSpeech, language: "en-US", preservingWordsOnly: dictation && name == "scratch-context")
+            }
+            completed = true
+        }
+        if !completed {
+            throw XCTSkip("Neither speech engine processed the clips and no native Mac transcripts were supplied.")
+        }
+    }
+
+    nonisolated private static func installCleanupModel(in models: URL) async throws {
+        _ = try await CleanupV3ModelStore.installFolder(modelsDir: models) { partial in
+            try await CleanupV3ModelStore.fetchArchive(to: partial)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    nonisolated private static func resolveEnglishSpeech(suite: String) async -> SpeechLanguage? {
+        let settings = LanguageSettings(defaults: UserDefaults(suiteName: suite))
+        settings.dictationLanguage = "en-US"
+        return await AppleSpeechLanguages.resolve(settings: settings)
+    }
+
+    private static func residentMemoryMiB() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? Int(info.phys_footprint / (1 << 20)) : -1
     }
 }
 

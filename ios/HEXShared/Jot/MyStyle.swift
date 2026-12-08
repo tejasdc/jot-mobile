@@ -242,9 +242,11 @@ extension DictationPipeline {
     func rewriteInMyStyle(
         _ text: String,
         language: String,
-        writer: any OnDeviceWriting
+        writer: any OnDeviceWriting,
+        afterCommand: Bool
     ) async -> (text: String?, fallback: MyStyleFallback?) {
-        guard style == .myStyle, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        // Keep the result of an applied command, and the original wording when one fails.
+        guard style == .myStyle, !afterCommand, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return (nil, nil)
         }
         let spokenMarks = TranscriptFormatter.spoken(text, formatLists, spokenPunctuation, language)

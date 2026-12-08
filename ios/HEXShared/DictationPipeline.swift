@@ -380,7 +380,8 @@ nonisolated struct DictationPipeline: Sendable {
             }
             return deterministic
         }
-        let (tagged, refined) = await commanded.cleaned(tidy: tidy, refine: refine)
+        let (tagged, refined) = await commanded.cleaned(tidy: tidy, refine: refine, repairingEnglishFalseStarts:
+            cleanupTagger && style != .verbatim && SpeechLanguagePicker.isEnglish(language))
         let outcome = await DictationTranslator.translate(
             refined,
             source: source,
@@ -397,7 +398,8 @@ nonisolated struct DictationPipeline: Sendable {
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
         let finished = translated ?? cleaned
-        let (rewrittenText, styleFallback) = await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
+        let (rewrittenText, styleFallback) = await rewriteInMyStyle(finished, language: formatLanguage, writer: writer,
+            afterCommand: commanded.hadCommands)
         let formatted = rewrittenText.map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod) }
             ?? format(finished, language: formatLanguage, keepingBullets: commanded.hadCommands)
         return Stages(

@@ -64,6 +64,16 @@ final class MyStyleTests: XCTestCase {
         XCTAssertNil(stages.learnable)
     }
 
+    func testExplicitListSurvivesMyStyle() async {
+        let stages = await DictationPipeline(
+            style: .myStyle, language: "en-US", cleanupTagger: false, commandTrigger: "hashtag",
+            writer: StubWriter(answer: .success("Buy milk.\n\nEggs.\n\nBread."))
+        ).run("Buy milk, eggs, and bread, hashtag make that a list.")
+        XCTAssertEqual(stages.formatted, "- Buy milk\n- eggs\n- bread")
+        XCTAssertFalse(stages.rewritten)
+        XCTAssertNil(stages.styleFallback)
+    }
+
     func testEveryFailureFallsBackToPolishedAndSaysSo() async {
         let polished = await DictationPipeline(style: .polished, language: "en-US", cleanupTagger: false)
             .run(spoken).formatted
