@@ -48,11 +48,11 @@ nonisolated enum KeyboardTheme: String, CaseIterable, Sendable {
     }
 }
 
-/// One theme's key colours, the same in light and dark: the theme is the keys' colour, and the
-/// glass around them follows the phone. The hex values are kept rather than UIColors so the
+/// One set of a theme's key colours. The glass around the keys follows the phone.
+/// The hex values are kept rather than UIColors so the
 /// type stays an ordinary value: Equatable and Sendable without an unchecked conformance.
 nonisolated struct KeyboardThemeColors: Equatable, Sendable {
-    /// Whether the keys take black labels (White) rather than white ones (every other theme).
+    /// Whether the keys take black labels.
     let hasDarkLabels: Bool
 
     private let keyFillHex: UInt32
@@ -108,21 +108,6 @@ nonisolated struct KeyboardThemeColors: Equatable, Sendable {
     var accentSelectFill: UIColor { Self.color(accentSelectFillHex) }
     var actionFill: UIColor { Self.color(actionFillHex) }
     var actionPressedFill: UIColor { Self.color(actionPressedFillHex) }
-}
-
-fileprivate extension KeyboardThemeColors {
-    /// Black keys with white labels, on whichever glass the phone shows.
-    static let ledger = KeyboardThemeColors(
-        keyFill: 0x2C2C33,
-        keyPressedFill: 0x404049,
-        keyHeldFill: 0x46464F,
-        functionHeldFill: 0x50505A,
-        spaceHeldFill: 0x35353D,
-        bubbleFill: 0x35353D,
-        accentSelectFill: 0x50505A,
-        actionFill: JotLedger.amberHex,
-        actionPressedFill: JotLedger.amberPressedHex
-    )
 
     /// Ledger by day: warm paper under ink letters.
     static let ledgerPaper = KeyboardThemeColors(
@@ -134,6 +119,21 @@ fileprivate extension KeyboardThemeColors {
         spaceHeldFill: 0xEFE7D2,
         bubbleFill: 0xFBF6E9,
         accentSelectFill: 0xE2D7BB,
+        actionFill: JotLedger.amberHex,
+        actionPressedFill: JotLedger.amberPressedHex
+    )
+}
+
+fileprivate extension KeyboardThemeColors {
+    /// Ledger by night: ink keys with white labels.
+    static let ledger = KeyboardThemeColors(
+        keyFill: 0x2C2C33,
+        keyPressedFill: 0x404049,
+        keyHeldFill: 0x46464F,
+        functionHeldFill: 0x50505A,
+        spaceHeldFill: 0x35353D,
+        bubbleFill: 0x35353D,
+        accentSelectFill: 0x50505A,
         actionFill: JotLedger.amberHex,
         actionPressedFill: JotLedger.amberPressedHex
     )
