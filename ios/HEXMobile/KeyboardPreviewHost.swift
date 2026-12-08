@@ -421,7 +421,7 @@ private struct HostedFieldSpec {
         case "email-dark":
             return HostedFieldSpec(initialDraft: "alex@", isLightApp: false, darkKeyboard: false, keyboardType: .emailAddress, returnKeyType: .done)
         case "url-dark":
-            return HostedFieldSpec(initialDraft: "https://anoma.ly/", isLightApp: false, darkKeyboard: false, keyboardType: .URL, returnKeyType: .go)
+            return HostedFieldSpec(initialDraft: "https://example.com/", isLightApp: false, darkKeyboard: false, keyboardType: .URL, returnKeyType: .go)
         case "recording-dark":
             return HostedFieldSpec(initialDraft: "Running 10 min late, ", isLightApp: false, darkKeyboard: false, keyboardType: .default, returnKeyType: .default)
         case "recording-light":

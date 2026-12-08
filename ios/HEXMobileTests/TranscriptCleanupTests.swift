@@ -1253,10 +1253,12 @@ final class SpokenCleanupRulesTests: XCTestCase {
         // An already punctuated sentence reads the same in Polished and Verbatim.
         XCTAssertEqual(styled("I'll be there in 10."), [
             "I'll be there in 10.", "i'll be there in 10", "I'll be there in 10", "I'll be there in 10.",
+            "I'll be there in 10.",
         ])
         XCTAssertEqual(styled("i'm running late start without me"), [
             "I'm running late start without me.", "i'm running late start without me",
             "I'm running late start without me", "i'm running late start without me",
+            "I'm running late start without me.",
         ])
     }
 

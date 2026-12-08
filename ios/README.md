@@ -1,5 +1,8 @@
 # Hex for iPhone
 
+> This is Hex's own map, kept as it came so later releases merge. Jot's differences,
+> identifiers and build steps are in [../AGENTS.md](../AGENTS.md).
+
 **Status:** Internal TestFlight app (`HEXMobile`), custom keyboard extension
 (`HEXKeyboard`), and Live Activity + Control Center widget extension
 (`HEXWidgets`). Dictation runs on the iPhone: Apple Speech on iOS 26+

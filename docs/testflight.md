@@ -26,6 +26,13 @@ Only the main app has an App Store Connect app record. The keyboard and widget a
   - `MARKETING_VERSION`
   - `CURRENT_PROJECT_VERSION`
 
+Since 2026-12-08 the project is `ios/HEXMobile.xcodeproj` (scheme `HEXMobile`, app
+`Jot.app`), generated from `ios/project.yml`. `scripts/testflight.sh` uses it. The Apple
+notes below date from the first Jot in April 2026; paths under `Jot/` in them are history.
+
+The paid team and the three bundle IDs are unchanged, so the build upgrades the installed
+Jot. The last uploaded build was `0.1.0 (6)`; `ios/project.yml` starts at `0.2.0 (7)`.
+
 ## Important Apple flow clarification
 
 There are two different Apple flows that are easy to confuse:
@@ -74,8 +81,8 @@ Use the paid team and bump the build number every upload:
 cd /Users/tejasdc/workspace/jot-mobile
 
 JOT_DEVELOPMENT_TEAM=6966SNKBNF \
-JOT_MARKETING_VERSION=0.1.0 \
-JOT_BUILD_NUMBER=5 \
+JOT_MARKETING_VERSION=0.2.0 \
+JOT_BUILD_NUMBER=7 \
 JOT_ARCHIVE_PATH=/Users/tejasdc/workspace/jot-mobile/tmp/releases/Jot-testflight-5.xcarchive \
 JOT_DERIVED_DATA_PATH=/Users/tejasdc/workspace/jot-mobile/tmp/DerivedData-testflight-5 \
 bash scripts/testflight.sh archive
@@ -300,8 +307,8 @@ For build `N`:
 
 - Script entrypoint: [scripts/testflight.sh](/Users/tejasdc/workspace/jot-mobile/scripts/testflight.sh)
 - This runbook: [docs/testflight.md](/Users/tejasdc/workspace/jot-mobile/docs/testflight.md)
-- Project config: [Jot/project.yml](/Users/tejasdc/workspace/jot-mobile/Jot/project.yml)
-- App icon set: [Jot/Resources/Assets.xcassets/AppIcon.appiconset](/Users/tejasdc/workspace/jot-mobile/Jot/Resources/Assets.xcassets/AppIcon.appiconset)
+- Project config: [ios/project.yml](../ios/project.yml)
+- App icon set: [ios/HEXMobile/Assets.xcassets/AppIcon.appiconset](../ios/HEXMobile/Assets.xcassets/AppIcon.appiconset)
 
 ## What not to do
 

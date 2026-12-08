@@ -197,7 +197,7 @@ struct HexStatusDot: View {
     }
 }
 
-/// Hex's concentric-hexagon brand mark (`site/src/App.tsx`).
+/// The app's mark. The type keeps Hex's name so its call sites merge cleanly.
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
