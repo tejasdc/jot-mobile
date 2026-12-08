@@ -1287,13 +1287,14 @@ struct KeyboardSurfaceView: View {
                     HStack(spacing: 6) {
                         Image(systemName: spec.icon)
                             .font(.system(size: spec.isDictate ? 15 : 13, weight: .medium))
-                            .foregroundStyle(p.textMuted)
+                            .foregroundStyle(spec.isDictate ? JotLedger.ink : p.textMuted)
                         Text(spec.title)
                             .font(.system(size: spec.isDictate ? 15.5 : 15, weight: spec.isDictate ? .semibold : .medium))
-                            .foregroundStyle(p.textBase)
+                            .foregroundStyle(spec.isDictate ? JotLedger.ink : p.textBase)
                     }
                     .frame(width: spec.width, height: spec.isDictate ? Self.dictateHeight : Self.controlHeight)
-                    .background(p.idleTriggerFill, in: Capsule())
+                    // Jot's Dictate is amber, as on Home; the setup buttons stay quiet.
+                    .background(spec.isDictate ? JotLedger.amber : p.idleTriggerFill, in: Capsule())
                 }
                 .padding(.horizontal, Self.wellInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

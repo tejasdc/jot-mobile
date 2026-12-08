@@ -163,7 +163,7 @@ struct SettingsToggleRow: View {
         Toggle(isOn: $isOn) {
             SettingsRowLabel(title: title, detail: detail)
         }
-        .tint(HexTheme.success)
+        .tint(JotLedger.amber)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: minHeight)

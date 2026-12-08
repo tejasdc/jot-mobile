@@ -80,7 +80,7 @@ struct PrivacySettingsPage: View {
 
             // The one request Hex makes by itself, said as Android's Privacy page says its
             // update check: the model downloads (Parakeet's files, from Hugging Face).
-            Text("Jot downloads its speech models from Hugging Face, and its cleanup and typing models from the releases at github.com/anomalyco/hex. Those requests carry nothing about you or what you say, though both sites see your internet address, as any website does. What you dictate is kept in History on this iPhone only.")
+            Text("Jot downloads the speech models it uses from Hugging Face, and its cleanup and typing models from the releases at github.com/anomalyco/hex. Those requests carry nothing about you or what you say, though both sites see your internet address, as any website does. What you dictate is kept in History on this iPhone only.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)

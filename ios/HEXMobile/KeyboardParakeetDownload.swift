@@ -676,7 +676,7 @@ struct SpeechModelHomeCard: View {
                     .foregroundStyle(HexTheme.textMuted)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("New: Jot's own speech model")
+                    Text("New: a speech model for the keyboard")
                         .font(.callout.weight(.medium))
                         .foregroundStyle(HexTheme.textBase)
                     Text("English dictation, right in the keyboard.")

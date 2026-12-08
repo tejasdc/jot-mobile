@@ -324,7 +324,7 @@ struct KeyboardLanguagesPage: View {
                                 .foregroundStyle(HexTheme.textMuted)
                         }
                     }
-                    .tint(HexTheme.success)
+                    .tint(JotLedger.amber)
                     .listRowBackground(HexTheme.bgBase)
                 }
             }
