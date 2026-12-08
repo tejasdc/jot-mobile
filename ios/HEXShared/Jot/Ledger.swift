@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -49,10 +50,12 @@ enum JotLedger {
         let font = serifFont(size: min(rect.width, rect.height) * 1.05)
         let mark = NSMutableAttributedString(string: "J.", attributes: [.font: font, .foregroundColor: letter])
         mark.addAttribute(.foregroundColor, value: period, range: NSRange(location: 1, length: 1))
-        let size = mark.size()
-        // Centred on the capital, not on the line box with its room for descenders.
-        let baselineY = rect.midY + font.capHeight / 2
-        mark.draw(at: CGPoint(x: rect.midX - size.width / 2, y: baselineY - font.ascender))
+        // Centre the visible ink, including the J's descender, inside the keycap.
+        let glyphBounds = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(mark), .useGlyphPathBounds)
+        mark.draw(at: CGPoint(
+            x: rect.midX - glyphBounds.midX,
+            y: rect.midY + glyphBounds.midY - font.ascender
+        ))
     }
 }
 

@@ -223,7 +223,7 @@ final class KeyboardThemeTests: XCTestCase {
         settings.keyboardThemesEnabled = false
         settings.keyboardTheme = .automatic
         let view = FullKeyboardView(model: KeyboardViewModel(), target: FixtureTextTarget())
-        XCTAssertEqual(view.palette.theme, .automatic)
+        XCTAssertEqual(view.palette.theme, .ledger)
 
         settings.keyboardThemesEnabled = true
         settings.keyboardTheme = .forest
@@ -238,7 +238,7 @@ final class KeyboardThemeTests: XCTestCase {
 
         settings.keyboardThemesEnabled = false
         view.syncSettings()
-        XCTAssertEqual(view.palette.theme, .automatic, "off again: back on the system look")
+        XCTAssertEqual(view.palette.theme, .ledger, "Turning off Key colors returns to Jot’s default")
     }
 
     private func color(_ hex: UInt32) -> UIColor {

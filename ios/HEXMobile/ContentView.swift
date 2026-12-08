@@ -54,7 +54,7 @@ struct ContentView: View {
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
     @State private var dictationOpensAtSpeechModel = false
     @State private var showAcknowledgements = false
-    @State private var showHistory = false
+    @State private var showHistory = SettingsSnapshotFixture.scene == "settings-history"
     /// What's new, open over Home: once after an update (WhatsNew), or from its row.
     @State private var whatsNew: WhatsNewRelease?
     /// Whether Hex went to the background, so only a real return starts the keyboard's check over.

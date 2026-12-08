@@ -35,7 +35,7 @@ final class DotScopeTests: XCTestCase {
         XCTAssertGreaterThan(speechLevel, 0.65)
     }
 
-    func testSimulationLightsBraidedDotsDuringRecordingAndCoolsDuringProcessing() {
+    func testSimulationLightsBraidedDotsDuringRecordingAndSoftensAmberDuringProcessing() {
         let sim = DotScopeSimulation(tuning: .keyboard)
         sim.restart(reduceMotion: false)
 
@@ -74,8 +74,9 @@ final class DotScopeTests: XCTestCase {
         XCTAssertLessThan(processingPose.width, recordingPose.width)
         XCTAssertGreaterThan(processingPose.cool, 0.90)
 
-        let coolPalette = DotScopePalette.dark(pose: processingPose)
-        XCTAssertGreaterThan(coolPalette.base.z, coolPalette.base.x)
+        let processingPalette = DotScopePalette.dark(pose: processingPose)
+        XCTAssertGreaterThan(processingPalette.base.x, processingPalette.base.z)
+        XCTAssertLessThan(processingPalette.base.x - processingPalette.base.z, warmPalette.base.x - warmPalette.base.z)
     }
 
     func testSimulationSettlesWhenHidden() {
