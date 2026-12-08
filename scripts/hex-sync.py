@@ -80,7 +80,7 @@ def merge(ref):
         git("fetch", "-q", "--no-tags", "hex-upstream", f"+refs/tags/{ref}:refs/tags/{ref}")
     else:
         git("fetch", "-q", "--no-tags", "hex-upstream", ref)
-    commit = out("rev-parse", f"{ref}^{{commit}}")
+    commit = out("rev-parse", f"{ref if ref.startswith('ios-beta-appstore-') else 'FETCH_HEAD'}^{{commit}}")
 
     with tempfile.TemporaryDirectory() as scratch:
         tree = pathlib.Path(scratch) / "hex"
