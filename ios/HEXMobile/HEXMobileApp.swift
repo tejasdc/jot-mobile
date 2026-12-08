@@ -12,6 +12,7 @@ struct HEXMobileApp: App {
     @State private var homeRequests = 0
 
     init() {
+        DictationHistory().importOldJotHistory()
         TypingLogSettings().turnOffOnce()
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()

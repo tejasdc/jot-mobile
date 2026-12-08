@@ -600,7 +600,7 @@ final class PanelKeyButton: UIControl {
 /// languages….
 @MainActor
 final class HexStyleMenuView: UIView {
-    enum Page { case styles, languages, moreLanguages, translation }
+    enum Page { case styles, languages, moreLanguages, translation, history }
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { rebuild() } }
     var style: DictationStyle = .polished { didSet { rebuild() } }
@@ -618,6 +618,11 @@ final class HexStyleMenuView: UIView {
     /// The targets the Translate to page lists; with one or none it has no row.
     var translationTargets: [String] = [] { didSet { if translationTargets != oldValue { rebuild() } } }
     var onStyle: ((DictationStyle) -> Void)?
+    /// Jot: the last few dictations, for the History row; empty hides it.
+    var recentDictations: [String] = [] { didSet { if recentDictations != oldValue { rebuild() } } }
+    var onInsertRecent: ((String) -> Void)?
+    /// Jot: shown while set, which is while text is selected.
+    var onRewriteSelection: (() -> Void)? { didSet { if (onRewriteSelection == nil) != (oldValue == nil) { rebuild() } } }
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
     /// Translate to <language> switched on (true) or off.
@@ -724,6 +729,16 @@ final class HexStyleMenuView: UIView {
                     self?.onStyle?(option)
                 })
             }
+            if onRewriteSelection != nil {
+                rows.append(makeRow(title: String(localized: "Rewrite selection"), selected: false, showsTopDivider: true) { [weak self] in
+                    self?.onRewriteSelection?()
+                })
+            }
+            if !recentDictations.isEmpty {
+                rows.append(makeRow(title: String(localized: "History"), chevron: true, selected: false, showsTopDivider: onRewriteSelection == nil) { [weak self] in
+                    self?.show(page: .history)
+                })
+            }
             if !languageChoices.isEmpty || !moreLanguages.isEmpty {
                 let current = (dictationLanguage ?? automaticLanguage).map {
                     DictationLanguageSwitch.nativeName(for: $0, supported: supported)
@@ -812,6 +827,13 @@ final class HexStyleMenuView: UIView {
                 let current = translationTarget.map { Locale.Language(identifier: $0).minimalIdentifier }
                 rows.append(makeRow(title: name, selected: id == current) { [weak self] in
                     self?.onTranslationTarget?(id)
+                })
+            }
+        case .history:
+            for text in recentDictations {
+                let line = text.replacingOccurrences(of: "\n", with: " ")
+                rows.append(makeRow(title: line.count > 28 ? String(line.prefix(27)) + "…" : line, selected: false) { [weak self] in
+                    self?.onInsertRecent?(text)
                 })
             }
         }

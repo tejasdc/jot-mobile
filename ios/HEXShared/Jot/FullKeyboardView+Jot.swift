@@ -1,0 +1,55 @@
+import UIKit
+
+/// The Jot key menu's two rows Hex doesn't have: recent dictations to put in again, and My
+/// style on the selected text.
+extension FullKeyboardView {
+    func configureJotRows(of menu: HexStyleMenuView) {
+        guard model.hasFullAccess else { return }
+        menu.recentDictations = DictationHistory().entries(limit: 5).map(\.text).filter { !$0.isEmpty }
+        menu.onInsertRecent = { [weak self] text in
+            self?.dismissStyleMenu()
+            self?.insertJotText(text)
+        }
+        if let selected = engine.target.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            menu.onRewriteSelection = { [weak self] in
+                self?.dismissStyleMenu()
+                self?.rewriteSelection(selected)
+            }
+        }
+    }
+
+    private func insertJotText(_ text: String) {
+        engine.commitHangulComposition()
+        let before = engine.target.documentContextBeforeInput
+        let after = engine.target.documentContextAfterInput
+        let insertion = TranscriptFormatter.insertionText(for: text, beforeContext: before, afterContext: after)
+        engine.target.insertText(insertion)
+        didInsertDictation(insertion, before: before ?? "", after: after ?? "")
+    }
+
+    private func rewriteSelection(_ selected: String) {
+        let language = model.effectiveLanguage ?? "en-US"
+        showJotNote("Rewriting…")
+        Task { [weak self] in
+            let result = await MyStyleRewriter.rewrite(selected, language: language, writer: AppleOnDeviceWriter())
+            guard let self else { return }
+            switch result {
+            case .success(let text):
+                // Only over the text it was asked about.
+                guard self.engine.target.selectedText == selected else {
+                    return self.showJotNote("The selection changed, so nothing was rewritten")
+                }
+                self.engine.target.insertText(text)
+                self.showJotNote(nil)
+            case .failure(let error):
+                self.showJotNote("Not rewritten: \(error.fallback.reason)")
+            }
+        }
+    }
+
+    /// Stays until the next dictation or its ✕.
+    private func showJotNote(_ note: String?) {
+        model.jotNote = note
+        refreshStrip()
+    }
+}

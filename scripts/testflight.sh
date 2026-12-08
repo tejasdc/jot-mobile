@@ -19,8 +19,8 @@ Required environment:
   JOT_DEVELOPMENT_TEAM            Paid Apple Developer team ID to use for TestFlight.
 
 Optional release environment:
-  JOT_MARKETING_VERSION           Defaults to MARKETING_VERSION in Jot/project.yml.
-  JOT_BUILD_NUMBER                Defaults to CURRENT_PROJECT_VERSION in Jot/project.yml.
+  JOT_MARKETING_VERSION           Defaults to MARKETING_VERSION in ios/project.yml.
+  JOT_BUILD_NUMBER                Defaults to CURRENT_PROJECT_VERSION in ios/project.yml.
   JOT_ARCHIVE_PATH                Defaults to tmp/releases/Jot-<timestamp>.xcarchive.
   JOT_EXPORT_DIR                  Defaults to tmp/releases/Jot-export-<timestamp>.
   JOT_DERIVED_DATA_PATH           Defaults to tmp/DerivedData-testflight-<timestamp>.
@@ -63,18 +63,18 @@ case "$command_name" in
 esac
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-project_dir="$repo_root/Jot"
+project_dir="$repo_root/ios"
 project_spec="$project_dir/project.yml"
-project_path="$project_dir/Jot.xcodeproj"
-scheme="Jot"
+project_path="$project_dir/HEXMobile.xcodeproj"
+scheme="HEXMobile"
 config="Release"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 releases_dir="$repo_root/tmp/releases"
 
 mkdir -p "$releases_dir"
 
-default_marketing_version="$(awk -F'"' '/MARKETING_VERSION:/ { print $2; exit }' "$project_spec")"
-default_build_number="$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ { print $2; exit }' "$project_spec")"
+default_marketing_version="$(awk '/MARKETING_VERSION:/ { print $2; exit }' "$project_spec")"
+default_build_number="$(awk '/CURRENT_PROJECT_VERSION:/ { print $2; exit }' "$project_spec")"
 
 team_id="${JOT_DEVELOPMENT_TEAM:-}"
 marketing_version="${JOT_MARKETING_VERSION:-$default_marketing_version}"

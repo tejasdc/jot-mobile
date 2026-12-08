@@ -204,39 +204,20 @@ struct HexMarkView: View {
     var coreColor: Color? = nil
 
     var body: some View {
+        // Jot's mark in place of Hex's hexagons, which are Hex's brand: a J and its dot.
         Canvas { context, canvasSize in
-            let side = min(canvasSize.width, canvasSize.height)
-            let s = side / 64.0
-            let lineWidth = max(1.15, 4.5 * s)
-            let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-
-            func hexPath(_ points: [(CGFloat, CGFloat)]) -> Path {
-                var path = Path()
-                guard let first = points.first else { return path }
-                path.move(to: CGPoint(x: first.0 * s, y: first.1 * s))
-                for pt in points.dropFirst() {
-                    path.addLine(to: CGPoint(x: pt.0 * s, y: pt.1 * s))
-                }
-                path.closeSubpath()
-                return path
-            }
-
-            let outer = hexPath([
-                (32, 4), (57, 18.5), (57, 45.5),
-                (32, 60), (7, 45.5), (7, 18.5),
-            ])
-            let middle = hexPath([
-                (32, 15), (48, 24.25), (48, 39.75),
-                (32, 49), (16, 39.75), (16, 24.25),
-            ])
-            let core = hexPath([
-                (32, 24), (39.5, 28.25), (39.5, 36.75),
-                (32, 41), (24.5, 36.75), (24.5, 28.25),
-            ])
-
-            context.stroke(outer, with: .color(color), style: stroke)
-            context.stroke(middle, with: .color(color), style: stroke)
-            context.fill(core, with: .color(coreColor ?? color))
+            let s = min(canvasSize.width, canvasSize.height) / 64.0
+            var letter = Path()
+            letter.move(to: CGPoint(x: 40 * s, y: 22 * s))
+            letter.addLine(to: CGPoint(x: 40 * s, y: 42 * s))
+            letter.addCurve(
+                to: CGPoint(x: 18 * s, y: 46 * s),
+                control1: CGPoint(x: 40 * s, y: 58 * s),
+                control2: CGPoint(x: 22 * s, y: 58 * s)
+            )
+            context.stroke(letter, with: .color(color), style: StrokeStyle(lineWidth: max(1.5, 8 * s), lineCap: .round))
+            let dot = Path(ellipseIn: CGRect(x: 35 * s, y: 4 * s, width: 10 * s, height: 10 * s))
+            context.fill(dot, with: .color(coreColor ?? color))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

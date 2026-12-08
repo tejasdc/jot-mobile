@@ -122,6 +122,8 @@ struct DictationSettingsPage: View {
                     .frame(minHeight: 50)
             }
 
+            JotDictationSettingsCard()
+
             SettingsSectionHeader(title: "Formatting")
 
             SettingsCard {

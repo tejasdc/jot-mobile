@@ -5,8 +5,7 @@
 #   export JOT_DEVICE_ID=<Identifier from `xcrun devicectl list devices`>
 #   ./dev.sh
 #
-# Requires: xcodegen, xcbeautify, Xcode 26.3+, iOS 26.2 platform runtime.
-# See TESTING.md → "Installing on your iPhone" for the full context.
+# Requires: xcodegen 2.46.0+, xcbeautify, Xcode 26+.
 
 set -euo pipefail
 
@@ -34,15 +33,18 @@ mkdir -p "$BUILD_LOG_DIR"
 BUILD_LOG="$BUILD_LOG_DIR/dev-$(date +%Y%m%d-%H%M%S).log"
 
 echo "==> xcodegen"
-xcodegen generate --spec Jot/project.yml --project Jot
+./build.sh
 
 echo "==> xcodebuild (log: $BUILD_LOG)"
+DERIVED="$PWD/tmp/DerivedData-dev"
 set +e
 xcodebuild \
-  -project Jot/Jot.xcodeproj \
-  -target Jot \
-  -sdk iphoneos \
+  -project ios/HEXMobile.xcodeproj \
+  -scheme HEXMobile \
+  -destination "id=$JOT_DEVICE_ID" \
+  -derivedDataPath "$DERIVED" \
   -configuration Debug \
+  -allowProvisioningUpdates \
   build 2>&1 | tee "$BUILD_LOG" | xcbeautify
 BUILD_STATUS=${PIPESTATUS[0]}
 set -e
@@ -51,10 +53,9 @@ if [[ "$BUILD_STATUS" -ne 0 ]]; then
   exit "$BUILD_STATUS"
 fi
 
-APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" \
-  -type d -name 'Jot.app' -path '*/Debug-iphoneos/*' -print -quit 2>/dev/null || true)
-if [[ -z "$APP_PATH" ]]; then
-  echo "error: could not locate Jot.app under DerivedData."
+APP_PATH="$DERIVED/Build/Products/Debug-iphoneos/Jot.app"
+if [[ ! -d "$APP_PATH" ]]; then
+  echo "error: no Jot.app at $APP_PATH"
   exit 1
 fi
 echo "==> product: $APP_PATH"

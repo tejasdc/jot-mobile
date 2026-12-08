@@ -37,6 +37,8 @@ final class LiveWordsView: UIView {
     private let edgeMask = CAGradientLayer()
     private var text = ""
     private var settled = 0
+    /// Jot: spoken commands are marked as chips among the words.
+    private let commandTrigger = SpokenCommandSettings().trigger
     /// Characters of `text` dropped from the top, whole lines that left the box.
     private var dropped = 0
     private var scrolled: CGFloat = 0
@@ -157,7 +159,25 @@ final class LiveWordsView: UIView {
         let ink = max(0, min(shown.count, settled - dropped))
         let result = NSMutableAttributedString(string: String(shown.prefix(ink)), attributes: base.merging([.foregroundColor: palette.textBase]) { $1 })
         result.append(NSAttributedString(string: String(shown.dropFirst(ink)), attributes: base.merging([.foregroundColor: palette.textMuted]) { $1 }))
+        markCommands(in: result)
         return result
+    }
+
+    private func markCommands(in result: NSMutableAttributedString) {
+        for command in SpokenCommands.commandRanges(in: text, trigger: commandTrigger) {
+            // In the shown words' characters, after the lines dropped from the top.
+            let start = text.distance(from: text.startIndex, to: command.lowerBound) - dropped
+            let end = text.distance(from: text.startIndex, to: command.upperBound) - dropped
+            let shown = result.string
+            guard end > 0, start < shown.count else { continue }
+            let lower = shown.index(shown.startIndex, offsetBy: max(0, start))
+            let upper = shown.index(shown.startIndex, offsetBy: min(end, shown.count))
+            result.addAttribute(
+                .backgroundColor,
+                value: palette.textMuted.withAlphaComponent(0.22),
+                range: NSRange(lower..<upper, in: shown)
+            )
+        }
     }
 
     /// Once the words are at rest, the lines above the box go, whole: the words are laid out
@@ -272,6 +292,7 @@ private final class LiveWordsCanvas: UIView {
 
     override func draw(_ rect: CGRect) {
         guard layout.numberOfGlyphs > 0 else { return }
+        layout.drawBackground(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs), at: .zero)
         layout.drawGlyphs(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs), at: .zero)
     }
 }

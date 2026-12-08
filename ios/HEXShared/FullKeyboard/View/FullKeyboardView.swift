@@ -1259,6 +1259,7 @@ final class FullKeyboardView: UIView {
         menu.palette = palette
         menu.style = model.style
         applyLanguages(to: menu)
+        configureJotRows(of: menu)
         menu.onHoverChanged = { [weak self] in self?.selectionFeedback() }
         menu.onLanguage = { [weak self] language in
             self?.typingLog?.ui("dictation_language", [TypingLogField("language", .string(language ?? "automatic"))])

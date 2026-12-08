@@ -54,6 +54,7 @@ struct ContentView: View {
     /// Settings › Dictation opened from the speech model card: it starts at that card's row.
     @State private var dictationOpensAtSpeechModel = false
     @State private var showAcknowledgements = false
+    @State private var showHistory = false
     /// What's new, open over Home: once after an update (WhatsNew), or from its row.
     @State private var whatsNew: WhatsNewRelease?
     /// Whether Hex went to the background, so only a real return starts the keyboard's check over.
@@ -381,6 +382,18 @@ struct ContentView: View {
                         SettingsLinkLabel(title: page.title, icon: page.icon)
                     }
                     .buttonStyle(.plain)
+                }
+            }
+
+            SettingsCard {
+                Button {
+                    showHistory = true
+                } label: {
+                    SettingsLinkLabel(title: String(localized: "History"), icon: "clock")
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $showHistory) {
+                    DictationHistoryView()
                 }
             }
 

@@ -143,6 +143,9 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.jot.mobile.Jot.Keyboard
         PRODUCT_NAME: HEXKeyboard
+        # Jot: My style and spoken commands use the on-device model in the keyboard too.
+        OTHER_LDFLAGS: $(inherited) -weak_framework FoundationModels
+        OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-autolink-framework -Xfrontend FoundationModels
         SKIP_INSTALL: YES
   HEXWidgets:
     type: app-extension
