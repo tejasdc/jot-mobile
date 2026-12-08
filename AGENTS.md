@@ -49,6 +49,12 @@ are copies of files outside Hex's `ios/` (`tests/fixtures/hex-words`,
 Removed, and kept removed: Send feedback (uploads to Anomaly), the anoma.ly links, Hex's
 What's new lists, the `HEXResearch*` targets, Xcode Cloud scripts, Hex's release docs.
 
+**Jot looks like Jot, not like Hex.** Its design language is Ledger
+([docs/design/brand-assets.md](docs/design/brand-assets.md)): ink, amber, ruled paper, the serif
+"J.", monospaced capitals. It sits on Hex's colour, mark and theme points
+(`ios/HEXShared/Jot/Ledger.swift`, `HexTheme.swift`, the Ledger key theme). Keep it through every
+Hex merge, and look at new Hex screens for Hex's mark or blue before shipping.
+
 Added, mostly in `ios/*/Jot/`:
 
 - **One pipeline** (`ios/HEXShared/DictationPipeline.swift`) for the app, keyboard, warm
