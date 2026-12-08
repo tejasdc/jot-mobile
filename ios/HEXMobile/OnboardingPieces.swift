@@ -156,15 +156,16 @@ struct OnboardingProgressPill: View {
     }
 }
 
-/// A ring, from the top (the type keeps Hex's name; the hexagon was Hex's brand).
-struct OnboardingHexagon: Shape {
+struct UpstreamOnboardingHexagon: Shape {
     func path(in rect: CGRect) -> Path {
+        let r = min(rect.width, rect.height) / 2
+        let c = CGPoint(x: rect.midX, y: rect.midY)
         var path = Path()
-        path.addArc(
-            center: CGPoint(x: rect.midX, y: rect.midY),
-            radius: min(rect.width, rect.height) / 2,
-            startAngle: .degrees(-90), endAngle: .degrees(270), clockwise: false
-        )
+        for i in 0...6 {
+            let angle = Double(i) * .pi / 3 - .pi / 2
+            let point = CGPoint(x: c.x + r * cos(angle), y: c.y + r * sin(angle))
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
         return path
     }
 }

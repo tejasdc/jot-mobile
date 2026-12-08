@@ -38,6 +38,10 @@ enum JotLedger {
         .system(size: size, weight: .heavy, design: .monospaced)
     }
 
+    static func badgeTint(cooling: Bool) -> SIMD3<Double> {
+        cooling ? SIMD3(0.85, 0.75, 0.54) : SIMD3(1.0, 0.72, 0.10)
+    }
+
     static func serifFont(size: CGFloat) -> UIFont {
         let base = UIFont.systemFont(ofSize: size, weight: .bold)
         guard let serif = base.fontDescriptor.withDesign(.serif) else { return base }
@@ -84,5 +88,20 @@ struct JotLedgerRules: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The Jot mark at Hex's existing SwiftUI call sites.
+struct HexMarkView: View {
+    var size: CGFloat = 20
+    var color: Color = HexTheme.textBase
+    var coreColor: Color? = nil
+
+    var body: some View {
+        (Text("J").foregroundColor(color) + Text(".").foregroundColor(coreColor ?? JotLedger.amber))
+            .font(.system(size: size * 1.05, weight: .bold, design: .serif))
+            .fixedSize()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

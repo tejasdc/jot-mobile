@@ -18,26 +18,18 @@ import sys
 import tempfile
 import urllib.request
 
+sys.dont_write_bytecode = True
+from rebrand_hex_project import FIXTURES
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE_FILE = ROOT / "ios" / "HEX_BASE"
 UPSTREAM = "https://github.com/anomalyco/hex.git"
 LOOKUP = "https://itunes.apple.com/lookup?id=6836837368"
 TAG = "ios-beta-appstore-{}"
 
-# Hex's files Jot removed on purpose (AGENTS.md), relative to ios/.
-REMOVED = (
-    "HEXResearch", "HEXResearchKeyboard", "HEXResearchTests", "HEXResearchUITests",
-    "HEXMobile/Feedback", "HEXMobile/Feedback.xcconfig", "HEXMobile/HexLinks.swift",
-    "ci_scripts", "docs/releasing.md", "docs/keyboard-research.md",
-    "HEXMobile/Assets.xcassets/WhatsNew",
-)
 # Files outside Hex's ios/ that Jot keeps copies of: theirs -> ours.
-COPIES = {
-    "tests/fixtures/hex-words": "ios/fixtures/hex-words",
-    "src/dictation/cleanup/v2/fixtures": "ios/fixtures/cleanup/fixtures",
-    "tests/fixtures/vocabulary/audio/term-hex-1.wav": "ios/fixtures/vocabulary/term-hex-1.wav",
-    "LICENSE": "ios/LICENSE",
-}
+COPIES = {theirs: f"ios/{ours}" for theirs, ours in FIXTURES.items()}
+COPIES["LICENSE"] = "ios/LICENSE"
 
 
 def git(*args, check=True, **kwargs):
@@ -76,22 +68,26 @@ def check():
 
 def fetch(ref):
     """The commit `ref` names upstream: a release tag, or a branch for a rehearsal."""
+    remote = "hex-upstream" if not git("remote", "get-url", "hex-upstream", check=False).returncode else UPSTREAM
     if ref.startswith("ios-beta-appstore-"):
-        git("fetch", "-q", "--no-tags", "hex-upstream", f"+refs/tags/{ref}:refs/tags/{ref}")
+        git("fetch", "-q", "--no-tags", remote, f"+refs/tags/{ref}:refs/tags/{ref}")
         return out("rev-parse", ref + "^{commit}")
-    git("fetch", "-q", "--no-tags", "hex-upstream", ref)
+    git("fetch", "-q", "--no-tags", remote, ref)
     return out("rev-parse", "FETCH_HEAD^{commit}")
 
 
 def renamed_tree(commit, scratch):
-    """Hex's ios/ at `commit` with Jot's names, as a git tree."""
+    """Hex's ios/ at `commit` with Jot's mechanical changes, as a git tree."""
     work = pathlib.Path(scratch) / commit
     (work / "ios").mkdir(parents=True)
-    (work / "scripts").mkdir()
-    (work / "scripts" / "rebrand-hex.py").write_bytes((ROOT / "scripts" / "rebrand-hex.py").read_bytes())
     archive = git("archive", f"{commit}:ios").stdout
     subprocess.run(["tar", "-x", "-C", str(work / "ios")], input=archive, check=True)
-    subprocess.run([sys.executable, str(work / "scripts" / "rebrand-hex.py")], check=True, capture_output=True)
+    rebranded = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "rebrand-hex.py"), "--ios", str(work / "ios")],
+        capture_output=True, text=True,
+    )
+    if rebranded.returncode:
+        sys.exit(f"Cannot rebrand Hex {commit[:12]}: {rebranded.stderr.strip()}")
     env = {**os.environ, "GIT_INDEX_FILE": str(work / "index")}
     repo = [f"--git-dir={out('rev-parse', '--absolute-git-dir')}", f"--work-tree={work / 'ios'}"]
     subprocess.run(["git", *repo, "add", "-A", "-f", "."], cwd=work / "ios", env=env, check=True)
@@ -108,8 +104,10 @@ def merge(ref):
     commit = fetch(ref)
     with tempfile.TemporaryDirectory() as scratch:
         before, after = renamed_tree(old["commit"], scratch), renamed_tree(commit, scratch)
-    kept_out = [f":(exclude){path}" for path in REMOVED]
-    patch = git("diff-tree", "-r", "-p", "--binary", "--full-index", before, after, "--", ".", *kept_out).stdout
+    patch = git("diff-tree", "-r", "-p", "--binary", "--full-index", before, after, "--", ".").stdout
+    if not patch:
+        finish(ref, commit)
+        return
     applied = git("apply", "--3way", "--directory=ios", input=patch, check=False)
     conflicts = out("diff", "--name-only", "--diff-filter=U").splitlines()
     if conflicts:

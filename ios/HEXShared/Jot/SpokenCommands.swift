@@ -29,10 +29,43 @@ nonisolated enum SpokenCommands {
         var text: String
         var failedInstructions: [String] = []
         var hadCommands = false
+
+        @MainActor
+        func cleaned(
+            tidy: (String) async -> String,
+            refine: ((String) async -> String)?
+        ) async -> (tagged: String, refined: String) {
+            guard hadCommands else {
+                let tagged = await tidy(text)
+                return (tagged, await refine?(tagged) ?? tagged)
+            }
+
+            var lines: [String] = []
+            for line in text.components(separatedBy: "\n") {
+                lines.append(SpokenCommands.isBullet(line) ? line : await tidy(line))
+            }
+            let tagged = lines.joined(separator: "\n")
+            // Apple Intelligence's cleanup would flatten the lines a command made.
+            return (tagged, tagged)
+        }
     }
 
     /// Applies an instruction the closed library doesn't know to the scoped text; nil if it can't.
     typealias Rewrite = @MainActor (_ instruction: String, _ text: String) async -> String?
+
+    @MainActor
+    static func apply(to transcript: String, trigger: String, language: String, writer: any OnDeviceWriting) async -> Result {
+        guard !trigger.isEmpty else { return Result(text: transcript) }
+        return await apply(to: transcript, trigger: trigger) { instruction, text in
+            await writer.apply(instruction: instruction, to: text, language: language)
+        }
+    }
+
+    static func formatPreservingBullets(_ text: String, using format: (String) -> String) -> String {
+        text.components(separatedBy: "\n").map { isBullet($0) ? $0 : format($0) }.joined(separator: "\n")
+    }
+
+    private static func isBullet(_ line: String) -> Bool { line.hasPrefix("- ") }
 
     /// The stretches of `transcript` that are commands (command word through instruction), for
     /// live words to mark while speaking.

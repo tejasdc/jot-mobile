@@ -315,20 +315,6 @@ nonisolated struct DictationPipeline: Sendable {
         var learnable: String? {
             translated == nil && !usedCommands && !rewritten ? heard : nil
         }
-
-        var historyEntry: DictationHistoryEntry {
-            DictationHistoryEntry(
-                text: formatted,
-                original: heard,
-                failedInstructions: commandFailures,
-                styleNote: styleFallback?.note
-            )
-        }
-
-        /// What the keyboard's bar says after inserting it, if anything.
-        var note: String? {
-            historyEntry.notes.first
-        }
     }
 
     /// `translationSource` is the dictation language as Apple Speech names it; nil reads
@@ -373,15 +359,7 @@ nonisolated struct DictationPipeline: Sendable {
         let spelled = SoundAlikeSpelling.apply(vocabulary, to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
-        let commanded: SpokenCommands.Result
-        if commandTrigger.isEmpty {
-            commanded = SpokenCommands.Result(text: spelled)
-        } else {
-            let language = language
-            commanded = await SpokenCommands.apply(to: spelled, trigger: commandTrigger) { instruction, text in
-                await writer.apply(instruction: instruction, to: text, language: language)
-            }
-        }
+        let commanded = await SpokenCommands.apply(to: spelled, trigger: commandTrigger, language: language, writer: writer)
         func tidy(_ text: String) async -> String {
             guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return text
@@ -402,25 +380,7 @@ nonisolated struct DictationPipeline: Sendable {
             }
             return deterministic
         }
-        let tagged: String
-        if commanded.hadCommands {
-            var lines: [String] = []
-            for line in commanded.text.components(separatedBy: "\n") {
-                if line.hasPrefix("- ") {
-                    lines.append(line)
-                } else {
-                    lines.append(await tidy(line))
-                }
-            }
-            tagged = lines.joined(separator: "\n")
-        } else {
-            tagged = await tidy(commanded.text)
-        }
-        // Apple Intelligence's cleanup would flatten the lines a command made.
-        var refined = tagged
-        if !commanded.hadCommands, let refine {
-            refined = await refine(tagged)
-        }
+        let (tagged, refined) = await commanded.cleaned(tidy: tidy, refine: refine)
         let outcome = await DictationTranslator.translate(
             refined,
             source: source,
@@ -437,15 +397,7 @@ nonisolated struct DictationPipeline: Sendable {
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
         let finished = translated ?? cleaned
-        var styleFallback: MyStyleFallback?
-        var rewrittenText: String?
-        if style == .myStyle, !finished.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let spokenMarks = TranscriptFormatter.spoken(finished, formatLists, spokenPunctuation, formatLanguage)
-            switch await MyStyleRewriter.rewrite(spokenMarks, language: formatLanguage, writer: writer) {
-            case .success(let text): rewrittenText = text
-            case .failure(let error): styleFallback = error.fallback
-            }
-        }
+        let (rewrittenText, styleFallback) = await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
         let formatted = rewrittenText.map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod) }
             ?? format(finished, language: formatLanguage, keepingBullets: commanded.hadCommands)
         return Stages(
@@ -481,9 +433,7 @@ nonisolated struct DictationPipeline: Sendable {
                 endsWithPeriod: endsWithPeriod
             )
         }
-        let styled = keepingBullets
-            ? text.components(separatedBy: "\n").map { $0.hasPrefix("- ") ? $0 : inStyle($0) }.joined(separator: "\n")
-            : inStyle(text)
+        let styled = keepingBullets ? SpokenCommands.formatPreservingBullets(text, using: inStyle) : inStyle(text)
         return finishing(styled, language: language, dropsFullStops: false)
     }
 

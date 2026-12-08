@@ -315,13 +315,7 @@ struct ContentView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(SettingsSnapshotFixture.scrollsToEnd ? .bottom : .top)
-        .background {
-            ZStack {
-                HexTheme.bgDeep
-                JotLedgerRules()
-            }
-            .ignoresSafeArea()
-        }
+        .background { LedgerHomeBackground() }
     }
 
     /// Home's dictation column: the header and its status, Dictate, then the transcript,
@@ -391,17 +385,7 @@ struct ContentView: View {
                 }
             }
 
-            SettingsCard {
-                Button {
-                    showHistory = true
-                } label: {
-                    SettingsLinkLabel(title: String(localized: "History"), icon: "clock")
-                }
-                .buttonStyle(.plain)
-                .sheet(isPresented: $showHistory) {
-                    DictationHistoryView()
-                }
-            }
+            jotHistoryCard(isPresented: $showHistory)
 
             SettingsCard {
                 Button {

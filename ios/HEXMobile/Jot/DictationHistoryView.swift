@@ -1,6 +1,21 @@
 import SwiftUI
 import UIKit
 
+@MainActor
+func jotHistoryCard(isPresented: Binding<Bool>) -> some View {
+    SettingsCard {
+        Button {
+            isPresented.wrappedValue = true
+        } label: {
+            SettingsLinkLabel(title: String(localized: "History"), icon: "clock")
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: isPresented) {
+            DictationHistoryView()
+        }
+    }
+}
+
 /// Home › History, as Jot's ledger: numbered entries on ruled ink, newest first, with what
 /// was said beside what Jot wrote.
 struct DictationHistoryView: View {

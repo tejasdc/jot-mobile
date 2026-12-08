@@ -5,17 +5,22 @@ import UIKit
 extension FullKeyboardView {
     func configureJotRows(of menu: HexStyleMenuView) {
         guard model.hasFullAccess else { return }
-        menu.recentDictations = DictationHistory().entries(limit: 5).map(\.text).filter { !$0.isEmpty }
-        menu.onInsertRecent = { [weak self] text in
-            self?.dismissStyleMenu()
-            self?.insertJotText(text)
-        }
+        let recent = DictationHistory().entries(limit: 5).map(\.text).filter { !$0.isEmpty }
+        var rewrite: (() -> Void)?
         if let selected = engine.target.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            menu.onRewriteSelection = { [weak self] in
+            rewrite = { [weak self] in
                 self?.dismissStyleMenu()
                 self?.rewriteSelection(selected)
             }
         }
+        menu.jotRows = JotStyleMenu(
+            recentDictations: recent,
+            onInsertRecent: { [weak self] text in
+                self?.dismissStyleMenu()
+                self?.insertJotText(text)
+            },
+            onRewriteSelection: rewrite
+        )
     }
 
     private func insertJotText(_ text: String) {
@@ -48,8 +53,13 @@ extension FullKeyboardView {
     }
 
     /// Stays until the next dictation or its ✕.
-    private func showJotNote(_ note: String?) {
+    func showJotNote(_ note: String?) {
         model.jotNote = note
         refreshStrip()
+    }
+
+    var jotNotice: KeyboardStripNotice? {
+        guard model.hasFullAccess, let note = model.jotNote else { return nil }
+        return KeyboardStripNotice(title: note, detail: "", button: "", dismissible: true)
     }
 }

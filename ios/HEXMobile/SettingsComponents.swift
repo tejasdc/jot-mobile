@@ -105,15 +105,12 @@ struct SettingsCard<Content: View>: View {
 }
 
 /// A small label above a card, such as Privacy's "Advanced".
-struct SettingsSectionHeader: View {
+struct UpstreamSettingsSectionHeader: View {
     let title: LocalizedStringKey
 
     var body: some View {
-        // Ledger labels: monospaced tracked capitals.
         Text(title)
-            .textCase(.uppercase)
-            .font(JotLedger.labelFont(11))
-            .tracking(2)
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(HexTheme.textMuted)
             .padding(.leading, 16)
             .padding(.top, 12)

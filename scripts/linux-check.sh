@@ -5,6 +5,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$repo/scripts/hex-footprint.py" check
 work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
 src="$work/Sources/HEX"
 tests="$work/Tests/HEXTests"

@@ -6,6 +6,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$repo/scripts/hex-footprint.py" check
 team="${JOT_DEVELOPMENT_TEAM:-6966SNKBNF}"
 key_id="${ASC_KEY_ID:-385K95QB3F}"
 issuer="${ASC_ISSUER_ID:-51dde00d-7d01-49ec-af08-a750c91bfc29}"

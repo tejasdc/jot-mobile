@@ -288,7 +288,7 @@ struct FullKeyboardSettings {
         nonmutating set { defaults?.set(newValue.rawValue, forKey: Key.keyboardTheme) }
     }
 
-    /// The theme the full keyboard actually draws with: Jot's Ledger until Key colors is
+    /// The theme the full keyboard actually draws with: Automatic until the experiment is
     /// turned on, whatever theme is stored.
     var effectiveKeyboardTheme: KeyboardTheme {
         keyboardThemesEnabled ? keyboardTheme : .ledger

@@ -26,39 +26,24 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 
 ### Following Hex
 
-Tejas wants Hex's releases taken almost automatically, and to be asked only about a real
-conflict that changes what he gets (2026-12-08). A daily Concierge schedule, "Jot follows Hex
-releases", runs `python3 scripts/hex-sync.py check`. On a new release:
-
-```sh
-python3 scripts/hex-sync.py merge ios-beta-appstore-<version>   # in a worktree of the Jot branch
-```
-
-It renames both the old and the new Hex release to Jot before comparing them, so only real
-overlaps stop it (exit 3, with the files). Keep both sides: Hex's fix and Jot's addition
-(design, commands, My style, History). Then `git add` and `hex-sync.py finish`. Build, test and
-upload through a Mac session (`docs/testflight.md`), and look at the screens for Hex's mark or
-blue creeping back.
+A daily Concierge schedule, "Jot follows Hex releases", runs `python3 scripts/hex-sync.py check`.
+In a Jot worktree, run `python3 scripts/hex-sync.py merge ios-beta-appstore-<version>`.
+It rebrands both Hex releases before comparing them. A missing or ambiguous declaration stops
+the merge and names the affected rule. Resolve conflicts by keeping Hex's fixes and Jot's
+features, then stage the resolution and run the printed `finish` command. Ask Tejas
+only about conflicts that change what he gets. Check new screens for Ledger styling and use
+the [TestFlight runbook](docs/testflight.md) to ship.
 
 ## What differs from Hex
 
-Removed, and kept removed (`hex-sync.py` lists them too): Send feedback (uploads to Anomaly), the anoma.ly links, Hex's
-What's new lists, the `HEXResearch*` targets, Xcode Cloud scripts, Hex's release docs.
-
-**Jot looks like Jot, not like Hex.** Its design language is Ledger
-([docs/design/brand-assets.md](docs/design/brand-assets.md)): ink, amber, ruled paper, the serif
-"J.", monospaced capitals. It sits on Hex's colour, mark and theme points
-(`ios/HEXShared/Jot/Ledger.swift`, `HexTheme.swift`, the Ledger key theme). Keep it through every
-Hex merge, and look at new Hex screens for Hex's mark or blue before shipping.
-
-Added, mostly in `ios/*/Jot/`:
-
-- **One pipeline** (`ios/HEXShared/DictationPipeline.swift`) for the app, keyboard, warm
-  session and Action Button. Anything about what gets written goes there.
-- **Spoken commands** run on the words as spoken, before cleanup, so a command's "previous
-  sentence" is the one that was said.
-- **My style** is a fifth `DictationStyle`; deterministic checks fall back to Polished.
-- **History** is one file per dictation in the App Group. Hex keeps none.
-- `ios/README.md` and `ios/docs/` are Hex's own docs and describe Hex's code.
+- [The rebrand](scripts/rebrand-hex.py) applies Jot's names and signing identifiers
+  and removes Hex feedback, Anomaly links, What's New content, research targets, and release tooling.
+- [Ledger](docs/design/brand-assets.md) supplies Jot's colors, marks and themes. Jot's
+  additions live primarily in `ios/*/Jot/`, with small hooks into Hex. One shared dictation
+  pipeline handles spoken commands before cleanup, My style falls back to Polished when
+  its checks fail, and History stores one file per dictation in the App Group.
+- The Linux check and TestFlight upload enforce the per-file limits in `ios/HEX_HOOKS` against the
+  files on disk. Run `python3 scripts/hex-footprint.py` to see the changes still made by hand.
+  The count excludes Jot-only files, mechanical changes and Hex's test suite.
 
 Identifiers (bundle IDs, App Group, team) are in the TestFlight runbook.

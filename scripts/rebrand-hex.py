@@ -5,11 +5,17 @@ Run it again after merging a newer Hex release; it is idempotent. Internal names
 (HEXMobile folders, HexTheme and other types) stay as Hex has them so that later
 Hex fixes keep merging cleanly.
 """
+import argparse
 import pathlib
 import re
 import sys
 
-ios = pathlib.Path(__file__).resolve().parent.parent / "ios"
+sys.dont_write_bytecode = True
+
+from rebrand_hex_ledger import transform as apply_ledger
+from rebrand_hex_project import transform as apply_project
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Order matters: the longer identifiers first.
 IDENTIFIERS = [
@@ -56,12 +62,14 @@ def rebrand(path):
     return False
 
 
-def main():
+def main(ios):
     files = [ios / "project.yml"]
     for folder in CODE_FOLDERS:
         files += [p for p in (ios / folder).rglob("*") if p.suffix in SUFFIXES]
     changed = 0
     for path in files:
+        if "Jot" in path.relative_to(ios).parts[:-1] or path.name == "KeyboardWebCapture.swift":
+            continue
         if path.name == "project.yml":
             text = original = path.read_text(encoding="utf-8")
             for old, new in IDENTIFIERS:
@@ -71,8 +79,15 @@ def main():
                 changed += 1
         else:
             changed += rebrand(path)
+    apply_ledger(ios)
+    apply_project(ios)
     print(f"rebranded {changed} files", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ios", type=pathlib.Path, default=ROOT / "ios")
+    try:
+        main(parser.parse_args().ios.resolve())
+    except (OSError, ValueError) as error:
+        sys.exit(f"Hex rebrand: {error}")

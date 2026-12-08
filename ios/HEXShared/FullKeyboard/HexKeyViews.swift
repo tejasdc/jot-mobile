@@ -169,11 +169,7 @@ final class HexKeyControl: UIControl {
                 radius: cornerRadius
             )
         } else {
-            let fill = if isWarm {
-                isHighlighted ? palette.stripHexWarmPressedFill : palette.stripHexWarmFill
-            } else {
-                isHighlighted ? palette.stripHexPressedFill : palette.stripHexFill
-            }
+            let fill = palette.jotCapsuleFill(warm: isWarm, pressed: isHighlighted)
             fill.setFill()
             let chip = CGRect(x: cap.minX, y: markMidY - room / 2, width: cap.width, height: room)
             UIBezierPath(roundedRect: chip, cornerRadius: room / 2).fill()
@@ -284,8 +280,7 @@ final class HexKeyRecordingPanel: UIView {
 
     let scope: DotScopeHostView
     private let well = UIView()
-    /// Jot's status chip in the well: REC while listening, PROC while transcribing.
-    private let statusChip = UILabel()
+    private let statusChip = LedgerRecordingStatus()
     private let cancelButton = PanelKeyButton()
     private let doneButton = PanelKeyButton()
     private let doneSpinner = UIActivityIndicatorView(style: .medium)
@@ -319,14 +314,7 @@ final class HexKeyRecordingPanel: UIView {
         well.layer.cornerCurve = .continuous
         well.clipsToBounds = true
         well.addSubview(scope)
-        // Ink behind the meter, so its dots read amber on a light keyboard too.
-        well.backgroundColor = JotLedger.inkUI
-        statusChip.textAlignment = .center
-        statusChip.layer.cornerRadius = 8
-        statusChip.clipsToBounds = true
-        statusChip.backgroundColor = JotLedger.inkUI
-        statusChip.isAccessibilityElement = false
-        well.addSubview(statusChip)
+        statusChip.attach(to: well)
 
         cancelButton.symbol = "xmark"
         cancelButton.accessibilityLabel = "Cancel dictation"
@@ -359,14 +347,7 @@ final class HexKeyRecordingPanel: UIView {
         let firstUpdate = currentPhase == nil
         currentPhase = phase
         showsSpinner = phase == .starting || phase == .processing
-        statusChip.attributedText = NSAttributedString(
-            string: phase == .processing ? "PROC" : phase == .starting ? "MIC" : "REC",
-            attributes: [
-                .font: UIFont.monospacedSystemFont(ofSize: 10, weight: .heavy),
-                .foregroundColor: JotLedger.amberUI,
-                .kern: 2,
-            ]
-        )
+        statusChip.update(phase: phase)
         setNeedsLayout()
         scope.phase = phase
         // The scope, then two round buttons, ✕ and ✓; while starting (waiting for the first
@@ -507,7 +488,7 @@ final class HexKeyRecordingPanel: UIView {
         let wellRight = hexOnLeading ? innerRight : cancelRect.minX - 6
         well.frame = CGRect(x: wellLeft, y: rowY, width: max(24, wellRight - wellLeft), height: rowH)
         scope.frame = well.bounds
-        statusChip.frame = CGRect(x: 6, y: (rowH - 16) / 2, width: 44, height: 16)
+        statusChip.position(rowHeight: rowH)
     }
 
     @objc private func done() { onDone?() }
@@ -640,11 +621,7 @@ final class HexStyleMenuView: UIView {
     /// The targets the Translate to page lists; with one or none it has no row.
     var translationTargets: [String] = [] { didSet { if translationTargets != oldValue { rebuild() } } }
     var onStyle: ((DictationStyle) -> Void)?
-    /// Jot: the last few dictations, for the History row; empty hides it.
-    var recentDictations: [String] = [] { didSet { if recentDictations != oldValue { rebuild() } } }
-    var onInsertRecent: ((String) -> Void)?
-    /// Jot: shown while set, which is while text is selected.
-    var onRewriteSelection: (() -> Void)? { didSet { if (onRewriteSelection == nil) != (oldValue == nil) { rebuild() } } }
+    var jotRows = JotStyleMenu() { didSet { rebuild() } }
     var onLanguage: ((String?) -> Void)?
     var onRemoveLanguage: ((String) -> Void)?
     /// Translate to <language> switched on (true) or off.
@@ -751,16 +728,7 @@ final class HexStyleMenuView: UIView {
                     self?.onStyle?(option)
                 })
             }
-            if onRewriteSelection != nil {
-                rows.append(makeRow(title: String(localized: "Rewrite selection"), selected: false, showsTopDivider: true) { [weak self] in
-                    self?.onRewriteSelection?()
-                })
-            }
-            if !recentDictations.isEmpty {
-                rows.append(makeRow(title: String(localized: "History"), chevron: true, selected: false, showsTopDivider: onRewriteSelection == nil) { [weak self] in
-                    self?.show(page: .history)
-                })
-            }
+            rows += jotRows.styleRows { [weak self] in self?.show(page: .history) }.map(makeJotRow)
             if !languageChoices.isEmpty || !moreLanguages.isEmpty {
                 let current = (dictationLanguage ?? automaticLanguage).map {
                     DictationLanguageSwitch.nativeName(for: $0, supported: supported)
@@ -852,17 +820,16 @@ final class HexStyleMenuView: UIView {
                 })
             }
         case .history:
-            for text in recentDictations {
-                let line = text.replacingOccurrences(of: "\n", with: " ")
-                rows.append(makeRow(title: line.count > 28 ? String(line.prefix(27)) + "…" : line, selected: false) { [weak self] in
-                    self?.onInsertRecent?(text)
-                })
-            }
+            rows += jotRows.historyRows.map(makeJotRow)
         }
         let container: UIView = page == .moreLanguages ? scroller : panel
         scroller.isHidden = page != .moreLanguages
         rows.forEach(container.addSubview)
         setNeedsLayout()
+    }
+
+    private func makeJotRow(_ row: JotStyleMenu.Row) -> MenuRow {
+        makeRow(title: row.title, chevron: row.chevron, selected: false, showsTopDivider: row.showsTopDivider, action: row.action)
     }
 
     private func makeRow(

@@ -18,6 +18,20 @@ nonisolated struct DictationHistoryEntry: Codable, Identifiable, Equatable, Send
     }
 }
 
+extension DictationPipeline.Stages {
+    var historyEntry: DictationHistoryEntry {
+        DictationHistoryEntry(
+            text: formatted,
+            original: heard,
+            failedInstructions: commandFailures,
+            styleNote: styleFallback?.note
+        )
+    }
+
+    /// What the keyboard's bar says after inserting it, if anything.
+    var note: String? { historyEntry.notes.first }
+}
+
 /// History, on this iPhone only: one file per dictation in the App Group, so the app and the
 /// keyboard can both add without either overwriting the other.
 nonisolated struct DictationHistory {

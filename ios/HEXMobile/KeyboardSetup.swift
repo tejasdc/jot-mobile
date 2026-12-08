@@ -152,12 +152,7 @@ struct SetupStatusRow: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if stepsLeft == 0 {
-                    // Quiet, as the instrument says it.
-                    Text("Ready")
-                        .textCase(.uppercase)
-                        .font(JotLedger.labelFont(11))
-                        .tracking(2)
-                        .foregroundStyle(HexTheme.textMuted)
+                    LedgerReadyLabel()
                 } else {
                     Image(systemName: "circle.dotted")
                         .font(.subheadline.weight(.medium))

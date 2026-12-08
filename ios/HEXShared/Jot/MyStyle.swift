@@ -236,3 +236,21 @@ enum MyStyleRewriter {
 nonisolated struct MyStyleFallbackError: Error, Equatable {
     let fallback: MyStyleFallback
 }
+
+extension DictationPipeline {
+    @MainActor
+    func rewriteInMyStyle(
+        _ text: String,
+        language: String,
+        writer: any OnDeviceWriting
+    ) async -> (text: String?, fallback: MyStyleFallback?) {
+        guard style == .myStyle, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return (nil, nil)
+        }
+        let spokenMarks = TranscriptFormatter.spoken(text, formatLists, spokenPunctuation, language)
+        switch await MyStyleRewriter.rewrite(spokenMarks, language: language, writer: writer) {
+        case .success(let rewritten): return (rewritten, nil)
+        case .failure(let error): return (nil, error.fallback)
+        }
+    }
+}
