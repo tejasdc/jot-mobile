@@ -10,6 +10,7 @@
  "HEXMobile/Settings/PrivacySettingsPage.swift": 1,
  "HEXShared/DictationPipeline.swift": 19,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
+ "HEXShared/FullKeyboard/Engine/FullKeyboardEngine.swift": 1,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 6,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView.swift": 4,

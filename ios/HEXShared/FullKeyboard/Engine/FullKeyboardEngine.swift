@@ -672,7 +672,9 @@ final class FullKeyboardEngine {
         guard (dx * dx + dy * dy).squareRoot() <= Self.accentSlop else { return false }
         guard let options = AccentCatalog.options(for: base, uppercase: isUppercase, language: layout.language, letters: layout.letters),
               options.count > 1 else { return false }
-        if let cell = layout.metrics.accentCellWidth {
+        if let menu = JotDomainEndings.menu(base: base, field: layout.field, keyFrame: touch.key.frame, in: layout.width, inset: layout.horizontalInset) {
+            activeAccentMenu = menu
+        } else if let cell = layout.metrics.accentCellWidth {
             // Docked on an iPad: Apple's iPad menu, two rows, in place of the iPhone's arrangement.
             let arrangement = AccentMenu.padArrangement(options, opensLeft: touch.key.frame.midX > layout.width * 0.52)
             activeAccentMenu = AccentMenu.build(
