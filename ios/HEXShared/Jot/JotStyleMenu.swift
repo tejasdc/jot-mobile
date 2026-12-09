@@ -7,6 +7,8 @@ struct JotStyleMenu {
     var recentDictations: [String] = []
     var onInsertRecent: ((String) -> Void)?
     var onRewriteSelection: (() -> Void)?
+    var destinationTitle: String?
+    var onCycleDestination: (() -> Void)?
 
     struct Row {
         let title: String
@@ -17,6 +19,9 @@ struct JotStyleMenu {
 
     func styleRows(showHistory: @escaping () -> Void) -> [Row] {
         var rows: [Row] = []
+        if let onCycleDestination, let destinationTitle {
+            rows.append(Row(title: destinationTitle, showsTopDivider: true, action: onCycleDestination))
+        }
         if let onRewriteSelection {
             rows.append(Row(title: String(localized: "Rewrite selection"), showsTopDivider: true, action: onRewriteSelection))
         }
@@ -24,7 +29,7 @@ struct JotStyleMenu {
             rows.append(Row(
                 title: String(localized: "History"),
                 chevron: true,
-                showsTopDivider: onRewriteSelection == nil,
+                showsTopDivider: onRewriteSelection == nil && onCycleDestination == nil,
                 action: showHistory
             ))
         }

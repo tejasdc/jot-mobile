@@ -19,8 +19,31 @@ extension FullKeyboardView {
                 self?.dismissStyleMenu()
                 self?.insertJotText(text)
             },
-            onRewriteSelection: rewrite
+            onRewriteSelection: rewrite,
+            destinationTitle: destinationChoice.title,
+            onCycleDestination: { [weak self] in self?.cycleDestination() }
         )
+    }
+
+    var destinationField: DictationDestination.Field {
+        DictationDestination.Field(
+            returnKey: engine.target.returnKeyType == .send ? "send" : engine.target.returnKeyType == .go ? "go" : "\(engine.target.returnKeyType?.rawValue ?? 0)",
+            keyboardType: engine.target.keyboardType == .emailAddress ? "emailAddress" : engine.target.keyboardType == .URL ? "URL" : "\(engine.target.keyboardType?.rawValue ?? 0)",
+            contentType: engine.target.textContentType?.rawValue ?? "",
+            before: engine.target.documentContextBeforeInput ?? ""
+        )
+    }
+
+    private var destinationChoice: DictationDestination {
+        DictationDestination.choice(for: destinationField, in: KeyboardBridge.sharedDefaults ?? .standard)
+    }
+
+    private func cycleDestination() {
+        let next = destinationChoice.next
+        DictationDestination.remember(next, for: destinationField, in: KeyboardBridge.sharedDefaults ?? .standard)
+        dismissStyleMenu()
+        showJotNote(next == .automatic ? "Formatting this kind of box automatically"
+            : "Formatting this kind of box as \(next.title.dropFirst(8).lowercased())")
     }
 
     private func insertJotText(_ text: String) {
