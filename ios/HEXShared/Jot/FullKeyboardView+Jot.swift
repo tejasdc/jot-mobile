@@ -20,9 +20,23 @@ extension FullKeyboardView {
                 self?.insertJotText(text)
             },
             onRewriteSelection: rewrite,
+            onUseApplePasswords: { [weak self] in
+                self?.dismissStyleMenu()
+                self?.switchToApplePasswords()
+            },
             destinationTitle: destinationChoice.title,
             onCycleDestination: { [weak self] in self?.cycleDestination() }
         )
+    }
+
+    /// A switch lands on Apple's keyboard only when no Emoji or other keyboard is on, and
+    /// iOS's keyboard list needs the globe's own touch, so otherwise say how to get there.
+    private func switchToApplePasswords() {
+        if KeyboardInputModes.route(numberPad: false) == .next, currentPosture?.splitsKeyboard == false {
+            hostController?.advanceToNextInputMode()
+        } else {
+            showJotNote("Hold the globe and pick Apple's keyboard for saved passwords")
+        }
     }
 
     var destinationField: DictationDestination.Field {

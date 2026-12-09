@@ -192,8 +192,8 @@ final class KeyboardClipboardTests: XCTestCase {
     /// TestFlight build 147: a username field kept Hex, where nothing offers a saved login (iOS
     /// offers them only in Apple's keyboard's bar). An empty username or password field shows
     /// Passwords, which reaches Apple's keyboard by Code from Messages' route; never with only
-    /// Hex and Emoji, never once something is typed, and never in an email field, which a
-    /// keyboard can't tell from one outside a login form. Deciding reads only whether the field
+    /// Hex and Emoji, never once something is typed. Jot also offers it in an email field, since
+    /// most sign-ins start with one. Deciding reads only whether the field
     /// is empty, as Paste always did.
     func testPasswordsChipLeadsLoginFieldsToApplesKeyboard() {
         let pasteboard = UIPasteboard.withUniqueName()
@@ -215,7 +215,7 @@ final class KeyboardClipboardTests: XCTestCase {
         XCTAssertEqual(offer(.username, canSwitch: false), .passwords(canPaste: false, opensList: true), "the Duo split")
         XCTAssertNil(offer(.username, route: nil), "only Jot: nothing to switch to")
         XCTAssertNil(offer(.username, empty: false))
-        XCTAssertNil(offer(.emailAddress))
+        XCTAssertEqual(offer(.emailAddress), .passwords(canPaste: false), "Jot: sign-ins start with an email box")
         XCTAssertNil(offer(nil))
         pasteboard.string = "ryan@example.com"
         XCTAssertEqual(offer(.username), .passwords(canPaste: true))

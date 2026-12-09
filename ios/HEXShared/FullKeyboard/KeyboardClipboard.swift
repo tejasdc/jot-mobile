@@ -174,7 +174,8 @@ struct KeyboardClipboardTracker {
            let route = appleKeyboardRoute(Self.isNumberPad(keyboardType)) {
             return .code(canPaste: fresh, opensList: route == .list || !canSwitchKeyboard)
         }
-        if Self.expectsLogin(textContentType: textContentType), let route = appleKeyboardRoute(false) {
+        if Self.expectsLogin(textContentType: textContentType) || JotSignIn.startsWithEmail(textContentType: textContentType, keyboardType: keyboardType),
+           let route = appleKeyboardRoute(false) {
             return .passwords(canPaste: fresh, opensList: route == .list || !canSwitchKeyboard)
         }
         return fresh ? .paste : nil

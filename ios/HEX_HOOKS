@@ -11,6 +11,7 @@
  "HEXShared/DictationPipeline.swift": 19,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 6,
+ "HEXShared/FullKeyboard/KeyboardClipboard.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView.swift": 4,
  "HEXShared/KeyboardBridge.swift": 5,
  "HEXShared/KeyboardCaptureWatch.swift": 4,

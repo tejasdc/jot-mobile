@@ -7,6 +7,7 @@ struct JotStyleMenu {
     var recentDictations: [String] = []
     var onInsertRecent: ((String) -> Void)?
     var onRewriteSelection: (() -> Void)?
+    var onUseApplePasswords: (() -> Void)?
     var destinationTitle: String?
     var onCycleDestination: (() -> Void)?
 
@@ -32,6 +33,9 @@ struct JotStyleMenu {
                 showsTopDivider: onRewriteSelection == nil && onCycleDestination == nil,
                 action: showHistory
             ))
+        }
+        if let onUseApplePasswords {
+            rows.append(Row(title: String(localized: "Passwords"), action: onUseApplePasswords))
         }
         return rows
     }
