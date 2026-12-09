@@ -28,3 +28,7 @@ Two things only the iPhone can show:
   "Polished instead: …" in the bar.
 - Whether iOS rate-limits the model while the app serves a keyboard from the background
   (warm session). It shows the same way.
+
+## Linux check and its Docker image
+
+`bash scripts/linux-check.sh` runs in the `swift:6.1` Docker image. That image is cached on the machine and reused by every Jot check, so do not remove it between runs. Each run removes its own scratch folder under `/tmp`; if one cannot be removed, the script names it on stderr and keeps the test run's exit status. Cleanup never pulls the image.

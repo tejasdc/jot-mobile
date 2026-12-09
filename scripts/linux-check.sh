@@ -8,11 +8,19 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$repo/scripts/hex-footprint.py" check
 work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
 # This run owns its scratch folder and removes it however the run ends, passing or failing.
-# The container writes as another user on some machines, so its own root clears what it made.
+# The container writes as another user on some machines, so a container clears what the host
+# cannot. That one never pulls: swift:6.1 is cached on this machine and shared by every check
+# (do not remove it between runs), and cleanup must not fetch it. The test run's exit status
+# survives cleanup, and a folder that could not be removed is named.
 cleanup() {
+  local status=$?
   rm -rf "$work" 2>/dev/null || true
-  [[ -e "$work" ]] && docker run --rm -v "$work:/work" swift:6.1 sh -c 'rm -rf /work/* /work/.[!.]*' >/dev/null 2>&1
-  rm -rf "$work" 2>/dev/null || true
+  if [[ -e "$work" ]]; then
+    docker run --rm --pull=never -v "$work:/work" swift:6.1 sh -c 'rm -rf /work/* /work/.[!.]*' >/dev/null 2>&1 || true
+    rm -rf "$work" 2>/dev/null || true
+  fi
+  [[ ! -e "$work" ]] || echo "scratch folder kept, remove it by hand: $work" >&2
+  exit "$status"
 }
 trap cleanup EXIT
 src="$work/Sources/HEX"
