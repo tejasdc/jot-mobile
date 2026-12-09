@@ -683,6 +683,7 @@ final class KeyboardViewController: UIInputViewController {
         dictationEdits.onResult = { result in
             let language = LanguageLearning.dictationCode(LanguageSettings().effectiveDictationLanguage)
             TypingJournal.sharedIfEnabled()?.recordDictation(result, language: language)
+            MainActor.assumeIsolated { JotLearning.shared.didSettle(result) }
         }
         logDictationEdits.onResult = { [weak self] result in
             self?.typingLog?.dictationOutcome(result)
@@ -1158,6 +1159,7 @@ final class KeyboardViewController: UIInputViewController {
         )
         if learnsFromDictation {
             dictationEdits.willInsert(heard: heard, inserted: insertion, context: context)
+            JotLearning.shared.didInsert(heard: heard, inserted: insertion, style: bridge.style.rawValue, destination: JotLearning.shared.lastDestination)
         } else {
             dictationEdits.finish(context)
         }

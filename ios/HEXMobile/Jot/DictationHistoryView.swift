@@ -24,6 +24,7 @@ struct DictationHistoryView: View {
     @State private var search = ""
     @State private var copiedID: UUID?
     @State private var confirmingClear = false
+    @State private var correcting: DictationHistoryEntry?
 
     private let history = DictationHistory()
 
@@ -69,6 +70,12 @@ struct DictationHistoryView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    // The corrections Jot has learned from, for tuning its prompt on a computer.
+                    ShareLink(item: LearningLedger().exportLines(), subject: Text("Jot learning data")) {
+                        Text("Share learning data")
+                    }
+                }
             }
             .confirmationDialog("Clear history?", isPresented: $confirmingClear, titleVisibility: .visible) {
                 Button("Clear history", role: .destructive) {
@@ -79,6 +86,9 @@ struct DictationHistoryView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { entries = history.entries() }
+        .sheet(item: $correcting) { entry in
+            CorrectionView(entry: entry)
+        }
     }
 
     private var emptyState: some View {
@@ -143,6 +153,7 @@ struct DictationHistoryView: View {
                 ShareLink(item: entry.text.isEmpty ? entry.original : entry.text) {
                     label("SHARE")
                 }
+                action("I FIXED IT") { correcting = entry }
                 action("DELETE", color: .red) { delete(entry) }
                 Spacer()
             }
@@ -173,5 +184,53 @@ struct DictationHistoryView: View {
         UIPasteboard.general.string = text
         KeyboardClipboardTracker().markOwnedCopy()
         copiedID = id
+    }
+}
+
+
+/// The fallback to the keyboard noticing his edits by itself: paste the text as he finally
+/// had it and Jot learns from the difference.
+struct CorrectionView: View {
+    @Environment(\.dismiss) private var dismiss
+    let entry: DictationHistoryEntry
+    @State private var corrected: String
+
+    init(entry: DictationHistoryEntry) {
+        self.entry = entry
+        _corrected = State(initialValue: entry.text)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Change this to the text as you finally had it. Jot learns from the difference. It stays on this iPhone.")
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.6))
+                TextEditor(text: $corrected)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .background(JotLedger.inkSoft)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                Button("Paste from clipboard") {
+                    if let text = UIPasteboard.general.string { corrected = text }
+                }
+                .tint(JotLedger.amber)
+            }
+            .padding(16)
+            .background(JotLedger.ink.ignoresSafeArea())
+            .navigationTitle("What it should have been")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Teach Jot") {
+                        JotLearning.shared.addPasted(entry: entry, corrected: corrected, style: KeyboardBridge().style.rawValue)
+                        dismiss()
+                    }
+                    .disabled(corrected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }
