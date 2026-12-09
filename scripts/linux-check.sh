@@ -12,8 +12,18 @@ work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
 # cannot. That one never pulls: swift:6.1 is cached on this machine and shared by every check
 # (do not remove it between runs), and cleanup must not fetch it. The test run's exit status
 # survives cleanup, and a folder that could not be removed is named.
+hold_image() {
+  # The server's disk cleanup removes unused images but never a running container's. This one
+  # only sleeps, keeps swift:6.1 here for 12 hours after the last Jot check, then ends itself,
+  # and the next cleanup may take the image. Without it, the image was removed between two
+  # checks and downloaded again (4.5 GB) while the disk was short (2026-12-09).
+  docker rm -f jot-swift-hold >/dev/null 2>&1 || true
+  docker run -d --rm --pull=never --network=none --name jot-swift-hold swift:6.1 sleep 43200 >/dev/null 2>&1 || true
+}
+
 cleanup() {
   local status=$?
+  hold_image
   rm -rf "$work" 2>/dev/null || true
   if [[ -e "$work" ]]; then
     docker run --rm --pull=never -v "$work:/work" swift:6.1 sh -c 'rm -rf /work/* /work/.[!.]*' >/dev/null 2>&1 || true

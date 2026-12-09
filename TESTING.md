@@ -31,4 +31,4 @@ Two things only the iPhone can show:
 
 ## Linux check and its Docker image
 
-`bash scripts/linux-check.sh` runs in the `swift:6.1` Docker image. That image is cached on the machine and reused by every Jot check, so do not remove it between runs. Each run removes its own scratch folder under `/tmp`; if one cannot be removed, the script names it on stderr and keeps the test run's exit status. Cleanup never pulls the image.
+`bash scripts/linux-check.sh` runs in the `swift:6.1` Docker image. That image is cached on the machine and reused by every Jot check, so do not remove it between runs. Each run removes its own scratch folder under `/tmp`; if one cannot be removed, the script names it on stderr and keeps the test run's exit status. Cleanup never pulls the image. After a check, a sleeping container named `jot-swift-hold` keeps the image from the server's disk cleanup for 12 hours, then ends on its own; remove it (`docker rm -f jot-swift-hold`) to let the image go sooner.
