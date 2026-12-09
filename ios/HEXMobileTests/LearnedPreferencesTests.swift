@@ -23,13 +23,18 @@ final class LearnedPreferencesTests: XCTestCase {
     }
 
     func testACorrectedPairIsShownAsAnExample() {
-        let block = LearnedPreferences.block(from: [pair("edited", final: "We should go.")])
+        var pasted = pair("edited", final: "We should go.")
+        pasted.source = "pasted"
+        let block = LearnedPreferences.block(from: [pasted])
         XCTAssertTrue(block.contains("What he wanted: We should go."))
     }
 
-    func testKeptOutputIsAnAcceptedExample() {
-        let block = LearnedPreferences.block(from: [pair("kept", heard: "so i think we should probably go there tomorrow morning")])
-        XCTAssertTrue(block.contains("Output he kept as written: I think we should go"))
+    func testUnchangedIsNotTaughtAsAccepted() {
+        XCTAssertEqual(LearnedPreferences.block(from: [pair("kept", heard: "so i think we should probably go there tomorrow morning")]), "")
+    }
+
+    func testEditsTheKeyboardSawAreNotWholeTargets() {
+        XCTAssertEqual(LearnedPreferences.block(from: [pair("edited", final: "We should go.")]), "")
     }
 
     func testOtherStylesAreNotTaughtToMyStyle() {
@@ -38,7 +43,9 @@ final class LearnedPreferencesTests: XCTestCase {
 
     func testTheBlockStaysSmall() {
         let long = String(repeating: "word ", count: 50)
-        let pairs = (0..<10).map { _ in pair("edited", heard: long, inserted: long, final: long + "x") }
+        let pairs = (0..<10).map { _ -> LearningPair in
+            var p = pair("edited", heard: long, inserted: long, final: long + "x"); p.source = "pasted"; return p
+        }
         XCTAssertLessThanOrEqual(LearnedPreferences.block(from: pairs).count, LearnedPreferences.maxCharacters)
     }
 

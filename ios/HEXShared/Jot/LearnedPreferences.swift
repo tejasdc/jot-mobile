@@ -98,17 +98,16 @@ nonisolated enum LearnedPreferences {
             }
 
         let mine = pairs.filter { $0.style == "myStyle" && words($0.heard) <= 60 }
-        let corrected = mine.filter { $0.final != nil && $0.final != $0.inserted }.prefix(2).map {
+        // Only a text he gave in full is a target; edits the keyboard saw cover part of it.
+        let corrected = mine.filter { $0.source == "pasted" && $0.final != nil && $0.final != $0.inserted }.prefix(2).map {
             "Input: \($0.heard)\nYour output: \($0.inserted)\nWhat he wanted: \($0.final ?? "")"
         }
-        let accepted = mine.filter { $0.outcome == "kept" && words($0.heard) >= 8 }.prefix(1).map {
-            "Input: \($0.heard)\nOutput he kept as written: \($0.inserted)"
-        }
-        guard !rules.isEmpty || !corrected.isEmpty || !accepted.isEmpty else { return "" }
+        // Unchanged is not accepted: it may have been sent, abandoned or left unseen. Not taught.
+        guard !rules.isEmpty || !corrected.isEmpty else { return "" }
 
         var text = "What he has taught you from his own corrections:"
         if !rules.isEmpty { text += "\n" + rules.joined(separator: "\n") }
-        for example in corrected + accepted { text += "\n\n" + example }
+        for example in corrected { text += "\n\n" + example }
         return text.count <= maxCharacters ? text : String(text.prefix(maxCharacters))
     }
 
