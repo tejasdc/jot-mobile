@@ -7,6 +7,14 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$repo/scripts/hex-footprint.py" check
 work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
+# This run owns its scratch folder and removes it however the run ends, passing or failing.
+# The container writes as another user on some machines, so its own root clears what it made.
+cleanup() {
+  rm -rf "$work" 2>/dev/null || true
+  [[ -e "$work" ]] && docker run --rm -v "$work:/work" swift:6.1 sh -c 'rm -rf /work/* /work/.[!.]*' >/dev/null 2>&1
+  rm -rf "$work" 2>/dev/null || true
+}
+trap cleanup EXIT
 src="$work/Sources/HEX"
 tests="$work/Tests/HEXTests"
 mkdir -p "$src" "$tests"
@@ -29,5 +37,4 @@ printf '%s\n' '// swift-tools-version: 6.0' 'import PackageDescription' \
   'let package = Package(name: "HEX", targets: [.target(name: "HEX"), .testTarget(name: "HEXTests", dependencies: ["HEX"])])' \
   > "$work/Package.swift"
 
-echo "work: $work"
 docker run --rm --cpus 6 -v "$work:/work" -w /work swift:6.1 swift test 2>&1
