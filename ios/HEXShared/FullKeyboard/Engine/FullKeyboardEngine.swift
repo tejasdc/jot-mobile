@@ -999,6 +999,7 @@ final class FullKeyboardEngine {
         // The held space is a boundary question that deletes nothing: ask it before forgetting
         // what Hex typed, and keep the record when it answers, as the text has not changed.
         if takesSwipeBack, dropsHeldSpace() { return }
+        if jotUndoesCorrection(source: source) { return }
         retroactiveRepair.clearTransient()
         // Right after a swipe, delete takes back its whole word (and the space it added),
         // unless its experiment asks for one character at a time, as anywhere else.

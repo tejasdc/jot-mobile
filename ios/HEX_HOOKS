@@ -12,7 +12,7 @@
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine.swift": 2,
  "HEXShared/FullKeyboard/Autocorrect/LearnedWordsStore.swift": 1,
- "HEXShared/FullKeyboard/Engine/FullKeyboardEngine.swift": 1,
+ "HEXShared/FullKeyboard/Engine/FullKeyboardEngine.swift": 2,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 6,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Vocabulary.swift": 1,

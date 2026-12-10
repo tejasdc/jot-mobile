@@ -391,27 +391,25 @@ final class AutocorrectEngineTests: XCTestCase {
             engine.configureForField()
         }
         let revert = { (typed: String) in KeyboardSuggestion(displayText: typed, replacement: typed, kind: .revert) }
+        // Jot: delete straight after a space autocorrection puts back what was typed
+        // (`JotBackspaceUndo`); later, it behaves as Apple's does.
         fresh()
         typeWord("taht ")
         XCTAssertEqual(target.text, "that ")
         XCTAssertFalse(engine.suggestions.contains { $0.kind == .revert }, "not while the space is there")
         tap(.delete)
-        XCTAssertEqual(target.text, "that")
-        XCTAssertEqual(engine.suggestions.first, revert("taht"))
+        XCTAssertEqual(target.text, "taht")
         tap(.space)
-        XCTAssertEqual(target.text, "that ", "space keeps the fix")
+        XCTAssertEqual(target.text, "taht ", "space keeps what you typed")
 
         fresh()
         typeWord("recieve ")
+        XCTAssertEqual(target.text, "receive ")
+        typeWord("x")
         tap(.delete)
-        typeWord("s")
-        XCTAssertEqual(target.text, "receives")
-        XCTAssertNotEqual(engine.suggestions.first?.kind, .revert)
         tap(.delete)
-        XCTAssertEqual(engine.suggestions.first, revert("recieve"), "back at the word's end")
-        tap(.delete)
-        XCTAssertEqual(target.text, "receiv")
-        XCTAssertNotEqual(engine.suggestions.first?.kind, .revert)
+        XCTAssertEqual(target.text, "receive", "not the very next key: only the space goes")
+        XCTAssertEqual(engine.suggestions.first, revert("recieve"), "and the strip offers it back")
 
         fresh()
         typeWord("adn")
