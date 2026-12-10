@@ -1,7 +1,7 @@
 {
  "HEXKeyboard/KeyboardLocalDictation.swift": 16,
  "HEXKeyboard/KeyboardParakeet.swift": 10,
- "HEXKeyboard/KeyboardViewController.swift": 17,
+ "HEXKeyboard/KeyboardViewController.swift": 18,
  "HEXMobile/AcknowledgementsView.swift": 1,
  "HEXMobile/ContentView.swift": 2,
  "HEXMobile/DictationController.swift": 5,
@@ -11,7 +11,7 @@
  "HEXMobile/Settings/DictationSettingsPage.swift": 1,
  "HEXMobile/Settings/PrivacySettingsPage.swift": 1,
  "HEXShared/DictationEditInference.swift": 8,
- "HEXShared/DictationEditTracker.swift": 13,
+ "HEXShared/DictationEditTracker.swift": 15,
  "HEXShared/DictationPipeline.swift": 21,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine+Vocabulary.swift": 3,

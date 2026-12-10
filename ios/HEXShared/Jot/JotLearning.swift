@@ -33,14 +33,15 @@ final class JotLearning {
     }
 
     /// Called with what became of the previous dictation.
-    func didSettle(_ result: DictationEditResult) {
+    func didSettle(_ result: DictationEditResult, final: String? = nil) {
         guard let was = latest else { return }
         let changes = result.pairs.map { LearningPair.Change(from: $0.inserted, to: $0.meant) }
         var pair = LearningPair(
             heard: was.heard, inserted: was.inserted, outcome: result.outcome.rawValue,
             changes: changes, style: was.style, destination: was.destination, source: "keyboard"
         )
-        pair.final = Self.apply(changes, to: was.inserted)
+        // The whole text as followed; rebuilding it from the pairs fails when a word repeats.
+        pair.final = final.flatMap { $0 == was.inserted ? nil : $0 } ?? Self.apply(changes, to: was.inserted)
         pair.dictation = was.dictation
         add(pair)
     }

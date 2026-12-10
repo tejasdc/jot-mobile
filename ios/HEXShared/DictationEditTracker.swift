@@ -33,6 +33,8 @@ final class DictationEditTracker {
     private var removed: (tracked: Tracked, at: TimeInterval)?
     private let now: () -> TimeInterval
     var onResult: ((DictationEditResult) -> Void)?
+    /// While `onResult` runs: the dictation as the copy of the field last had it.
+    private(set) var jotFinalText: String?
 
     init(now: @escaping () -> TimeInterval = { Date().timeIntervalSince1970 }) {
         self.now = now
@@ -157,6 +159,8 @@ final class DictationEditTracker {
     private func settle(_ current: Tracked, next inserted: String?, at time: TimeInterval) {
         guard current.located else { return }
         guard !current.latest.hasWords else {
+            jotFinalText = current.latest.text
+            defer { jotFinalText = nil }
             emit(DictationEditClassifier.classify(
                 heard: current.heard,
                 inserted: current.insertion.inserted,

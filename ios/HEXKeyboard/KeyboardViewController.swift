@@ -684,10 +684,10 @@ final class KeyboardViewController: UIInputViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(updateBackdrop), name: Self.onScreenDidChange, object: nil)
 
         viewModel.inputViewController = self
-        dictationEdits.onResult = { result in
+        dictationEdits.onResult = { [weak dictationEdits] result in
             let language = LanguageLearning.dictationCode(LanguageSettings().effectiveDictationLanguage)
             TypingJournal.sharedIfEnabled()?.recordDictation(result, language: language)
-            MainActor.assumeIsolated { JotLearning.shared.didSettle(result) }
+            MainActor.assumeIsolated { JotLearning.shared.didSettle(result, final: dictationEdits?.jotFinalText) }
         }
         logDictationEdits.onResult = { [weak self] result in
             self?.typingLog?.dictationOutcome(result)
