@@ -47,3 +47,7 @@ the [TestFlight runbook](docs/testflight.md) to ship.
   The count excludes Jot-only files, mechanical changes and Hex's test suite.
 
 Identifiers (bundle IDs, App Group, team) are in the TestFlight runbook.
+
+## Reporting problems outside Jot
+
+What Tejas asks for in a thread goes straight to the Inbox router as a work request, never as `report`: a report is a proposal he has to accept, and he dismissed one filed for something he had already asked for (2026-12-10). File a report only for a problem you found yourself and doubt he wants worked [decision: agent-found-work-waits-for-his-accept].
