@@ -41,8 +41,8 @@ ios="$repo/ios/HEXShared"
 cp "$ios"/DictationPipeline.swift \
   "$ios"/OnceGate.swift "$ios"/Formatting/*.swift "$ios"/Romanizers/*.swift \
   "$ios"/Jot/SpokenCommands.swift "$ios"/Jot/MyStyle.swift "$ios"/Jot/OnDeviceWriter.swift \
-  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$src/"
-cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$tests/"
+  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$src/"
+cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$tests/"
 cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
 # Linux XCTest can't run a synchronous main-actor test.
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift

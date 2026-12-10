@@ -1345,6 +1345,7 @@ final class FullKeyboardView: UIView {
             for _ in 0..<plan.delete {
                 engine.target.deleteBackward()
             }
+            restoreRewritten(text, plan: plan)
             if plan.back != 0 { engine.target.adjustTextPosition(byCharacterOffset: plan.back) }
             onUndoDictation?()
         } else {

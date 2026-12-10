@@ -703,7 +703,7 @@ final class KeyboardViewController: UIInputViewController {
             self.syncFromBridge(animated: true)
         }
         liveTyping.attach(viewModel.liveText)
-        liveTyping.mayType = { [weak self] in self?.fullKeyboard?.engine.hasPendingSelectionDictation != true }
+        liveTyping.mayType = { [weak self] in self?.fullKeyboard?.engine.hasPendingSelectionDictation != true && !JotRewrite.shared.isRecording }
         viewModel.liveText.fieldTakesTyping = { [weak self] in self?.liveTyping.takesTyping ?? true }
         liveTyping.didEdit = { [weak self] in
             self?.fullKeyboard?.engine.forgetTextAroundKeys()
@@ -887,6 +887,11 @@ final class KeyboardViewController: UIInputViewController {
                 self?.logDictationEdits.didUndo()
             }
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
+            JotRewrite.shared.settleDictationEdits = { [weak self] in
+                guard let self else { return }
+                if self.dictationEdits.isTracking { self.dictationEdits.finish(self.editContext) }
+                if self.logDictationEdits.isTracking { self.logDictationEdits.finish(self.editContext) }
+            }
             fullKeyboard = keyboard
             mounted = keyboard
             applyHeight(keyboard.preferredHeight)
@@ -1176,7 +1181,7 @@ final class KeyboardViewController: UIInputViewController {
             logDictationEdits.finish(context)
         }
         textDocumentProxy.insertText(insertion)
-        DictationRecords().inserted(resultID, text: insertion, destination: JotLearning.shared.lastDestination)
+        JotRewrite.shared.inserted(resultID, text: insertion, before: context.before ?? "", after: context.after ?? "", destination: JotLearning.shared.lastDestination)
         fullKeyboard?.didInsertDictation(insertion, before: context.before ?? "", after: context.after ?? "")
         typingLog?.dictation(
             source: source,
