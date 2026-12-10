@@ -16,7 +16,8 @@ actor DictationUploader {
 
     /// Called as the app launches, which is when iOS wants the task registered.
     nonisolated static func start() {
-        guard token != nil, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        // Registered even without a credential: iOS must find a handler for what the keyboard asks.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: DictationUploadTask.identifier, using: nil) { task in
             nonisolated(unsafe) let task = task
             let run = Task {
@@ -26,6 +27,7 @@ actor DictationUploader {
             }
             task.expirationHandler = { run.cancel() }
         }
+        guard token != nil else { return }
         askAgain(finished: false)
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -35,17 +37,18 @@ actor DictationUploader {
     }
 
     private nonisolated static func askAgain(finished: Bool) {
+        guard token != nil else { return }
         try? DictationUploadTask.ask(after: finished ? 6 * 60 * 60 : 15 * 60)
     }
 
     @MainActor
     private static func sendOnLeaving() {
-        var background = UIBackgroundTaskIdentifier.invalid
-        let run = Task {
-            await shared.run()
+        let run = Task { await shared.run() }
+        let background = UIApplication.shared.beginBackgroundTask(withName: "jot.upload") { run.cancel() }
+        Task {
+            _ = await run.value
             UIApplication.shared.endBackgroundTask(background)
         }
-        background = UIApplication.shared.beginBackgroundTask(withName: "jot.upload") { run.cancel() }
     }
 
     private nonisolated static var token: String? {
