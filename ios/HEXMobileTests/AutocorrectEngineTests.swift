@@ -371,18 +371,13 @@ final class AutocorrectEngineTests: XCTestCase {
         tap(.space)
         XCTAssertEqual(target.text, "the ")
 
-        // 2. Delete takes only the space; the strip's left slot offers `teh` back.
+        // 2. The immediate Backspace restores and keeps the original spelling.
         tap(.delete)
-        XCTAssertEqual(target.text, "the")
-        XCTAssertEqual(engine.suggestions.first, KeyboardSuggestion(displayText: "teh", replacement: "teh", kind: .revert))
-
-        // 3. Tapping it puts back `teh` (no space) and suppresses it for this session: space keeps it.
-        engine.acceptSuggestion(engine.suggestions[0])
         XCTAssertEqual(target.text, "teh")
         tap(.space)
         XCTAssertEqual(target.text, "teh ")
 
-        // 4. The first revert already persisted it; another keep remains idempotent.
+        // 3. The first revert already persisted it; another keep remains idempotent.
         XCTAssertTrue(LearnedWordsStore(defaults: defaults).contains("teh"))
         typeWord("teh")
         engine.acceptSuggestion(engine.suggestions[0])
@@ -2054,7 +2049,7 @@ final class AutocorrectEngineTests: XCTestCase {
     /// X (Justin): "Space bar accidental taps or lack of taps don't seem to be factored in." A
     /// space tapped at the space bar's top edge, under a letter the word needed, joins the
     /// words at the next word's space, as the system keyboard does ("deli ate" -> "delicate");
-    /// one tapped well inside the bar never does, and the strip's revert puts back both words.
+    /// one tapped well inside the bar never does, and immediate Backspace puts back both words.
     func testASpaceTappedAtTheSpaceBarsEdgeForALetterJoinsTheWords() throws {
         try useDecoder()
         engine.letterOdds = engine.autocorrect.decoder?.model
@@ -2071,10 +2066,7 @@ final class AutocorrectEngineTests: XCTestCase {
         typeTaps("ate")
         XCTAssertEqual(target.text, "the delicate ")
         tap(.delete)
-        XCTAssertEqual(target.text, "the delicate", "delete takes only the space")
-        XCTAssertEqual(engine.suggestions.first?.kind, .revert)
-        engine.acceptSuggestion(engine.suggestions[0])
-        XCTAssertEqual(target.text, "the deli ate", "the revert puts back both words")
+        XCTAssertEqual(target.text, "the deli ate", "backspace puts back both words as typed")
 
         tap(.space)
         typeTaps("so")

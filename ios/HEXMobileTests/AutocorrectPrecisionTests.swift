@@ -126,6 +126,8 @@ final class AutocorrectPrecisionTests: XCTestCase {
         engine.configureForField()
         typeWord("teh ")
         XCTAssertEqual(target.text, "the ")
+        // Go past the correction so deleting tests dismantling, not explicitly keeping "teh".
+        typeWord("x")
         while target.hasText { tap(.delete) }
         typeWord("ok")
         while target.hasText { target.deleteBackward() }
@@ -137,6 +139,7 @@ final class AutocorrectPrecisionTests: XCTestCase {
         while target.hasText { tap(.delete) }
         typeWord("taht ")
         XCTAssertEqual(target.text, "that ")
+        typeWord("x")
         while target.hasText { tap(.delete) }
         engine.configureForField()
         typeWord("taht ")

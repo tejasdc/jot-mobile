@@ -64,11 +64,10 @@ extension FullKeyboardEngineTests {
         type("cat ")
         XCTAssertEqual(learned(touch).weak, 0, "an autocorrection left in place never confirms itself")
 
-        // Reverting an autocorrected typo via Backspace + .revert never contaminates the bias store.
+        // Reverting an autocorrected typo via Backspace never contaminates the bias store.
         type("teh ")
         engine.deleteBackward()
-        XCTAssertEqual(engine.suggestions.first?.kind, .revert)
-        engine.acceptSuggestion(engine.suggestions[0])
+        XCTAssertEqual(target.text, "the cat teh")
         type(" dog ")
         XCTAssertEqual(target.text, "the cat teh dog ")
         XCTAssertEqual(learned(touch).strong, 0, "reverted typo teaches nothing")

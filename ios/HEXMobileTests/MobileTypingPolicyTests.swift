@@ -54,11 +54,11 @@ final class MobileTypingPolicyTests: XCTestCase {
                 try tap(.space)
                 XCTAssertEqual(target.text, "the ")
                 try tap(.delete)
-                XCTAssertEqual(engine.suggestions.first?.kind, .revert)
+                XCTAssertEqual(target.text, "teh")
             } else {
                 XCTAssertEqual(engine.suggestions.first?.kind, .keepLiteral)
+                engine.acceptSuggestion(try XCTUnwrap(engine.suggestions.first))
             }
-            engine.acceptSuggestion(try XCTUnwrap(engine.suggestions.first))
             let fresh = autocorrect(defaults: defaults)
             XCTAssertTrue(fresh.learnedWords.contains("teh"))
             XCTAssertNil(fresh.replacementOnSpace(beforeInput: "teh", field: .text, autocorrectionType: .default))
