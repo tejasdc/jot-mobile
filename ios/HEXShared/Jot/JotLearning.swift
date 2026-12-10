@@ -1,7 +1,7 @@
 import Foundation
 
 /// Watches what happens to each dictation the keyboard inserts (Hex's edit tracker reports it
-/// for up to a minute) and keeps the result in the ledger, so My style can learn from it.
+/// once it is sent, left or the keyboard goes) and keeps the result in the ledger, so My style can learn from it.
 /// Automatic: nothing for him to do. It follows Hex's own "Learn how I type" switch.
 @MainActor
 final class JotLearning {

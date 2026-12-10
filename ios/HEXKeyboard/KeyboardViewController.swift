@@ -536,7 +536,8 @@ final class KeyboardViewController: UIInputViewController {
         DictationEditTracker.Context(
             before: textDocumentProxy.documentContextBeforeInput,
             after: textDocumentProxy.documentContextAfterInput,
-            hasText: textDocumentProxy.hasText
+            hasText: textDocumentProxy.hasText,
+            document: currentDocument
         )
     }
 
@@ -1002,10 +1003,10 @@ final class KeyboardViewController: UIInputViewController {
         }
 
         if dictationEdits.isTracking {
-            dictationEdits.tick { editContext }
+            dictationEdits.tick()
         }
         if logDictationEdits.isTracking {
-            logDictationEdits.tick { editContext }
+            logDictationEdits.tick()
         }
 
         localDictation.healIfStalled(now: now)

@@ -162,9 +162,11 @@ nonisolated enum DictationWordDiff {
         let a = Array(old[prefix..<(old.count - suffix)])
         let b = Array(new[prefix..<(new.count - suffix)])
         if a.isEmpty && b.isEmpty { return [] }
-        if a.isEmpty || b.isEmpty || a.count * b.count > maxCells {
+        if a.isEmpty || b.isEmpty {
             return [Hunk(old: prefix..<(prefix + a.count), new: prefix..<(prefix + b.count))]
         }
+        // A table this large would pass the keyboard's memory: halve until each part fits.
+        if a.count * b.count > maxCells { return splitHunks(a, b, offset: prefix) }
 
         let n = a.count, m = b.count
         var table = Array(repeating: Array(repeating: 0, count: m + 1), count: n + 1)
@@ -258,7 +260,6 @@ nonisolated struct DictationEditResult: Equatable, Sendable {
 
 nonisolated enum DictationEditClassifier {
     static let maxPairWords = 3
-    static let maxWords = 400
 
     static let fillers: Set<String> = [
         "um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "hmm", "mm", "like", "so",
@@ -266,10 +267,10 @@ nonisolated enum DictationEditClassifier {
     ]
 
     /// Classifies a dictation against the text now in its place. Nil when there is
-    /// nothing to judge (no words, or far too long).
+    /// nothing to judge (no words).
     static func classify(heard: String?, inserted: String, final span: DictationSpan, undone: Bool = false) -> DictationEditResult? {
         let insertedWords = DictationText.words(in: inserted)
-        guard !insertedWords.isEmpty, insertedWords.count <= maxWords else { return nil }
+        guard !insertedWords.isEmpty else { return nil }
         let finalWords = DictationText.words(in: span.text)
         if finalWords.isEmpty {
             return DictationEditResult(
@@ -278,8 +279,6 @@ nonisolated enum DictationEditClassifier {
                 changedWordCount: insertedWords.count
             )
         }
-        guard finalWords.count <= maxWords * 2 else { return nil }
-
         let ins = insertedWords.map(\.text)
         let fin = finalWords.map(\.text)
         let allHunks = DictationWordDiff.hunks(ins, fin)
@@ -348,12 +347,12 @@ nonisolated enum DictationEditClassifier {
     /// words that came out differently the second time, when most of it is the same.
     static func redictation(previousHeard: String?, previousInserted: String, nextInserted: String) -> DictationEditResult? {
         let oldWords = DictationText.words(in: previousInserted)
-        guard !oldWords.isEmpty, oldWords.count <= maxWords else { return nil }
+        guard !oldWords.isEmpty else { return nil }
         let newWords = DictationText.words(in: nextInserted)
         let old = oldWords.map(\.text)
         let new = newWords.map(\.text)
         var result = DictationEditResult(outcome: .redictated, wordCount: old.count, changedWordCount: old.count)
-        guard !new.isEmpty, new.count <= maxWords * 2 else { return result }
+        guard !new.isEmpty else { return result }
 
         let hunks = DictationWordDiff.hunks(old.map(DictationText.key), new.map(DictationText.key))
         let changed = hunks.reduce(0) { $0 + max($1.old.count, $1.new.count) }

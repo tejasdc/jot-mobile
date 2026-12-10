@@ -302,15 +302,15 @@ final class DictationEditTrackerTests: XCTestCase {
         XCTAssertEqual(results.map(\.outcome), [.kept])
     }
 
-    func testAnEditIsReportedWhenTheWindowEnds() {
+    func testAnEditIsReportedHoweverLongItTakes() {
         tracker.willInsert(heard: "meet at cloud nine", inserted: " Meet at cloud nine.", context: context("Hi,"))
         tracker.observe(context("Hi, Meet at cloud nine."), fromKeys: true)
         now += 10
         tracker.observe(context("Hi, Meet at Claude", " nine."), fromKeys: true)
-        tracker.tick { context("Hi, Meet at Claude", " nine.") }
-        XCTAssertTrue(results.isEmpty, "still inside the edit window")
-        now += 51
-        tracker.tick { context("Hi, Meet at Claude", " nine.") }
+        now += 600
+        tracker.tick()
+        XCTAssertTrue(results.isEmpty, "still being followed")
+        tracker.finish(context("Hi, Meet at Claude", " nine."))
         XCTAssertEqual(results.map(\.outcome), [.edited])
         XCTAssertEqual(results.first?.pairs.map(\.meant), ["Claude"])
     }
@@ -330,10 +330,10 @@ final class DictationEditTrackerTests: XCTestCase {
         tracker.observe(context("Meet at noon."), fromKeys: true)
         tracker.observe(context(""), fromKeys: true)
         now += 10
-        tracker.tick { context("") }
+        tracker.tick()
         XCTAssertTrue(results.isEmpty, "a dictation may still follow")
         now += 11
-        tracker.tick { context("") }
+        tracker.tick()
         XCTAssertEqual(results.map(\.outcome), [.deleted])
     }
 
@@ -349,7 +349,7 @@ final class DictationEditTrackerTests: XCTestCase {
         tracker.willInsert(heard: nil, inserted: "Meet at noon.", context: context(nil, nil))
         tracker.observe(context(nil, nil), fromKeys: false)
         now += 61
-        tracker.tick { context(nil, nil) }
+        tracker.tick()
         tracker.finish(nil)
         XCTAssertTrue(results.isEmpty)
         XCTAssertFalse(tracker.isTracking)

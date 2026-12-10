@@ -254,14 +254,13 @@ nonisolated struct KeyboardParakeetNotice {
 ///   after (56 MB for a first dictation, and with Apple's speech recognition throughout).
 /// - V2's first transcription rose 16 MB above the recording; Ultra's rose 9 MB, so both use
 ///   V2's numbers. The first load, compiling, rose 42 MB in an idle probe keyboard.
-/// - FluidAudio reads the whole recording into memory before it transcribes (the 48 kHz file as
-///   floats, a copy of it and the 16 kHz result, `AudioConverter.resampleAudioFile`): 7.9 MB
-///   for 18.9 s of audio in Hex's keyboard, about 0.42 MB a second, counted at 0.5.
+/// - FluidAudio reads a short recording into memory (about 0.42 MB a second measured). Past
+///   `diskBackedSamples` it maps the audio from disk and takes it a window at a time, so a
+///   recording's length costs no memory and none is too long.
 /// So a keyboard needs a limit of the recording footprint, the transcription's rise and `margin`
 /// (131 MB), as much left (`os_proc_available_memory`) as the load's rise plus 16 MB before it
-/// loads, and the transcription's rise plus 8 MB plus the recording's own cost before each
-/// transcription, which is at most `longestAudio` long. Longer or tighter goes to Apple's speech
-/// recognition, which streams the file.
+/// loads, and the transcription's rise plus 8 MB before each transcription. Tighter goes to
+/// Apple's speech recognition.
 nonisolated enum KeyboardParakeetBudget {
     static let megabyte = 1_048_576
     static let recordingFootprint = 91 * megabyte
@@ -272,18 +271,10 @@ nonisolated enum KeyboardParakeetBudget {
     static var requiredLimit: Int { recordingFootprint + transcriptionRise + margin }
     static var loadHeadroom: Int { loadRise + 16 * megabyte }
     static var transcribeHeadroom: Int { transcriptionRise + 8 * megabyte }
-    /// What a second of audio costs while FluidAudio holds the recording.
-    static let audioCostPerSecond = megabyte / 2
-    /// The longest recording Parakeet transcribes in the keyboard: 45 MB of audio at
-    /// `audioCostPerSecond`, which with the 91 MB recording and the 16 MB transcription leaves
-    /// 25 MB under an iPhone 17 Pro's 177 MB, a margin the room check alone can't promise if
-    /// memory moves while it runs. Almost every dictation is far shorter.
-    static let longestAudio: TimeInterval = 90
-
-    /// Room left for a transcription of `audioSeconds` of audio.
-    static func transcribeHeadroom(audioSeconds: Double) -> Int {
-        transcribeHeadroom + Int(max(0, audioSeconds) * Double(audioCostPerSecond))
-    }
+    /// FluidAudio's `streamingThreshold` in the keyboard: one 15 s model window of 16 kHz
+    /// samples, so what it holds in memory (6 MB) stays inside `transcribeHeadroom`'s spare
+    /// 8 MB (its own default, 30 s, is 13 MB). Above it, the windows are the same ones.
+    static let diskBackedSamples = 240_000
 
     /// Whether a keyboard with `footprint` and `available` (bytes) may load the model.
     /// `available` 0 is a process iOS sets no limit for (the simulator): it may.
@@ -292,11 +283,9 @@ nonisolated enum KeyboardParakeetBudget {
         return footprint + available >= requiredLimit && available >= loadHeadroom
     }
 
-    /// Whether Parakeet may transcribe `audioSeconds` of audio now: no longer than `longestAudio`,
-    /// and (where iOS sets a limit) the room it needs left.
-    static func allowsTranscription(footprint: Int, available: Int, audioSeconds: Double) -> Bool {
-        guard audioSeconds <= longestAudio else { return false }
+    /// Whether Parakeet may transcribe now: (where iOS sets a limit) the room it needs left.
+    static func allowsTranscription(footprint: Int, available: Int) -> Bool {
         guard available > 0 else { return true }
-        return footprint + available >= requiredLimit && available >= transcribeHeadroom(audioSeconds: audioSeconds)
+        return footprint + available >= requiredLimit && available >= transcribeHeadroom
     }
 }

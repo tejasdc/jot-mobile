@@ -1,11 +1,10 @@
 import Foundation
 
-/// Follows each dictation Hex inserts for up to a minute and reports what became of it:
-/// kept, edited (with word pairs), rewritten, undone, deleted, or dictated again. It
-/// holds the dictation's text only in memory while it follows it.
+/// Follows each dictation Hex inserts until it is sent, the field changes or the keyboard goes
+/// away, and reports what became of it: kept, edited (with word pairs), rewritten, undone,
+/// deleted, or dictated again. It holds the dictation's text only in memory while it follows it.
 @MainActor
 final class DictationEditTracker {
-    static let editWindow: TimeInterval = 60
     static let redictationWindow: TimeInterval = 20
 
     /// The text around the cursor, as the host shows it.
@@ -13,12 +12,14 @@ final class DictationEditTracker {
         var before: String?
         var after: String?
         var hasText: Bool
+        /// The field's identifier, where UIKit names it.
+        var document: UUID? = nil
     }
 
     private struct Tracked {
         let insertion: DictationInsertion
         let heard: String?
-        let insertedAt: TimeInterval
+        let document: UUID?
         var latest: DictationSpan
         /// True once the dictation was seen in place; nothing is reported before that.
         var located = false
@@ -62,7 +63,7 @@ final class DictationEditTracker {
         tracked = Tracked(
             insertion: DictationInsertion(inserted: inserted, before: context.before, after: context.after),
             heard: heard,
-            insertedAt: time,
+            document: context.document,
             latest: DictationSpan(text: inserted, startIsCertain: true, endIsCertain: true)
         )
     }
@@ -104,31 +105,26 @@ final class DictationEditTracker {
         }
     }
 
-    /// Called on the keyboard's poll: ends the edit and redictation windows.
-    func tick(_ context: () -> Context) {
+    /// Called on the keyboard's poll: ends the redictation window.
+    func tick() {
         let time = now()
         if let pending = removed, time - pending.at > Self.redictationWindow {
             removed = nil
             emitRemoval(pending.tracked)
         }
-        guard var current = tracked else { return }
-        if let emptiedAt = current.emptiedAt {
-            if time - emptiedAt > Self.redictationWindow {
-                tracked = nil
-                emitRemoval(current)
-            }
-        } else if time - current.insertedAt >= Self.editWindow {
+        if let current = tracked, let emptiedAt = current.emptiedAt, time - emptiedAt > Self.redictationWindow {
             tracked = nil
-            _ = update(&current, with: context(), fromKeys: false)
-            settle(current, next: nil, at: time)
+            emitRemoval(current)
         }
     }
 
     /// Updates the dictation's place from the context; false when it can no longer be
-    /// followed (the host cleared the field, or the anchors are gone), so it settles on the
-    /// last place it was seen. Until it was first seen in place, the host may simply be
-    /// behind, so it keeps waiting (the edit window or the keyboard going away ends that).
+    /// followed (another field, the host cleared this one, or the anchors are gone), so it
+    /// settles on the last place it was seen. Until it was first seen in place, the host may
+    /// simply be behind, so it keeps waiting (the keyboard going away ends that).
     private func update(_ current: inout Tracked, with context: Context, fromKeys: Bool) -> Bool {
+        // Another field can hold text that looks like an edit of a dictation into an empty one.
+        if let was = current.document, let now = context.document, was != now { return false }
         guard context.hasText else {
             guard current.located else { return true }
             // Hex's delete key emptied the field: a deletion. The host emptying it is a send.

@@ -883,7 +883,7 @@ final class KeyboardLocalDictation {
 
     /// Type as I speak's words were sent: the dictation so far is over and its audio goes, and
     /// the same capture goes on as a new dictation with its own file, live words, final text and
-    /// length (`KeyboardParakeetBudget.longestAudio`). Every chunk the page sends lands in
+    /// length. Every chunk the page sends lands in
     /// exactly one dictation's file, so none is lost or transcribed twice.
     private func startAfresh(sink: inout AudioSink, startedAt: TimeInterval) -> TimeInterval? {
         let old = sink.pcmFile

@@ -32,6 +32,27 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
         var milliseconds: Int
     }
 
+    /// Why Parakeet didn't serve a dictation, as a code a rate can be grouped by
+    /// (`parakeetNotUsed` says it in words).
+    enum ParakeetFallback: String, Codable, Sendable {
+        case off, twoLanguage, notEnglish, notDownloaded, keyboardTooSmall, unmeasured
+        case stillLoading, memoryWarning, shortOfMemory, noNeuralEngine, loadFailed, notLoaded
+        case busy, heardNothing, failed
+        /// Type as I speak's words were sent: no model heard the recording a second time.
+        case liveWords
+    }
+
+    /// One transcription of the recording. One that never `ended` is the keyboard dying during
+    /// it (or the record being read while it runs).
+    struct Attempt: Codable, Equatable, Sendable {
+        var date = Date()
+        /// The engine running.
+        var engine: String
+        /// iOS's memory warnings while it ran.
+        var memoryWarnings = 0
+        var ended = false
+    }
+
     /// What the learning ledger saw him do with it.
     struct Edit: Codable, Equatable, Sendable {
         var date = Date()
@@ -53,6 +74,9 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var engine: String?
     /// Why `engine` isn't Parakeet.
     var parakeetNotUsed: String?
+    var parakeetFallback: ParakeetFallback?
+    /// A recording a later keyboard transcribes again has one for each time.
+    var attempts: [Attempt]?
     var language: String?
     /// The speech model's final text.
     var speechText: String?
@@ -65,6 +89,7 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var styleFallback: String?
     var translationFailed = false
     var transcriptionMilliseconds: Int?
+    var transcriptionSecondsPerAudioSecond: Double?
     var pipelineMilliseconds: Int?
     var failure: String?
     var inserted: String?
@@ -96,6 +121,11 @@ nonisolated struct DictationRecords: Sendable {
 
     /// Waits for the writes queued so far.
     static func flush() { queue.sync {} }
+
+    /// As `flush`, without holding the caller's thread.
+    static func flushed() async {
+        await withCheckedContinuation { done in queue.async { done.resume() } }
+    }
 
     /// Retains the closed recording by adding a directory entry on the same volume. This
     /// does no audio I/O, and the caller can remove its own path as soon as this returns.
@@ -220,6 +250,15 @@ nonisolated struct DictationRecords: Sendable {
     }
 }
 
+extension DictationRecord {
+    /// Changes the attempt under way.
+    fileprivate mutating func changeAttempt(_ change: (inout Attempt) -> Void) {
+        guard var all = attempts, !all.isEmpty else { return }
+        change(&all[all.count - 1])
+        attempts = all
+    }
+}
+
 // MARK: - What each step of a dictation reports
 
 extension DictationRecords {
@@ -233,20 +272,48 @@ extension DictationRecords {
         add(record)
     }
 
-    func transcribed(_ id: UUID, text: String, engine: String, parakeetNotUsed: String?, language: String, milliseconds: Int) {
+    /// Written before the engine runs, so a keyboard that dies in it leaves the attempt.
+    func transcriptionStarted(_ id: UUID, engine: String) {
+        update(id) { $0.attempts = ($0.attempts ?? []) + [DictationRecord.Attempt(engine: engine)] }
+    }
+
+    /// Parakeet won't serve it; `engine` takes it instead.
+    func parakeetDeclined(_ id: UUID, engine: String, _ fallback: DictationRecord.ParakeetFallback, _ reason: String) {
         update(id) {
-            $0.speechText = text
-            $0.engine = engine
-            $0.parakeetNotUsed = parakeetNotUsed
-            $0.language = language
-            $0.transcriptionMilliseconds = milliseconds
+            $0.parakeetFallback = fallback
+            $0.parakeetNotUsed = reason
+            $0.changeAttempt { $0.engine = engine }
         }
     }
 
-    func failed(_ id: UUID, _ reason: String, parakeetNotUsed: String? = nil) {
+    func memoryWarned(_ id: UUID) {
+        update(id) { $0.changeAttempt { $0.memoryWarnings += 1 } }
+    }
+
+    func transcribed(_ id: UUID, text: String, engine: String, language: String, milliseconds: Int) {
+        update(id) {
+            $0.speechText = text
+            $0.engine = engine
+            if engine.hasPrefix("Parakeet") {
+                $0.parakeetFallback = nil
+                $0.parakeetNotUsed = nil
+            }
+            $0.language = language
+            $0.failure = nil
+            $0.transcriptionMilliseconds = milliseconds
+            $0.transcriptionSecondsPerAudioSecond = $0.recordingSeconds > 0
+                ? Double(milliseconds) / 1000 / $0.recordingSeconds : nil
+            $0.changeAttempt {
+                $0.engine = engine
+                $0.ended = true
+            }
+        }
+    }
+
+    func failed(_ id: UUID, _ reason: String) {
         update(id) {
             $0.failure = reason
-            if let parakeetNotUsed { $0.parakeetNotUsed = parakeetNotUsed }
+            $0.changeAttempt { $0.ended = true }
         }
     }
 
@@ -357,6 +424,8 @@ enum SentDictation {
         var record = DictationRecord(id: UUID(), date: Date(), recordingSeconds: 0, style: style)
         record.sentWhileTyping = true
         record.engine = "Apple Speech (live words)"
+        record.parakeetFallback = .liveWords
+        record.parakeetNotUsed = "sent while typing as you spoke, so Apple's live words stayed"
         record.livePreview = heard
         record.speechText = heard
         record.inserted = typed

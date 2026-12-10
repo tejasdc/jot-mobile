@@ -215,29 +215,24 @@ final class KeyboardParakeet {
     }
 
     /// Transcribes `url` with the loaded model, or returns nil for Apple's speech recognition
-    /// (with the reason in the probe log): the experiment off, the model not loaded yet, another
-    /// transcription running, a recording longer than `KeyboardParakeetBudget.longestAudio` or
-    /// without the room it needs, nothing heard, or an error.
+    /// (with the reason in the probe log and on the dictation's record): the experiment off, the
+    /// model not loaded yet, another transcription running, short of memory, nothing heard, or
+    /// an error.
     func transcribe(_ url: URL, audioSeconds: Double) async -> Transcript? {
         guard let choice = Self.choice() else { return nil }
         let before = Self.memory()
-        func fallback(_ reason: String) -> Transcript? {
-            ParakeetDecline.note(reason, for: url)
+        func fallback(_ code: DictationRecord.ParakeetFallback, _ reason: String) -> Transcript? {
+            TranscriptionWatch.declined(url, code, reason)
             KeyboardProbeLog.shared.write("parakeet: dictation engine=apple (\(reason)) audio=\(String(format: "%.1f", audioSeconds)) s \(before)")
             return nil
         }
         guard let loaded, loaded.multilingual == choice.multilingual else {
-            return fallback(loadTask != nil ? "\(choice.label) still loading" : "\(choice.label) not loaded")
+            let why = TranscriptionWatch.notLoaded(loading: loadTask != nil, warned: memoryWarnedAt != nil)
+            return fallback(why, "\(choice.label) \(loadTask != nil ? "still loading" : "not loaded") (\(why.rawValue))")
         }
-        guard !isTranscribing else { return fallback("another transcription running") }
-        // FluidAudio holds the whole recording in memory; Apple's speech recognition streams it.
-        guard audioSeconds <= KeyboardParakeetBudget.longestAudio else {
-            return fallback("longer than \(Int(KeyboardParakeetBudget.longestAudio)) s")
-        }
-        guard KeyboardParakeetBudget.allowsTranscription(
-            footprint: before.footprint, available: before.available, audioSeconds: audioSeconds
-        ) else {
-            return fallback("short of memory for \(String(format: "%.0f", audioSeconds)) s of audio")
+        guard !isTranscribing else { return fallback(.busy, "another transcription running") }
+        guard KeyboardParakeetBudget.allowsTranscription(footprint: before.footprint, available: before.available) else {
+            return fallback(.shortOfMemory, "short of memory to transcribe")
         }
         isTranscribing = true
         defer {
@@ -258,7 +253,7 @@ final class KeyboardParakeet {
             let seconds = Date().timeIntervalSince(started)
             let peak = sampler.stop()
             let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { return fallback("\(choice.label) heard nothing") }
+            guard !text.isEmpty else { return fallback(.heardNothing, "\(choice.label) heard nothing") }
             KeyboardProbeLog.shared.write(String(
                 format: "parakeet: dictation engine=%@ limit=%.0f MB footprint before=%.1f MB peak=%.1f MB load=%.1f s (%@, %.0f s ago) transcribe=%.2f s audio=%.1f s neural=%.0f MB",
                 choice.label, Self.mb(before.footprint + before.available), Self.mb(before.footprint), Self.mb(peak),
@@ -272,13 +267,14 @@ final class KeyboardParakeet {
             )
         } catch {
             _ = sampler.stop()
-            return fallback("\(choice.label) failed: \(error)")
+            return fallback(.failed, "\(choice.label) failed: \(error)")
         }
     }
 
     /// iOS warned the keyboard about memory: the model goes, now or once its transcription
     /// ends, and no new load starts in this process for `reloadAfterWarning`.
     func handleMemoryWarning() {
+        TranscriptionWatch.memoryWarning()
         memoryWarnedAt = Date()
         if let inFlight = loadTask {
             loadTask = nil
@@ -339,7 +335,9 @@ final class KeyboardParakeet {
         try Task.checkCancellation()
         let models = try loadModels(choice)
         try Task.checkCancellation()
-        let manager = AsrManager(config: ASRConfig(parallelChunkConcurrency: 1))
+        let manager = AsrManager(config: ASRConfig(
+            parallelChunkConcurrency: 1, streamingThreshold: KeyboardParakeetBudget.diskBackedSamples
+        ))
         try await manager.loadModels(models)
         return manager
     }
