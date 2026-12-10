@@ -181,7 +181,7 @@ extension FullKeyboardView {
                 milliseconds: Int((Date().timeIntervalSince(started) * 1000).rounded())
             )
             let ids = [last?.record, instruction.record]
-            func refuse(_ reason: String, note: String) {
+            @MainActor func refuse(_ reason: String, note: String) {
                 entry.notApplied = reason
                 JotRewrite.shared.refused(entry, records: ids)
                 self.showJotNote(note)
