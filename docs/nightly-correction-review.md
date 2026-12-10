@@ -10,7 +10,10 @@ the rewrite prompt, and builds software that takes over the repeatable parts
 The phone uploads each keyboard dictation to `/var/lib/jot-dictation/records/<uuid>/`
 (root only): `record.json` is `{revision, record}`, `audio.wav` the recording. The record's
 fields are `DictationRecord` in `ios/HEXShared/Jot/`. Nothing arrives until a build with the
-upload client is on his phone.
+upload client is on his phone. The first such build reached TestFlight on 2026-12-10: if the
+folder is still empty on 2026-12-14, find out why (credential missing from the build, iOS
+never running the task, or he has not updated) and ask the session "Rebuild Jot on Hex's
+iPhone app" to fix it.
 
 ## Publishing
 
