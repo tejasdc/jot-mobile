@@ -18,8 +18,8 @@ extension AutocorrectEngine {
 
     /// The vocabulary or learned-dictation word `token` spells, whatever its capitals; nil when it isn't one.
     func vocabularyTerm(for token: String) -> String? {
-        if !vocabulary.isEmpty,
-           let term = Self.vocabularyWords(vocabulary).first(where: { $0.caseInsensitiveCompare(token) == .orderedSame }) {
+        let matches: (String) -> Bool = { $0.caseInsensitiveCompare(token) == .orderedSame }
+        if let term = Self.vocabularyWords(vocabulary).first(where: matches) ?? syncedVocabulary.first(where: matches) {
             return term
         }
         return learning.dictationWords.first { mayOffer($0) && $0.caseInsensitiveCompare(token) == .orderedSame }
@@ -29,6 +29,7 @@ extension AutocorrectEngine {
     /// capitals and all: it keeps them anywhere in a sentence, as you added it.
     func isVocabularySpelling(_ word: String) -> Bool {
         if !vocabulary.isEmpty, Self.vocabularyWords(vocabulary).contains(word) { return true }
+        if syncedVocabulary.contains(word) { return true }
         return learning.dictationWords.contains(word) && mayOffer(word)
     }
 
@@ -44,7 +45,8 @@ extension AutocorrectEngine {
     func vocabularyCompletion(for token: String) -> String? {
         guard token.count >= 2 else { return nil }
         let lower = token.lowercased()
-        if let term = vocabulary.first(where: { $0.count > token.count && $0.lowercased().hasPrefix(lower) }) {
+        let completes: (String) -> Bool = { $0.count > token.count && $0.lowercased().hasPrefix(lower) }
+        if let term = vocabulary.first(where: completes) ?? syncedVocabulary.first(where: completes) {
             return Self.matchCase(of: token, onto: term)
         }
         guard let term = learning.dictationWords.first(where: {

@@ -84,6 +84,7 @@ final class AutocorrectEngine {
     private(set) var lexiconTerms: [String] = []
     private var systemLexiconTerms: [String] = []
     private(set) var vocabulary: [String] = []
+    private(set) var syncedVocabulary: [String] = []
     private(set) var suppressedInSession: Set<String> = []
     /// Learn how I type: typos you fixed the same way twice, words you explicitly turned down, and
     /// single-word dictation fixes.
@@ -236,8 +237,7 @@ final class AutocorrectEngine {
         }
         lexiconShortcuts = shortcuts
         systemLexiconTerms = terms
-        lexiconTerms = terms + Self.vocabularyWords(vocabulary + JotVocabulary().keyboardTerms())
-        userWordsRevision += 1
+        rebuildLexiconTerms()
         partner?.loadLexiconEntries(entries)
     }
 
@@ -245,10 +245,21 @@ final class AutocorrectEngine {
     func setVocabulary(_ terms: [String]) {
         guard terms != vocabulary else { return }
         vocabulary = terms
-        lexiconTerms = systemLexiconTerms + Self.vocabularyWords(terms + JotVocabulary().keyboardTerms())
+        rebuildLexiconTerms()
+        partner?.setVocabulary(terms)
+    }
+
+    func setSyncedVocabulary(_ terms: [String]) {
+        guard terms != syncedVocabulary else { return }
+        syncedVocabulary = terms
+        rebuildLexiconTerms()
+        partner?.setSyncedVocabulary(terms)
+    }
+
+    private func rebuildLexiconTerms() {
+        lexiconTerms = systemLexiconTerms + Self.vocabularyWords(vocabulary + syncedVocabulary)
         userWordsRevision += 1
         decoderCache = nil
-        partner?.setVocabulary(terms)
     }
 
     /// Your text replacement for `token`, cased as Apple's keyboard writes it (black box, iOS
@@ -428,6 +439,7 @@ final class AutocorrectEngine {
         engine.lexiconShortcuts = lexiconShortcuts
         engine.systemLexiconTerms = systemLexiconTerms
         engine.vocabulary = vocabulary
+        engine.syncedVocabulary = syncedVocabulary
         engine.lexiconTerms = lexiconTerms
         if !learnsPerLanguage { engine.learning = learning }
         engine.allowsSwearing = allowsSwearing

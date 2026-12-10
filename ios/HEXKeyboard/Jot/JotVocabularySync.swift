@@ -9,16 +9,20 @@ enum JotVocabularySync {
     private static let lastRunKey = "jot.vocabulary.lastRun"
     private static let interval: TimeInterval = 10 * 60
 
-    static func runIfDue() {
+    @MainActor
+    static func runIfDue(onRefresh: @escaping @MainActor @Sendable ([String]) -> Void) {
+        let store = JotVocabulary()
+        onRefresh(store.keyboardTerms())
         guard let token else { return }
         let defaults = KeyboardBridge.sharedDefaults
         let now = Date().timeIntervalSince1970
         guard now - (defaults?.double(forKey: lastRunKey) ?? 0) >= interval else { return }
         defaults?.set(now, forKey: lastRunKey)
         Task.detached(priority: .utility) {
-            let store = JotVocabulary()
             await send(from: store, token: token)
-            await fetch(into: store, token: token)
+            if await fetch(into: store, token: token) {
+                await onRefresh(store.keyboardTerms())
+            }
         }
     }
 
@@ -35,7 +39,7 @@ enum JotVocabularySync {
         return request
     }
 
-    private static func fetch(into store: JotVocabulary, token: String) async {
+    private static func fetch(into store: JotVocabulary, token: String) async -> Bool {
         var request = request(token)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         if store.payload != nil, let etag = store.etag, !etag.isEmpty {
@@ -44,8 +48,9 @@ enum JotVocabularySync {
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse, http.statusCode == 200,
               let payload = try? JSONDecoder().decode(JotVocabulary.Payload.self, from: data)
-        else { return }
+        else { return false }
         store.save(payload, etag: http.value(forHTTPHeaderField: "ETag"))
+        return true
     }
 
     private static func send(from store: JotVocabulary, token: String) async {

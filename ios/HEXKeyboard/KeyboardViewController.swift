@@ -153,7 +153,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         reportFullAccess(force: true)
-        JotVocabularySync.runIfDue()
+        refreshJotVocabulary { [weak self] in self?.fullKeyboard }
         isRetired = false
         autoStartPending = true
         coldStartJobID = UUID().uuidString
@@ -869,6 +869,7 @@ final class KeyboardViewController: UIInputViewController {
                 model: viewModel,
                 target: DocumentProxyTextTarget { [weak self] in self?.textDocumentProxy }
             )
+            seedJotVocabulary(in: keyboard)
             keyboard.hostController = self
             keyboard.onPreferredHeightChange = { [weak self, weak keyboard] in
                 guard let self, let keyboard else { return }

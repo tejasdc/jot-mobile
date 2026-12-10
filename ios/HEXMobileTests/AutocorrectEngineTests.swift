@@ -33,6 +33,21 @@ final class AutocorrectEngineTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
+    func testSyncedVocabularyRefreshesCompletionsAndCanonicalSpelling() {
+        let autocorrect = engine.autocorrect
+        autocorrect.setVocabulary(["Jot"])
+        autocorrect.setSyncedVocabulary(["Imbue"])
+        XCTAssertTrue(autocorrect.suggestions(
+            beforeInput: "Ask Imb", field: .text, autocorrectionType: .yes
+        ).contains { $0.replacement == "Imbue" })
+        XCTAssertEqual(autocorrect.replacementOnSpace(
+            beforeInput: "Ask imbue", field: .text, autocorrectionType: .yes
+        )?.replacement, "Imbue")
+        autocorrect.setSyncedVocabulary([])
+        XCTAssertNil(autocorrect.vocabularyTerm(for: "imbue"))
+        XCTAssertEqual(autocorrect.vocabularyTerm(for: "jot"), "Jot")
+    }
+
     private func tap(_ kind: KeyKind) {
         let key = engine.layout.key(kind)!
         let center = CGPoint(x: key.frame.midX, y: key.frame.midY)
