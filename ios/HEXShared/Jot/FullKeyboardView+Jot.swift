@@ -121,6 +121,7 @@ extension FullKeyboardView {
     /// Records what he wants changed. The text is fixed now: the selection, or else the last
     /// dictation if the field still holds it, so he never speaks for nothing.
     private func startRewrite() {
+        guard !JotRewrite.shared.isReplacing else { return }
         engine.commitHangulComposition()
         engine.clearPendingSelectionDictation()
         if let reason = AppleOnDeviceWriter().unavailableReason { return showJotNote("Can't rewrite: \(reason)") }
@@ -146,21 +147,26 @@ extension FullKeyboardView {
         }
     }
 
-    /// Where the last dictation is from the cursor, only when the field shows all of it.
-    private func lastDictationSpot() -> Result<(last: JotLastDictation, plan: DictationUndo.Plan), JotRewriteRefusal> {
-        guard let last = JotRewrite.shared.lastDictation else { return .failure(.nothingToRewrite) }
+    /// Where the last dictation is from the cursor. A nil plan: the field shows only its end,
+    /// so it is checked by walking back through it before it is replaced.
+    private func lastDictationSpot() -> Result<(last: JotLastDictation, plan: DictationUndo.Plan?), JotRewriteRefusal> {
+        guard let last = JotRewrite.shared.currentDictation else { return .failure(.nothingToRewrite) }
         let before = engine.target.documentContextBeforeInput ?? ""
         let after = engine.target.documentContextAfterInput ?? ""
+        let selected = engine.target.selectedText
         // Right before the cursor, even when the same words are also earlier in the field.
         if before.hasSuffix(last.text), after.hasPrefix(last.after) || last.after.hasPrefix(after) {
             return .success((last, DictationUndo.Plan(toEnd: 0, delete: last.text.count, back: 0)))
         }
         let undo = DictationUndo(text: last.text, before: last.before, after: last.after)
-        if let plan = undo.plan(before: before, after: after, selected: engine.target.selectedText) {
+        if let plan = undo.plan(before: before, after: after, selected: selected) {
             return .success((last, plan))
         }
-        let hidden = !before.isEmpty && before.count < last.text.count && last.text.hasSuffix(before)
-        return .failure(hidden ? .partlyHidden : .changed)
+        if selected?.isEmpty ?? true, engine.target.hasText,
+           JotHiddenText.partlyShown(last.text, after: last.after, in: JotTargetField(engine.target)) {
+            return .success((last, nil))
+        }
+        return .failure(.changed)
     }
 
     private func rewrite(
@@ -211,8 +217,18 @@ extension FullKeyboardView {
                     refuse(moved, note: refusal.note)
                 case .success(let spot):
                     guard spot.last == last else { return refuse(moved, note: JotRewriteRefusal.changed.note) }
-                    JotRewrite.shared.settleDictationEdits()
-                    self.replaceDictation(spot.plan, with: replacement)
+                    if let plan = spot.plan {
+                        JotRewrite.shared.settleDictationEdits()
+                        self.replaceDictation(plan, with: replacement)
+                    } else {
+                        let hidden = JotHiddenText(
+                            spot.last.text, before: spot.last.before, after: spot.last.after,
+                            in: JotTargetField(self.engine.target)
+                        )
+                        guard await JotRewrite.shared.replace(hidden, with: replacement) else {
+                            return refuse("the field didn't match the dictation all the way", note: JotRewriteRefusal.partlyHidden.note)
+                        }
+                    }
                     self.showRewritten(
                         replacement, over: input, before: spot.last.before, after: spot.last.after,
                         last: spot.last, entry: entry, ids: ids
@@ -250,6 +266,32 @@ extension FullKeyboardView {
         if plan.back < 0 { engine.target.adjustTextPosition(byCharacterOffset: -original.utf16.count) }
     }
 
+    /// Undo of a rewrite too long for the field to show: checked and replaced the same way.
+    /// False for anything else, which Undo takes back as usual.
+    func undoHiddenRewrite(_ undo: DictationUndo) -> Bool {
+        guard !JotRewrite.shared.isReplacing else { return true }
+        let field = JotTargetField(engine.target)
+        guard let original = JotRewrite.shared.original(of: undo.text), engine.target.selectedText?.isEmpty ?? true,
+              JotHiddenText.partlyShown(undo.text, after: undo.after, in: field)
+        else { return false }
+        hideUndo()
+        let hidden = JotHiddenText(undo.text, before: undo.before, after: undo.after, in: field)
+        Task { [weak self] in
+            let undone = await JotRewrite.shared.replace(hidden, with: original)
+            guard let self else { return }
+            if undone {
+                JotRewrite.shared.undone(undo.text)
+                self.onUndoDictation?()
+            } else {
+                self.showJotNote("Couldn't check all of the rewrite, so nothing was undone")
+            }
+            self.engine.forgetTextAroundKeys()
+            self.engine.textDidChange()
+            self.refreshReturnKey()
+        }
+        return true
+    }
+
     /// Stays until the next dictation or its ✕.
     func showJotNote(_ note: String?) {
         model.jotNote = note
@@ -260,4 +302,19 @@ extension FullKeyboardView {
         guard model.hasFullAccess, let note = model.jotNote else { return nil }
         return KeyboardStripNotice(title: note, detail: "", button: "", dismissible: true)
     }
+}
+
+/// The keyboard's field, for walking through a long text.
+@MainActor
+private final class JotTargetField: JotField {
+    private let target: any KeyboardTextTarget
+
+    init(_ target: any KeyboardTextTarget) { self.target = target }
+
+    var documentContextBeforeInput: String? { target.documentContextBeforeInput }
+    var documentContextAfterInput: String? { target.documentContextAfterInput }
+    var documentIdentifier: UUID? { target.documentIdentifier }
+    func insertText(_ text: String) { target.insertText(text) }
+    func deleteBackward() { target.deleteBackward() }
+    func adjustTextPosition(byCharacterOffset offset: Int) { target.adjustTextPosition(byCharacterOffset: offset) }
 }

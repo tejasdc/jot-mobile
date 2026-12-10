@@ -35,6 +35,7 @@ final class DictationEditTracker {
     var onResult: ((DictationEditResult) -> Void)?
     /// While `onResult` runs: the dictation as the copy of the field last had it.
     private(set) var jotFinalText: String?
+    var jotFollowed: (inserted: String, now: String)? { tracked.map { ($0.insertion.inserted, $0.latest.text) } }
 
     init(now: @escaping () -> TimeInterval = { Date().timeIntervalSince1970 }) {
         self.now = now

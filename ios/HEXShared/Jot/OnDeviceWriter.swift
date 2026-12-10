@@ -26,11 +26,12 @@ nonisolated enum OnDeviceWriterError: LocalizedError {
 
 extension OnDeviceWriting {
     /// Why a reply can't stand in for the text Rewrite was asked to change, or nil when it can.
-    static func commandRejection(_ reply: String, for text: String) -> String? {
+    static func rewriteRejection(_ reply: String, to instruction: String, for text: String) -> String? {
         let edited = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if edited.isEmpty { return "the reply was empty" }
-        // A reply much longer than its text is the model talking, not editing.
-        if edited.count > text.count * 2 + 80 { return "the reply was much longer than the text" }
+        if let talking = InstructionWriter.rejection(edited, prompt: "\(instruction)\n\(text)") { return talking }
+        // He may ask for it longer; only a reply far past any expansion is the model running on.
+        if edited.count > text.count * 8 + 1500 { return "the reply was much longer than the text" }
         return nil
     }
 }

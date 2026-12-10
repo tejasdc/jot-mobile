@@ -887,6 +887,7 @@ final class KeyboardViewController: UIInputViewController {
                 self?.logDictationEdits.didUndo()
             }
             keyboard.onReturnKey = { [weak self] in self?.returnKeyWillInsert() }
+            JotRewrite.shared.followedDictation = { [weak self] in self?.dictationEdits.jotFollowed }
             JotRewrite.shared.settleDictationEdits = { [weak self] in
                 guard let self else { return }
                 if self.dictationEdits.isTracking { self.dictationEdits.finish(self.editContext) }

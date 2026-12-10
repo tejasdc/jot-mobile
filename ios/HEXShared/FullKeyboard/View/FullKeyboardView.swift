@@ -1332,7 +1332,7 @@ final class FullKeyboardView: UIView {
 
     private func undoDictation() {
         engine.commitHangulComposition()
-        guard let undo = lastDictation else { return }
+        guard let undo = lastDictation, !undoHiddenRewrite(undo) else { return }
         let text = undo.text
         let before = engine.target.documentContextBeforeInput ?? ""
         if let plan = undoPlan(undo) {

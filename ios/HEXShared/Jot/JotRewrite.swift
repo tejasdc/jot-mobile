@@ -24,14 +24,14 @@ nonisolated struct JotLastDictation: Codable, Equatable, Sendable {
 nonisolated enum JotRewriteRefusal: Error, Equatable {
     case nothingToRewrite
     case changed
-    /// The field shows the keyboard only its end, so the rest can't be checked.
+    /// The field shows only part of it, and walking back through it didn't match.
     case partlyHidden
 
     var note: String {
         switch self {
         case .nothingToRewrite: "Select some text or dictate first"
         case .changed: "The last dictation isn't here as Jot wrote it. Select the text instead"
-        case .partlyHidden: "iOS shows only part of the last dictation. Select the text instead"
+        case .partlyHidden: "Couldn't check all of the last dictation. Select the text instead"
         }
     }
 }
@@ -62,6 +62,12 @@ final class JotRewrite {
     /// Ends the watching of his edits before Jot changes the field itself, so a rewrite is
     /// never learned as his correction. Set by the keyboard.
     var settleDictationEdits: () -> Void = {}
+
+    /// The dictation whose edits are being watched: as inserted, and as the copy of the field
+    /// has it now. Set by the keyboard.
+    var followedDictation: () -> (inserted: String, now: String)? = { nil }
+    /// True while the cursor is walking through a long text; nothing else may change it then.
+    private(set) var isReplacing = false
 
     private var waiting: ((Instruction) -> Void)?
     private var job: String?
@@ -138,6 +144,30 @@ final class JotRewrite {
 
     var lastDictation: JotLastDictation? { JotLastDictation.load(defaults: defaults) }
 
+    /// The last dictation as it stands: with his edits inside it, while both its ends are still
+    /// as Jot wrote them. Writing added at either end is not the dictation.
+    var currentDictation: JotLastDictation? {
+        guard var last = lastDictation else { return nil }
+        if let copy = followedDictation(), copy.inserted == last.text,
+           copy.now.hasPrefix(String(last.text.prefix(12))), copy.now.hasSuffix(String(last.text.suffix(12))) {
+            last.text = copy.now
+        }
+        return last
+    }
+
+    /// A text the field shows only part of, replaced one rewrite at a time.
+    func replace(_ hidden: JotHiddenText, with text: String) async -> Bool {
+        guard !isReplacing else { return false }
+        isReplacing = true
+        defer { isReplacing = false }
+        return await hidden.replace(with: text, willDelete: settleDictationEdits)
+    }
+
+    /// What Undo would put back for `text`, when it is the last rewrite.
+    func original(of text: String) -> String? {
+        written?.text == text ? written?.original : nil
+    }
+
     /// `output` in place of `original`, keeping the spaces and line breaks around it.
     nonisolated static func replacement(_ output: String, for original: String) -> String {
         let leading = original.prefix(while: \.isWhitespace)
@@ -161,6 +191,7 @@ final class JotRewrite {
     }
 
     /// Undo took `text` out of the field: what goes back, when it was a rewrite.
+    @discardableResult
     func undone(_ text: String) -> String? {
         guard let written, written.text == text else { return nil }
         self.written = nil
@@ -193,7 +224,7 @@ extension OnDeviceWriting {
                 budget: .seconds(8 + text.split(separator: " ").count / 20)
             )
             .trimmingCharacters(in: .whitespacesAndNewlines)
-            return (reply, Self.commandRejection(reply, for: text))
+            return (reply, Self.rewriteRejection(reply, to: instruction, for: text))
         } catch OnDeviceWriterError.timedOut {
             return (nil, "the rewrite took too long")
         } catch {
