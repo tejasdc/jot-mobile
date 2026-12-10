@@ -1340,8 +1340,9 @@ final class FullKeyboardEngine {
             typingLog?.context("space")
             return
         }
-        let ending = holdsTypedSpace ? "" : " "
-        defer { if ending.isEmpty { holdSpaceAfterWord(spaceBar: true) } }
+        // Jot: the space bar always types its space, also mid-text before one that is already
+        // there (Hex holds it until the next key, which looks like a dead key).
+        let ending = " "
         let token = AutocorrectEngine.currentToken(in: beforeSpace)
         let taps = currentTokenTaps
         learning?.didFinish(word: token, language: autocorrect.language.rawValue)

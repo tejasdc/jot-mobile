@@ -175,20 +175,15 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(engine.layout.layer, .letters, "a held space goes back to ABC as a typed one does")
     }
 
-    func testAnAutocorrectionMidSentenceHoldsItsSpaceAndDeleteStillOffersTheRevert() {
+    /// Jot: a space typed mid-text shows at once, though a space already follows.
+    func testASpaceTypedMidTextShowsAtOnceAndDeleteUndoesItsAutocorrection() {
         type("see  ok")
         target.adjustTextPosition(byCharacterOffset: -3)
         engine.textDidChange()
         type("teh ")
-        XCTAssertEqual(target.text, "see the ok")
-        XCTAssertNotEqual(engine.suggestions.first?.kind, .revert, "not before delete, as after a typed space")
+        XCTAssertEqual(target.text, "see the  ok", "the space is there as soon as it is typed")
         tap(.delete)
-        XCTAssertEqual(target.text, "see the ok", "delete takes the held space")
-        XCTAssertEqual(engine.suggestions.first?.kind, .revert)
-        engine.acceptSuggestion(engine.suggestions[0])
-        XCTAssertEqual(target.text, "see teh ok", "the strip puts back what was typed")
-        tap(.space)
-        XCTAssertEqual(target.text, "see teh ok", "space keeps it, with no second space")
+        XCTAssertEqual(target.text, "see teh ok", "one delete puts back what was typed")
     }
 
     /// X and TestFlight: "when you type the word of an emoji it suggests and replaces that word
