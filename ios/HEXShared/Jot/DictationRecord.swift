@@ -97,13 +97,14 @@ nonisolated struct DictationRecords: Sendable {
     /// Waits for the writes queued so far.
     static func flush() { queue.sync {} }
 
-    /// Clones the recording (copy-on-write on APFS, nothing read into memory), at once so the
-    /// caller may delete its own file the moment this returns. A failure loses only the audio.
+    /// Retains the closed recording by adding a directory entry on the same volume. This
+    /// does no audio I/O, and the caller can remove its own path as soon as this returns.
+    /// A link failure loses only the recording; dictation still uses its original file.
     func keepAudio(_ source: URL, id: UUID, date: Date) {
         guard let folder, files(for: id, extension: "wav").isEmpty else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let kept = folder.appendingPathComponent(Self.stem(id: id, date: date) + ".wav")
-        try? FileManager.default.copyItem(at: source, to: kept)
+        guard (try? FileManager.default.linkItem(at: source, to: kept)) != nil else { return }
         #if os(iOS)
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: kept.path
