@@ -31,7 +31,7 @@ extension OnDeviceWriting {
         let output = try? await respond(
             to: "Instruction: \(instruction)\n\nText:\n\(text)",
             instructions: """
-                You edit a piece of dictated text. Apply the instruction to the text and to \
+                \(Self.commandInstructionsStart). Apply the instruction to the text and to \
                 nothing else. Keep the speaker's words wherever the instruction allows, keep \
                 every name and number, and add no new ideas. Output only the edited text, \
                 with no quotes or commentary.
@@ -39,9 +39,19 @@ extension OnDeviceWriting {
             budget: .seconds(8)
         )
         let edited = output?.trimmingCharacters(in: .whitespacesAndNewlines)
-        // A reply much longer than its text is the model talking, not editing.
-        guard let edited, !edited.isEmpty, edited.count <= text.count * 2 + 80 else { return nil }
+        guard let edited, Self.commandRejection(edited, for: text) == nil else { return nil }
         return edited
+    }
+
+    static var commandInstructionsStart: String { "You edit a piece of dictated text" }
+
+    /// Why a reply can't stand in for the text a command was applied to, or nil when it can.
+    static func commandRejection(_ reply: String, for text: String) -> String? {
+        let edited = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        if edited.isEmpty { return "the reply was empty" }
+        // A reply much longer than its text is the model talking, not editing.
+        if edited.count > text.count * 2 + 80 { return "the reply was much longer than the text" }
+        return nil
     }
 }
 

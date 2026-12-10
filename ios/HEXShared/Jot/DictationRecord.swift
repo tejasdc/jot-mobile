@@ -1,0 +1,373 @@
+import Foundation
+
+/// How one dictation was made, kept on this iPhone so he can see how the system behaved and
+/// replay the audio through other models. It exists from the moment recording stops and is
+/// filled in as each step finishes, so a dictation that fails or whose keyboard iOS ends
+/// still leaves what is known about it.
+nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
+    /// `DictationPipeline.Stages` as stored.
+    struct Steps: Codable, Equatable, Sendable {
+        var heard: String
+        var fixed: String
+        var spelled: String
+        var tagged: String
+        var cleaned: String
+        var translated: String?
+        var formatted: String
+    }
+
+    /// One call to Apple's writing model.
+    struct ModelRun: Codable, Equatable, Sendable {
+        enum Purpose: String, Codable, Sendable {
+            case command, myStyle
+        }
+        var purpose: Purpose
+        var instructions: String
+        var input: String
+        var output: String?
+        /// The model didn't answer.
+        var error: String?
+        /// It answered and Jot didn't use the answer.
+        var rejected: String?
+        var milliseconds: Int
+    }
+
+    /// What the learning ledger saw him do with it.
+    struct Edit: Codable, Equatable, Sendable {
+        var date = Date()
+        var outcome: String
+        var changes: [LearningPair.Change] = []
+        var final: String?
+        /// keyboard (watched automatically) or pasted (he gave the corrected text).
+        var source: String
+    }
+
+    /// The same id as its History entry, its inserted result and its learning pairs.
+    var id: UUID
+    var date: Date
+    var recordingSeconds: Double
+    var style: String
+    /// Sent with the app's Send while Type as I speak had typed it: no second transcription.
+    var sentWhileTyping = false
+    var livePreview: String?
+    var engine: String?
+    /// Why `engine` isn't Parakeet.
+    var parakeetNotUsed: String?
+    var language: String?
+    /// The speech model's final text.
+    var speechText: String?
+    var steps: Steps?
+    var modelRuns: [ModelRun] = []
+    var usedCommands = false
+    var commandFailures: [String] = []
+    var rewrittenInMyStyle = false
+    /// Why My style went in as Polished, whether or not the model ran.
+    var styleFallback: String?
+    var translationFailed = false
+    var transcriptionMilliseconds: Int?
+    var pipelineMilliseconds: Int?
+    var failure: String?
+    var inserted: String?
+    var destination: String?
+    var edits: [Edit] = []
+    /// Set in an export: the recording beside `records.jsonl`.
+    var audioFile: String?
+}
+
+/// The records, on this iPhone only: one JSON file and one recording each in the App Group,
+/// named by time like History's files. The newest `limit` are kept, and their recordings only
+/// up to `audioByteLimit` together.
+nonisolated struct DictationRecords: Sendable {
+    var folder: URL?
+    var limit = 200
+    var audioByteLimit = 500 * 1_048_576
+
+    init(folder: URL? = DictationRecords.sharedFolder) {
+        self.folder = folder
+    }
+
+    static var sharedFolder: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)?
+            .appendingPathComponent("DictationRecords", isDirectory: true)
+    }
+
+    /// Where writes happen, one at a time and in order, off the dictation's path.
+    private static let queue = DispatchQueue(label: "jot.dictation-records", qos: .utility)
+
+    /// Waits for the writes queued so far.
+    static func flush() { queue.sync {} }
+
+    /// Clones the recording (copy-on-write on APFS, nothing read into memory), at once so the
+    /// caller may delete its own file the moment this returns. A failure loses only the audio.
+    func keepAudio(_ source: URL, id: UUID, date: Date) {
+        guard let folder, files(for: id, extension: "wav").isEmpty else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let kept = folder.appendingPathComponent(Self.stem(id: id, date: date) + ".wav")
+        try? FileManager.default.copyItem(at: source, to: kept)
+        #if os(iOS)
+        try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: kept.path
+        )
+        #endif
+    }
+
+    /// Adds the record unless this dictation already has one.
+    func add(_ record: DictationRecord) {
+        Self.queue.async {
+            if self.record(record.id) == nil { self.write(record) }
+            self.prune()
+        }
+    }
+
+    /// Changes the record of `id`; nothing happens for a dictation without one (the app's own).
+    func update(_ id: UUID, _ change: @escaping @Sendable (inout DictationRecord) -> Void) {
+        Self.queue.async {
+            guard var record = self.record(id) else { return }
+            change(&record)
+            self.write(record)
+        }
+    }
+
+    func record(_ id: UUID) -> DictationRecord? {
+        files(for: id, extension: "json").first.flatMap(Self.read)
+    }
+
+    /// Newest first.
+    func all() -> [DictationRecord] {
+        files(extension: "json").compactMap(Self.read)
+    }
+
+    func audio(_ id: UUID) -> URL? {
+        files(for: id, extension: "wav").first
+    }
+
+    func delete(_ id: UUID) {
+        Self.queue.sync {
+            for url in files().filter({ $0.lastPathComponent.contains(id.uuidString) }) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    func clear() {
+        guard let folder else { return }
+        Self.queue.sync { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    /// Fills `destination` with `records.jsonl` (oldest first) and `audio/`, for replaying
+    /// the dictations on a computer.
+    func export(to destination: URL) throws {
+        let manager = FileManager.default
+        let audioFolder = destination.appendingPathComponent("audio", isDirectory: true)
+        try manager.createDirectory(at: audioFolder, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        var lines = Data()
+        for var record in all().reversed() {
+            if let source = audio(record.id) {
+                try manager.copyItem(at: source, to: audioFolder.appendingPathComponent(source.lastPathComponent))
+                record.audioFile = "audio/" + source.lastPathComponent
+            }
+            lines.append(try encoder.encode(record))
+            lines.append(0x0A)
+        }
+        try lines.write(to: destination.appendingPathComponent("records.jsonl"))
+    }
+
+    private static func stem(id: UUID, date: Date) -> String {
+        String(format: "%017.3f-%@", date.timeIntervalSince1970, id.uuidString)
+    }
+
+    private static func read(_ url: URL) -> DictationRecord? {
+        (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(DictationRecord.self, from: $0) }
+    }
+
+    private func write(_ record: DictationRecord) {
+        guard let folder, let data = try? JSONEncoder().encode(record) else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(
+            to: folder.appendingPathComponent(Self.stem(id: record.id, date: record.date) + ".json"),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    private func prune() {
+        let manager = FileManager.default
+        for old in files(extension: "json").dropFirst(limit) {
+            try? manager.removeItem(at: old)
+            try? manager.removeItem(at: old.deletingPathExtension().appendingPathExtension("wav"))
+        }
+        var bytes = 0
+        for (index, url) in files(extension: "wav").enumerated() {
+            bytes += (try? manager.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+            if index >= limit || bytes > audioByteLimit { try? manager.removeItem(at: url) }
+        }
+    }
+
+    /// Newest first.
+    private func files(extension wanted: String? = nil) -> [URL] {
+        guard let folder,
+              let all = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        else { return [] }
+        return all.filter { wanted == nil || $0.pathExtension == wanted }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
+    private func files(for id: UUID, extension wanted: String) -> [URL] {
+        files(extension: wanted).filter { $0.lastPathComponent.contains(id.uuidString) }
+    }
+}
+
+// MARK: - What each step of a dictation reports
+
+extension DictationRecords {
+    /// Recording stopped: the record starts and the audio is kept.
+    func recordingStopped(
+        _ id: UUID, audio: URL, seconds: Double, style: String, livePreview: String?, date: Date = Date()
+    ) {
+        keepAudio(audio, id: id, date: date)
+        var record = DictationRecord(id: id, date: date, recordingSeconds: seconds, style: style)
+        record.livePreview = livePreview.flatMap { $0.isEmpty ? nil : $0 }
+        add(record)
+    }
+
+    func transcribed(_ id: UUID, text: String, engine: String, parakeetNotUsed: String?, language: String, milliseconds: Int) {
+        update(id) {
+            $0.speechText = text
+            $0.engine = engine
+            $0.parakeetNotUsed = parakeetNotUsed
+            $0.language = language
+            $0.transcriptionMilliseconds = milliseconds
+        }
+    }
+
+    func failed(_ id: UUID, _ reason: String, parakeetNotUsed: String? = nil) {
+        update(id) {
+            $0.failure = reason
+            if let parakeetNotUsed { $0.parakeetNotUsed = parakeetNotUsed }
+        }
+    }
+
+    func inserted(_ id: String, text: String, destination: String) {
+        guard let id = UUID(uuidString: id) else { return }
+        update(id) {
+            $0.inserted = text
+            $0.destination = destination
+        }
+    }
+
+    func edited(_ id: UUID, _ edit: DictationRecord.Edit) {
+        update(id) { $0.edits.append(edit) }
+    }
+}
+
+/// Stands in front of the writing model and notes each call; the calls themselves are unchanged.
+@MainActor
+final class RecordingWriter: OnDeviceWriting {
+    private let base: any OnDeviceWriting
+    private(set) var runs: [DictationRecord.ModelRun] = []
+
+    init(_ base: any OnDeviceWriting) { self.base = base }
+
+    var unavailableReason: String? { base.unavailableReason }
+    func supports(language: String) -> Bool { base.supports(language: language) }
+
+    func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
+        let started = Date()
+        var run = DictationRecord.ModelRun(
+            purpose: instructions.hasPrefix(Self.commandInstructionsStart) ? .command : .myStyle,
+            instructions: instructions, input: prompt, milliseconds: 0
+        )
+        defer {
+            run.milliseconds = Int((Date().timeIntervalSince(started) * 1000).rounded())
+            runs.append(run)
+        }
+        do {
+            let output = try await base.respond(to: prompt, instructions: instructions, budget: budget)
+            run.output = output
+            return output
+        } catch {
+            run.error = error.localizedDescription
+            throw error
+        }
+    }
+
+    /// The runs, each marked with why its answer wasn't used.
+    func runs(styleFallback: MyStyleFallback?) -> [DictationRecord.ModelRun] {
+        var marked = runs
+        for index in marked.indices where marked[index].purpose == .command {
+            guard let output = marked[index].output,
+                  let text = marked[index].input.range(of: "\n\nText:\n") else { continue }
+            marked[index].rejected = Self.commandRejection(
+                output, for: String(marked[index].input[text.upperBound...])
+            )
+        }
+        // My style stops at the first stretch it turns down, so that is the last run.
+        if let styleFallback, let last = marked.lastIndex(where: { $0.purpose == .myStyle }),
+           marked[last].output != nil {
+            marked[last].rejected = styleFallback.reason
+        }
+        return marked
+    }
+}
+
+extension DictationPipeline {
+    /// `run`, with what each step produced noted on the dictation's record.
+    @MainActor
+    func runRecorded(
+        _ spoken: String,
+        translationSource: Locale.Language? = nil,
+        record id: UUID?,
+        in records: DictationRecords = DictationRecords()
+    ) async -> Stages {
+        let recording = RecordingWriter(writer ?? AppleOnDeviceWriter())
+        var pipeline = self
+        pipeline.writer = recording
+        let started = Date()
+        let stages = await pipeline.run(spoken, translationSource: translationSource)
+        guard let id else { return stages }
+        let milliseconds = Int((Date().timeIntervalSince(started) * 1000).rounded())
+        let runs = recording.runs(styleFallback: stages.styleFallback)
+        records.update(id) {
+            $0.steps = DictationRecord.Steps(
+                heard: stages.heard, fixed: stages.fixed, spelled: stages.spelled, tagged: stages.tagged,
+                cleaned: stages.cleaned, translated: stages.translated, formatted: stages.formatted
+            )
+            $0.modelRuns = runs
+            $0.usedCommands = stages.usedCommands
+            $0.commandFailures = stages.commandFailures
+            $0.rewrittenInMyStyle = stages.rewritten
+            $0.styleFallback = stages.styleFallback?.reason
+            $0.translationFailed = stages.translationFailure != nil
+            $0.pipelineMilliseconds = milliseconds
+        }
+        return stages
+    }
+}
+
+/// Type as I speak's words went out with the app's Send: the record is made from the words as
+/// typed, and its audio follows when the keyboard closes that stretch of the recording.
+@MainActor
+enum SentDictation {
+    private static var waitingForAudio: (id: UUID, date: Date)?
+
+    static func sent(heard: String, typed: String, style: String, records: DictationRecords = DictationRecords()) -> UUID {
+        var record = DictationRecord(id: UUID(), date: Date(), recordingSeconds: 0, style: style)
+        record.sentWhileTyping = true
+        record.engine = "Apple Speech (live words)"
+        record.livePreview = heard
+        record.speechText = heard
+        record.inserted = typed
+        records.add(record)
+        waitingForAudio = (record.id, record.date)
+        return record.id
+    }
+
+    static func keepAudio(_ audio: URL, seconds: Double, records: DictationRecords = DictationRecords()) {
+        guard let waiting = waitingForAudio else { return }
+        waitingForAudio = nil
+        records.keepAudio(audio, id: waiting.id, date: waiting.date)
+        records.update(waiting.id) { $0.recordingSeconds = seconds }
+    }
+}

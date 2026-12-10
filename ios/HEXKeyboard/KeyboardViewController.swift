@@ -552,9 +552,11 @@ final class KeyboardViewController: UIInputViewController {
     /// the capture goes on as a fresh dictation.
     private func liveWordsSent(_ sent: KeyboardLiveTyping.Sent?) {
         guard let sent else { return localDictation.releaseSend(sent: false) }
+        let dictation = SentDictation.sent(heard: sent.heard, typed: sent.typed, style: bridge.style.rawValue)
         if learnsFromDictation {
             let before = sent.before ?? ""
             dictationEdits.willInsert(heard: sent.heard, inserted: sent.typed, context: .init(before: before, after: "", hasText: !before.isEmpty))
+            JotLearning.shared.didInsert(dictation: dictation, heard: sent.heard, inserted: sent.typed, style: bridge.style.rawValue, destination: "plain")
             dictationEdits.observe(.init(before: before + sent.typed, after: "", hasText: true), fromKeys: true)
             dictationEdits.observe(.init(before: "", after: "", hasText: false), fromKeys: false)
         }
@@ -1161,7 +1163,7 @@ final class KeyboardViewController: UIInputViewController {
         )
         if learnsFromDictation {
             dictationEdits.willInsert(heard: heard, inserted: insertion, context: context)
-            JotLearning.shared.didInsert(heard: heard, inserted: insertion, style: bridge.style.rawValue, destination: JotLearning.shared.lastDestination)
+            JotLearning.shared.didInsert(dictation: UUID(uuidString: resultID), heard: heard, inserted: insertion, style: bridge.style.rawValue, destination: JotLearning.shared.lastDestination)
         } else {
             dictationEdits.finish(context)
         }
@@ -1173,6 +1175,7 @@ final class KeyboardViewController: UIInputViewController {
             logDictationEdits.finish(context)
         }
         textDocumentProxy.insertText(insertion)
+        DictationRecords().inserted(resultID, text: insertion, destination: JotLearning.shared.lastDestination)
         fullKeyboard?.didInsertDictation(insertion, before: context.before ?? "", after: context.after ?? "")
         typingLog?.dictation(
             source: source,

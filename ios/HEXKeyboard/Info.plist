@@ -39,7 +39,7 @@
 		<string>$(PRODUCT_MODULE_NAME).KeyboardViewController</string>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Jot turns what you say into text on this iPhone. Audio never leaves it and is deleted once it's transcribed.</string>
+	<string>Jot turns what you say into text on this iPhone. Audio stays on it unless you share it; Jot keeps your recent keyboard recordings.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Jot uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.</string>
 </dict>

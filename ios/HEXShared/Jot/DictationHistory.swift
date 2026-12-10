@@ -28,6 +28,13 @@ extension DictationPipeline.Stages {
         )
     }
 
+    /// With the id its record has, when it has one.
+    func historyEntry(id: UUID?) -> DictationHistoryEntry {
+        var entry = historyEntry
+        if let id { entry.id = id }
+        return entry
+    }
+
     /// What the keyboard's bar says after inserting it, if anything.
     var note: String? { historyEntry.notes.first }
 }

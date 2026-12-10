@@ -25,6 +25,9 @@ struct DictationHistoryView: View {
     @State private var copiedID: UUID?
     @State private var confirmingClear = false
     @State private var correcting: DictationHistoryEntry?
+    @State private var records: [UUID: DictationRecord] = [:]
+    @State private var explaining: DictationRecord?
+    @State private var exporting = false
 
     private let history = DictationHistory()
 
@@ -76,16 +79,27 @@ struct DictationHistoryView: View {
                         Text("Share learning data")
                     }
                 }
+                ToolbarItem(placement: .secondaryAction) {
+                    // Every keyboard dictation's record and recording, for replaying elsewhere.
+                    Button(exporting ? "Preparing…" : "Share dictation records") { export() }
+                        .disabled(exporting)
+                }
             }
             .confirmationDialog("Clear history?", isPresented: $confirmingClear, titleVisibility: .visible) {
                 Button("Clear history", role: .destructive) {
                     history.clear()
+                    DictationRecords().clear()
                     entries = []
+                    records = [:]
                 }
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { entries = history.entries() }
+        .onAppear {
+            entries = history.entries()
+            records = Dictionary(DictationRecords().all().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+        .sheet(item: $explaining) { DictationRecordView(record: $0) }
         .sheet(item: $correcting) { entry in
             CorrectionView(entry: entry)
         }
@@ -139,6 +153,10 @@ struct DictationHistoryView: View {
                         .foregroundStyle(.white.opacity(0.5))
                 }
             }
+            if let record = records[entry.id] {
+                action("HOW THIS WAS MADE") { explaining = record }
+                    .buttonStyle(.borderless)
+            }
             ForEach(entry.notes, id: \.self) { note in
                 Text(note)
                     .font(.system(.caption, design: .monospaced))
@@ -176,7 +194,18 @@ struct DictationHistoryView: View {
 
     private func delete(_ entry: DictationHistoryEntry) {
         history.delete(entry.id)
+        DictationRecords().delete(entry.id)
+        records[entry.id] = nil
         entries = history.entries()
+    }
+
+    private func export() {
+        exporting = true
+        Task {
+            let url = await Task.detached(priority: .userInitiated) { ExportedDictations.make() }.value
+            exporting = false
+            if let url { ShareSheet.present([url]) }
+        }
     }
 
     /// Onto the clipboard, where the keyboard's Paste offers it.

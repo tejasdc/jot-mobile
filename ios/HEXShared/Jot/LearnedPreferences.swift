@@ -22,6 +22,8 @@ nonisolated struct LearningPair: Codable, Identifiable, Equatable, Sendable {
     var destination: String
     /// keyboard (watched automatically) or pasted (he gave the corrected text).
     var source: String
+    /// The id of the dictation's record and History entry.
+    var dictation: UUID?
 }
 
 /// The pairs, on this iPhone only: one file each in the App Group, so the keyboard writes and

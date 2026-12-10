@@ -8,6 +8,7 @@ final class JotLearning {
     static let shared = JotLearning()
 
     private struct Inserted {
+        var dictation: UUID?
         var heard: String
         var inserted: String
         var style: String
@@ -18,13 +19,17 @@ final class JotLearning {
     var lastDestination = "plain"
     private var latest: Inserted?
     private let ledger: LearningLedger
+    private let records: DictationRecords
 
-    init(ledger: LearningLedger = LearningLedger()) { self.ledger = ledger }
+    init(ledger: LearningLedger = LearningLedger(), records: DictationRecords = DictationRecords()) {
+        self.ledger = ledger
+        self.records = records
+    }
 
     /// Called as a dictation goes in. Hex's tracker settles the one before it first, so the
     /// previous one is still `latest` when its result arrives.
-    func didInsert(heard: String?, inserted: String, style: String, destination: String) {
-        latest = Inserted(heard: heard ?? inserted, inserted: inserted, style: style, destination: destination)
+    func didInsert(dictation: UUID?, heard: String?, inserted: String, style: String, destination: String) {
+        latest = Inserted(dictation: dictation, heard: heard ?? inserted, inserted: inserted, style: style, destination: destination)
     }
 
     /// Called with what became of the previous dictation.
@@ -36,7 +41,8 @@ final class JotLearning {
             changes: changes, style: was.style, destination: was.destination, source: "keyboard"
         )
         pair.final = Self.apply(changes, to: was.inserted)
-        ledger.add(pair)
+        pair.dictation = was.dictation
+        add(pair)
     }
 
     /// His own correction pasted into the app: the whole text he ended up with.
@@ -51,9 +57,20 @@ final class JotLearning {
         ) {
             changes = result.pairs.map { LearningPair.Change(from: $0.inserted, to: $0.meant) }
         }
-        ledger.add(LearningPair(
+        var pair = LearningPair(
             heard: entry.original, inserted: entry.text, final: final, outcome: outcome,
             changes: changes, style: style, destination: "plain", source: "pasted"
+        )
+        pair.dictation = entry.id
+        add(pair)
+    }
+
+    /// Into the ledger, and onto the record of the dictation it is about.
+    private func add(_ pair: LearningPair) {
+        ledger.add(pair)
+        guard let dictation = pair.dictation else { return }
+        records.edited(dictation, DictationRecord.Edit(
+            date: pair.date, outcome: pair.outcome, changes: pair.changes, final: pair.final, source: pair.source
         ))
     }
 

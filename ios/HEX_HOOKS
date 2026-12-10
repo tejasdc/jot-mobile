@@ -1,6 +1,7 @@
 {
- "HEXKeyboard/KeyboardLocalDictation.swift": 5,
- "HEXKeyboard/KeyboardViewController.swift": 9,
+ "HEXKeyboard/KeyboardLocalDictation.swift": 11,
+ "HEXKeyboard/KeyboardParakeet.swift": 1,
+ "HEXKeyboard/KeyboardViewController.swift": 12,
  "HEXMobile/AcknowledgementsView.swift": 1,
  "HEXMobile/ContentView.swift": 2,
  "HEXMobile/DictationController.swift": 5,

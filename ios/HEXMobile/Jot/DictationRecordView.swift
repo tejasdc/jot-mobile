@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// History › How this was made: one dictation's record, in the order it happened.
+struct DictationRecordView: View {
+    @Environment(\.dismiss) private var dismiss
+    let record: DictationRecord
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    recording
+                    speech
+                    steps
+                    writingModel
+                    result
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(JotLedger.ink.ignoresSafeArea())
+            .navigationTitle("How this was made")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(JotLedger.ink, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder private var recording: some View {
+        field("WHEN", record.date.formatted(date: .abbreviated, time: .standard))
+        field("RECORDING", String(format: "%.1f seconds", record.recordingSeconds)
+            + (DictationRecords().audio(record.id) == nil ? " · audio no longer kept" : " · audio kept"))
+        field("STYLE", DictationStyle(rawValue: record.style)?.label ?? record.style)
+    }
+
+    @ViewBuilder private var speech: some View {
+        field("SPEECH ENGINE", record.engine ?? "none finished")
+        if let reason = record.parakeetNotUsed { field("WHY NOT PARAKEET", reason) }
+        if let milliseconds = record.transcriptionMilliseconds { field("TRANSCRIBING TOOK", seconds(milliseconds)) }
+        field("LIVE WORDS WHILE SPEAKING", record.livePreview ?? "none")
+        field("SPEECH MODEL HEARD", record.speechText ?? "nothing")
+        if let failure = record.failure { field("FAILED", failure) }
+        if record.sentWhileTyping {
+            field("SENT WHILE TYPING", "The words went out as typed, with no second pass.")
+        }
+    }
+
+    @ViewBuilder private var steps: some View {
+        if let steps = record.steps {
+            // Each step is shown only when it changed the text before it.
+            let changes: [(String, String, String)] = [
+                ("AFTER YOUR WORD FIXES", steps.fixed, steps.heard),
+                ("AFTER YOUR VOCABULARY", steps.spelled, steps.fixed),
+                ("AFTER COMMANDS AND CLEANUP", steps.tagged, steps.spelled),
+                ("AFTER FURTHER CLEANUP", steps.cleaned, steps.tagged),
+            ]
+            if steps.heard != record.speechText { field("IN LATIN LETTERS", steps.heard) }
+            ForEach(changes.filter { $0.1 != $0.2 }, id: \.0) { field($0.0, $0.1) }
+            if let translated = steps.translated { field("TRANSLATED", translated) }
+            if record.translationFailed { field("TRANSLATION", "Failed, so it went in as spoken.") }
+            field("AFTER THE STYLE", steps.formatted)
+            if let milliseconds = record.pipelineMilliseconds { field("THESE STEPS TOOK", seconds(milliseconds)) }
+        }
+    }
+
+    @ViewBuilder private var writingModel: some View {
+        if record.modelRuns.isEmpty {
+            field("APPLE'S WRITING MODEL", record.styleFallback.map { "Didn't run: \($0)" } ?? "Didn't run")
+        }
+        ForEach(Array(record.modelRuns.enumerated()), id: \.offset) { _, run in
+            field(run.purpose == .command ? "APPLE'S WRITING MODEL, FOR A COMMAND" : "APPLE'S WRITING MODEL, FOR MY STYLE",
+                  "Took \(seconds(run.milliseconds))")
+            field("GIVEN", run.input)
+            if let output = run.output { field("ANSWERED", output) }
+            if let error = run.error { field("NO ANSWER", error) }
+            if let rejected = run.rejected { field("NOT USED", rejected) }
+        }
+        ForEach(record.commandFailures, id: \.self) { field("COMMAND NOT APPLIED", $0) }
+    }
+
+    @ViewBuilder private var result: some View {
+        field("INSERTED", record.inserted ?? "not inserted")
+        if let destination = record.destination { field("FORMATTED FOR", destination) }
+        if record.edits.isEmpty { field("WHAT YOU DID NEXT", "nothing seen") }
+        ForEach(Array(record.edits.enumerated()), id: \.offset) { _, edit in
+            let changes = edit.changes.map { "“\($0.from)” → “\($0.to)”" }.joined(separator: "\n")
+            field(edit.source == "pasted" ? "YOUR CORRECTION" : "WHAT YOU DID NEXT",
+                  [edit.outcome, changes, edit.final ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"))
+        }
+    }
+
+    private func seconds(_ milliseconds: Int) -> String {
+        String(format: "%.2f seconds", Double(milliseconds) / 1000)
+    }
+
+    private func field(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(JotLedger.labelFont())
+                .tracking(1.2)
+                .foregroundStyle(JotLedger.amber)
+            Text(value)
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(.white.opacity(0.88))
+                .textSelection(.enabled)
+        }
+    }
+}
+
+/// The records and recordings as one zip, made by the system's own folder upload copy so
+/// nothing is loaded into memory.
+enum ExportedDictations {
+    static func make() -> URL? {
+        let manager = FileManager.default
+        let work = manager.temporaryDirectory.appendingPathComponent("dictation-export", isDirectory: true)
+        try? manager.removeItem(at: work)
+        let folder = work.appendingPathComponent("jot-dictations", isDirectory: true)
+        let zip = work.appendingPathComponent("jot-dictations.zip")
+        do {
+            DictationRecords.flush()
+            try DictationRecords().export(to: folder)
+        } catch {
+            return nil
+        }
+        var coordinationError: NSError?
+        var made = false
+        NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &coordinationError) { zipped in
+            made = (try? manager.copyItem(at: zipped, to: zip)) != nil
+        }
+        try? manager.removeItem(at: folder)
+        return made ? zip : nil
+    }
+}

@@ -32,6 +32,14 @@ IDENTIFIERS = [
     ("- hex-dictation\n", "- jot-dictation\n"),
 ]
 
+# Jot keeps keyboard recordings, so Hex's microphone prompt would be untrue.
+WORDING = [
+    ("Audio never leaves it and is deleted once it's transcribed.",
+     "Audio stays on it unless you share it; Jot keeps your recent keyboard recordings."),
+    ("音频绝不会离开这台 iPhone，转录完成后即被删除。",
+     "除非你主动分享，音频不会离开这台 iPhone；Jot 会保留键盘最近的录音。"),
+]
+
 # The product name as a word: not HexTheme, hexwords or HexTypingLM.
 NAME = re.compile(r"(?:(?<![A-Za-z])|(?<=\\n))Hex(?![A-Za-z])")
 
@@ -47,7 +55,7 @@ SUFFIXES = {".swift", ".xcstrings", ".strings", ".plist", ".entitlements"}
 
 def rebrand(path):
     text = original = path.read_text(encoding="utf-8")
-    for old, new in IDENTIFIERS:
+    for old, new in IDENTIFIERS + WORDING:
         text = text.replace(old, new)
     if path.suffix in {".swift", ".xcstrings", ".strings", ".plist"} and path.name not in KEEP_NAME:
         lines = text.split("\n")
@@ -73,7 +81,7 @@ def main(ios):
             continue
         if path.name == "project.yml":
             text = original = path.read_text(encoding="utf-8")
-            for old, new in IDENTIFIERS:
+            for old, new in IDENTIFIERS + WORDING:
                 text = text.replace(old, new)
             if text != original:
                 path.write_text(text, encoding="utf-8")

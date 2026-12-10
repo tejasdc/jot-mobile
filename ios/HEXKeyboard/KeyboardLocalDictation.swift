@@ -888,6 +888,7 @@ final class KeyboardLocalDictation {
     private func startAfresh(sink: inout AudioSink, startedAt: TimeInterval) -> TimeInterval? {
         let old = sink.pcmFile
         let frames = old.close()
+        SentDictation.keepAudio(old.url, seconds: Date().timeIntervalSince1970 - startedAt)
         try? FileManager.default.removeItem(at: old.url)
         sink.stopLive()
         if let text = liveText, text.transcript != nil {
@@ -989,6 +990,8 @@ final class KeyboardLocalDictation {
         Self.transcribingJobs.insert(record.jobID)
         let preferences = DictationPipeline.Preferences.current(style: KeyboardBridge().style, corrections: corrections())
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
+        let dictation = UUID(uuidString: record.jobID)
+        if let dictation { DictationRecords().recordingStopped(dictation, audio: record.url, seconds: record.seconds, style: preferences.style.rawValue, livePreview: nil) }
         Task {
             defer {
                 Self.transcribingJobs.remove(record.jobID)
@@ -996,14 +999,14 @@ final class KeyboardLocalDictation {
             }
             do {
                 let (heard, language, _) = try await KeyboardTranscription.transcribe(
-                    record.url, hints: preferences.recognitionHints, audioSeconds: record.seconds
+                    record.url, hints: preferences.recognitionHints, audioSeconds: record.seconds, record: dictation
                 )
                 let steps = await DictationPipeline(preferences: preferences, language: language.identifier)
-                    .run(heard, translationSource: language.locale.language)
-                DictationHistory().add(steps.historyEntry)
+                    .runRecorded(heard, translationSource: language.locale.language, record: dictation)
+                DictationHistory().add(steps.historyEntry(id: dictation))
                 guard !steps.formatted.isEmpty else { return }
                 Self.hold(
-                    resultID: UUID().uuidString,
+                    resultID: record.jobID,
                     text: steps.formatted,
                     heard: steps.learnable,
                     document: record.document,
@@ -1115,18 +1118,20 @@ final class KeyboardLocalDictation {
         }
         let preferences = job.preferences
         let hints = preferences.recognitionHints
+        let dictation = UUID(uuidString: job.id)
+        if let dictation { DictationRecords().recordingStopped(dictation, audio: url, seconds: seconds, style: preferences.style.rawValue, livePreview: liveText?.transcript?.text) }
         Self.transcribingJobs.insert(job.id)
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
             let started = Date()
             do {
-                let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds)
+                let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds, record: dictation)
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
                 let locale = language.identifier
                 // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)
-                let steps = await pipeline.run(heard, translationSource: language.locale.language)
+                let steps = await pipeline.runRecorded(heard, translationSource: language.locale.language, record: dictation)
                 let translated = steps.translated
                 let text = steps.formatted
                 KeyboardProbeLog.shared.write("transcribed in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(text.count) chars \(KeyboardProbeLog.memory())")
@@ -1134,10 +1139,10 @@ final class KeyboardLocalDictation {
                     KeyboardProbeLog.shared.write("pasted as spoken: \(failure.source)->\(failure.target) \(failure.reason.rawValue) \(failure.detail ?? "")")
                 }
                 guard !Task.isCancelled else { return }
-                DictationHistory().add(steps.historyEntry)
+                DictationHistory().add(steps.historyEntry(id: dictation))
                 // A translation's, command's or rewrite's words can't be compared with what was
                 // heard, so they aren't learned from.
-                let resultID = UUID().uuidString
+                let resultID = job.id
                 let learnable = steps.learnable
                 guard let self, !job.interrupted else {
                     // The keyboard hid before it finished, or is gone: the next one delivers it.

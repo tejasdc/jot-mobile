@@ -222,6 +222,7 @@ final class KeyboardParakeet {
         guard let choice = Self.choice() else { return nil }
         let before = Self.memory()
         func fallback(_ reason: String) -> Transcript? {
+            ParakeetDecline.note(reason, for: url)
             KeyboardProbeLog.shared.write("parakeet: dictation engine=apple (\(reason)) audio=\(String(format: "%.1f", audioSeconds)) s \(before)")
             return nil
         }

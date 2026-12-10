@@ -1,5 +1,5 @@
 /* The microphone permission prompt. */
-"NSMicrophoneUsageDescription" = "Jot 在这台 iPhone 上将你说的话转换为文字。音频绝不会离开这台 iPhone，转录完成后即被删除。";
+"NSMicrophoneUsageDescription" = "Jot 在这台 iPhone 上将你说的话转换为文字。除非你主动分享，音频不会离开这台 iPhone；Jot 会保留键盘最近的录音。";
 
 /* The speech recognition permission prompt. */
 "NSSpeechRecognitionUsageDescription" = "Jot 使用 Apple 的设备端语音识别将你说的话转换为文字。你说的任何内容都不会发送到服务器。";
