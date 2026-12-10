@@ -60,9 +60,6 @@ struct DictationCorrection: Codable, Equatable, Sendable {
     var heard: String
     var meant: String
 }
-enum DictationText {
-    static func phraseKey(_ text: String) -> String { text.lowercased() }
-}
 enum DictationCorrections {
     static func apply(_ corrections: [DictationCorrection], to text: String, maxWords: Int = 3) -> String { text }
     static func recognitionHints(vocabulary: [String], corrections: [DictationCorrection]) -> [String] { vocabulary }

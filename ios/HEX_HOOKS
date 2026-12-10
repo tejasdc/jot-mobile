@@ -11,7 +11,7 @@
  "HEXMobile/Settings/DictationSettingsPage.swift": 1,
  "HEXMobile/Settings/PrivacySettingsPage.swift": 1,
  "HEXShared/DictationEditInference.swift": 8,
- "HEXShared/DictationEditTracker.swift": 10,
+ "HEXShared/DictationEditTracker.swift": 13,
  "HEXShared/DictationPipeline.swift": 21,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine+Vocabulary.swift": 3,

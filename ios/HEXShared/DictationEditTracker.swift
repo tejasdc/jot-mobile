@@ -20,6 +20,7 @@ final class DictationEditTracker {
         let insertion: DictationInsertion
         let heard: String?
         let document: UUID?
+        var copy: JotDictationCopy
         var latest: DictationSpan
         /// True once the dictation was seen in place; nothing is reported before that.
         var located = false
@@ -64,6 +65,7 @@ final class DictationEditTracker {
             insertion: DictationInsertion(inserted: inserted, before: context.before, after: context.after),
             heard: heard,
             document: context.document,
+            copy: JotDictationCopy(inserted: inserted, before: context.before, after: context.after),
             latest: DictationSpan(text: inserted, startIsCertain: true, endIsCertain: true)
         )
     }
@@ -84,6 +86,7 @@ final class DictationEditTracker {
     func didUndo() {
         guard var current = tracked else { return }
         current.latest.text = ""
+        current.copy.empty()
         current.located = true
         current.undone = true
         current.emptiedAt = now()
@@ -118,9 +121,9 @@ final class DictationEditTracker {
         }
     }
 
-    /// Updates the dictation's place from the context; false when it can no longer be
-    /// followed (another field, the host cleared this one, or the anchors are gone), so it
-    /// settles on the last place it was seen. Until it was first seen in place, the host may
+    /// Updates the dictation from the context; false when it can no longer be
+    /// followed (another field, or the host cleared this one), so it
+    /// settles on what was last seen. Until it was first seen in place, the host may
     /// simply be behind, so it keeps waiting (the keyboard going away ends that).
     private func update(_ current: inout Tracked, with context: Context, fromKeys: Bool) -> Bool {
         // Another field can hold text that looks like an edit of a dictation into an empty one.
@@ -130,11 +133,13 @@ final class DictationEditTracker {
             // Hex's delete key emptied the field: a deletion. The host emptying it is a send.
             guard fromKeys || !current.latest.hasWords else { return false }
             current.latest.text = ""
+            current.copy.empty()
             current.emptiedAt = current.emptiedAt ?? now()
             return true
         }
-        guard let span = DictationSpanLocator.locate(current.insertion, before: context.before, after: context.after) else {
-            return !current.located
+        // A window that is elsewhere in the field, or can't be placed, changes nothing.
+        guard let span = current.copy.observe(before: context.before, after: context.after, fromKeys: fromKeys) else {
+            return true
         }
         if span.hasWords {
             current.latest = span
