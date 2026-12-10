@@ -8,7 +8,7 @@
  "HEXMobile/KeyboardPreviewHost.swift": 1,
  "HEXMobile/Settings/DictationSettingsPage.swift": 1,
  "HEXMobile/Settings/PrivacySettingsPage.swift": 1,
- "HEXShared/DictationPipeline.swift": 20,
+ "HEXShared/DictationPipeline.swift": 21,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine+Vocabulary.swift": 3,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine.swift": 5,
