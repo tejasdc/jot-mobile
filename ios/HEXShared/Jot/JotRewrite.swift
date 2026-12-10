@@ -111,7 +111,8 @@ final class JotRewrite {
         let deliver = job == id ? waiting : nil
         ended()
         if !abandoned {
-            let fixed = DictationCorrections.apply(preferences.replacements + preferences.corrections, to: heard)
+            let replaced = DictationCorrections.apply(preferences.replacements, to: heard, maxWords: WordReplacementsSettings.maxWords)
+            let fixed = DictationCorrections.apply(preferences.corrections, to: replaced)
             let spelled = VocabularySpelling.apply(preferences.vocabulary, to: fixed)
             deliver?(Instruction(
                 text: spelled.trimmingCharacters(in: .whitespacesAndNewlines),

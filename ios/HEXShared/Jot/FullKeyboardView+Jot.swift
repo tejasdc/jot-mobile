@@ -212,7 +212,7 @@ extension FullKeyboardView {
                 case .success(let spot):
                     guard spot.last == last else { return refuse(moved, note: JotRewriteRefusal.changed.note) }
                     JotRewrite.shared.settleDictationEdits()
-                    self.replace(spot.plan, with: replacement)
+                    self.replaceDictation(spot.plan, with: replacement)
                     self.showRewritten(
                         replacement, over: input, before: spot.last.before, after: spot.last.after,
                         last: spot.last, entry: entry, ids: ids
@@ -223,7 +223,7 @@ extension FullKeyboardView {
     }
 
     /// A keyboard can't select text, so the dictation is deleted from its end as Undo does.
-    private func replace(_ plan: DictationUndo.Plan, with text: String) {
+    private func replaceDictation(_ plan: DictationUndo.Plan, with text: String) {
         let target = engine.target
         if plan.toEnd != 0 { target.adjustTextPosition(byCharacterOffset: plan.toEnd) }
         for _ in 0..<plan.delete { target.deleteBackward() }
