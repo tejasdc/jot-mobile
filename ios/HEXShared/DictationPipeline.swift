@@ -212,7 +212,7 @@ nonisolated struct DictationPipeline: Sendable {
                 style: style,
                 vocabulary: vocabulary.activeTerms,
                 corrections: corrections,
-                replacements: replacements.activeCorrections,
+                replacements: replacements.activeCorrections + JotVocabulary().corrections(),
                 lowercase: lowercase.isEnabled,
                 formatLists: lists.isEnabled,
                 spokenPunctuation: punctuation.isEnabled,

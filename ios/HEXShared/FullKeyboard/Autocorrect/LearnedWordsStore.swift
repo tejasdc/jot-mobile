@@ -151,6 +151,7 @@ final class LearnedWordsStore {
         dropIfErased()
         let key = raw.lowercased()
         guard !key.isEmpty, !wordSet.contains(key) else { return }
+        JotVocabulary().learned(raw)
         // A learned word is no longer on its way, however it got here.
         readPending()
         let wasPending = pending.removeValue(forKey: key) != nil

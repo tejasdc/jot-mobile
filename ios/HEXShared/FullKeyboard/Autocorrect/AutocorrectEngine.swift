@@ -236,7 +236,7 @@ final class AutocorrectEngine {
         }
         lexiconShortcuts = shortcuts
         systemLexiconTerms = terms
-        lexiconTerms = terms + Self.vocabularyWords(vocabulary)
+        lexiconTerms = terms + Self.vocabularyWords(vocabulary + JotVocabulary().keyboardTerms())
         userWordsRevision += 1
         partner?.loadLexiconEntries(entries)
     }
@@ -245,7 +245,7 @@ final class AutocorrectEngine {
     func setVocabulary(_ terms: [String]) {
         guard terms != vocabulary else { return }
         vocabulary = terms
-        lexiconTerms = systemLexiconTerms + Self.vocabularyWords(terms)
+        lexiconTerms = systemLexiconTerms + Self.vocabularyWords(terms + JotVocabulary().keyboardTerms())
         userWordsRevision += 1
         decoderCache = nil
         partner?.setVocabulary(terms)

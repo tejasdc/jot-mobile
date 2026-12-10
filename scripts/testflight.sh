@@ -21,6 +21,14 @@ export PATH="/usr/bin:/bin:$PATH:/opt/homebrew/bin"
 auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
   -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer")
 
+# The keyboard's credential for his vocabulary (it reaches nothing else) comes from the server
+# into this build only; it is never committed. A build without it would silently not sync.
+token_file="$repo/ios/HEXKeyboard/Jot/Provisioned/jot-vocabulary.token"
+mkdir -p "$(dirname "$token_file")"
+(umask 077; ssh -o BatchMode=yes "${JOT_SERVER:-remote-box}" cat /etc/thinkering/jot-vocabulary.token > "$token_file.new")
+[[ -s "$token_file.new" ]] || { echo "error: could not fetch the vocabulary credential from the server" >&2; exit 1; }
+mv "$token_file.new" "$token_file"
+
 "$repo/build.sh"
 mkdir -p "$out"
 

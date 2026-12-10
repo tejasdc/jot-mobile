@@ -37,6 +37,7 @@ extension FullKeyboardView {
         let settings = CustomVocabularySettings()
         let terms = CustomVocabularySettings.sanitize(settings.terms + engine.autocorrect.vocabulary + [word])
         settings.terms = terms
+        JotVocabulary().learned(word)
         engine.autocorrect.setVocabulary(terms)
         vocabularyOffer = nil
         engine.refreshSuggestions()

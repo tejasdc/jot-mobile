@@ -153,6 +153,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         reportFullAccess(force: true)
+        JotVocabularySync.runIfDue()
         isRetired = false
         autoStartPending = true
         coldStartJobID = UUID().uuidString
