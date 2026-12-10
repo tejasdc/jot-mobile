@@ -28,6 +28,10 @@ UTC time, so it always rises; `MARKETING_VERSION` is in `ios/project.yml`. Over 
 upload runs as a one-off job in the logged-in session, because codesign cannot reach the
 signing key from a bare SSH shell.
 
+The shared `testflight-release` command requires **What to Test** notes before uploading and verifies their exact text in App Store Connect. After the first verified release it collects `Update-note:` lines from the iOS changes since the previous release. For the first release, set `TESTFLIGHT_BASE_REVISION` to the verified revision of the previous beta. If the range includes older changes without notes, review the range and set `TESTFLIGHT_NOTES_FILE` to an absolute path on the Mac containing the complete text. The Mac job passes both settings to the uploader.
+
+The uploader uses the shared command’s Python environment with PyJWT, cryptography and requests. An interrupted upload can resume with `testflight-release finish <manifest>` and the uploader’s App Store Connect credentials. The manifest is saved under the release directory in `testflight/<build>.json`. Keep the job running until Apple reports the notes verified and the build in testing. Jot’s automatic tester group may list a processed build while Apple is still saving the notes. The uploader flags that setting and fails the release if the notes cannot be read back.
+
 `bash -s -- build` compiles the app and its tests the same way. Running the tests takes a
 Mac session with an iOS need (see TESTING.md).
 

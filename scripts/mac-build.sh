@@ -36,7 +36,13 @@ if [[ "$action" == testflight ]]; then
   : > "$job/out"
   # launchd may start a submitted job again when it ends; the marker makes that a no-op.
   launchctl submit -l "$label" -o "$job/out" -e "$job/out" -- /bin/bash -c \
-    "[ -e '$job/started' ] && exit 0; touch '$job/started'; export PATH='$cache/tools/xcodegen/bin:/opt/homebrew/bin':\$PATH; JOT_RELEASE_DIR='$cache/release' JOT_DERIVED_DATA_PATH='$cache/dd-release' '$src/scripts/testflight.sh'; echo JOB-EXIT=\$?"
+    '[[ -e "$1/started" ]] && exit 0; touch "$1/started"
+     export PATH="$2/tools/xcodegen/bin:/opt/homebrew/bin:$PATH"
+     export JOT_RELEASE_DIR="$2/release" JOT_DERIVED_DATA_PATH="$2/dd-release"
+     export TESTFLIGHT_BASE_REVISION="$4" TESTFLIGHT_NOTES_FILE="$5" PYTHON="$6"
+     "$3/scripts/testflight.sh"; echo "JOB-EXIT=$?"' \
+    jot-release "$job" "$cache" "$src" "${TESTFLIGHT_BASE_REVISION:-}" \
+    "${TESTFLIGHT_NOTES_FILE:-}" "${PYTHON:-$HOME/workspace/command-line-tools/.venv/bin/python}"
   code=""
   for _ in $(seq 1 720); do
     code="$(sed -n 's/^JOB-EXIT=//p' "$job/out" | head -1)"
