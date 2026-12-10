@@ -206,7 +206,7 @@ struct OnboardingFailure: View {
 /// The lock line under Setting up Hex and the permissions.
 struct OnboardingPrivacyLine: View {
     var body: some View {
-        Label("Your voice never leaves this iPhone.", systemImage: "lock")
+        Label("Your voice is turned into text on this iPhone.", systemImage: "lock")
             .font(.subheadline)
             .foregroundStyle(HexTheme.textMuted)
             .multilineTextAlignment(.center)

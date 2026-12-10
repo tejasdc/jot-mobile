@@ -14,7 +14,7 @@ struct PrivacySettingsPage: View {
             HStack(spacing: 7) {
                 Image(systemName: "lock.fill")
                     .font(.caption.weight(.medium))
-                Text("Everything stays on this iPhone")
+                Text("Typing stays on this iPhone")
                     .font(.subheadline)
             }
             .foregroundStyle(HexTheme.textMuted)

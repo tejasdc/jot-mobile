@@ -21,13 +21,21 @@ export PATH="/usr/bin:/bin:$PATH:/opt/homebrew/bin"
 auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
   -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer")
 
-# The keyboard's credential for his vocabulary (it reaches nothing else) comes from the server
-# into this build only; it is never committed. A build without it would silently not sync.
-token_file="$repo/ios/HEXKeyboard/Jot/Provisioned/jot-vocabulary.token"
-mkdir -p "$(dirname "$token_file")"
-(umask 077; ssh -o BatchMode=yes "${JOT_SERVER:-remote-box}" cat /etc/thinkering/jot-vocabulary.token > "$token_file.new")
-[[ -s "$token_file.new" ]] || { echo "error: could not fetch the vocabulary credential from the server" >&2; exit 1; }
-mv "$token_file.new" "$token_file"
+# Two credentials come from the server into this build only and are never committed: the
+# keyboard's for his vocabulary, and the app's for sending dictation records, which can only
+# write them. A build without them would silently not sync. The second is removed once the
+# build is over, so no later build from this checkout carries it.
+fetch_credential() { # name, folder
+  local file="$repo/$2/Jot/Provisioned/$1"
+  mkdir -p "$(dirname "$file")"
+  (umask 077; ssh -o BatchMode=yes "${JOT_SERVER:-remote-box}" cat "/etc/thinkering/$1" > "$file.new")
+  [[ -s "$file.new" ]] || { echo "error: could not fetch $1 from the server" >&2; exit 1; }
+  mv "$file.new" "$file"
+}
+fetch_credential jot-vocabulary.token ios/HEXKeyboard
+dictation_token="$repo/ios/HEXMobile/Jot/Provisioned/jot-dictation.token"
+trap 'rm -f "$dictation_token" "$dictation_token.new"' EXIT
+fetch_credential jot-dictation.token ios/HEXMobile
 
 "$repo/build.sh"
 mkdir -p "$out"

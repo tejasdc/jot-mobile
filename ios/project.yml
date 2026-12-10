@@ -66,12 +66,15 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Audio stays on it unless you share it; Jot keeps your recent keyboard recordings.
-        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there.
+        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
           - audio
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.jot.mobile.Jot.upload-dictations
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
@@ -119,8 +122,8 @@ targets:
       path: HEXKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Jot Keyboard
-        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Audio stays on it unless you share it; Jot keeps your recent keyboard recordings.
-        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text. Nothing you say is sent to a server.
+        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there.
+        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

@@ -32,12 +32,16 @@ IDENTIFIERS = [
     ("- hex-dictation\n", "- jot-dictation\n"),
 ]
 
-# Jot keeps keyboard recordings, so Hex's microphone prompt would be untrue.
+# Jot keeps keyboard recordings and sends them to his server, so Hex's privacy lines would be untrue.
 WORDING = [
     ("Audio never leaves it and is deleted once it's transcribed.",
-     "Audio stays on it unless you share it; Jot keeps your recent keyboard recordings."),
+     "Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there."),
     ("音频绝不会离开这台 iPhone，转录完成后即被删除。",
-     "除非你主动分享，音频不会离开这台 iPhone；Jot 会保留键盘最近的录音。"),
+     "Jot 会保留键盘最近的录音；连接了你自己服务器的版本还会把它们发送过去。"),
+    (" Nothing you say is sent to a server.", ""),
+    ("你说的任何内容都不会发送到服务器。", ""),
+    ("Your voice never leaves this iPhone.", "Your voice is turned into text on this iPhone."),
+    ("Everything stays on this iPhone", "Typing stays on this iPhone"),
 ]
 
 # The product name as a word: not HexTheme, hexwords or HexTypingLM.

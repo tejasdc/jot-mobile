@@ -232,7 +232,7 @@ struct CorrectionView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Change this to the text as you finally had it. Jot learns from the difference. It stays on this iPhone.")
+                Text("Change this to the text as you finally had it. Jot learns from the difference.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.6))
                 TextEditor(text: $corrected)

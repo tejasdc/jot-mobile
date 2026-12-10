@@ -1416,7 +1416,7 @@
         }
       }
     },
-    "Everything stays on this iPhone" : {
+    "Typing stays on this iPhone" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3751,7 +3751,7 @@
         }
       }
     },
-    "Your voice never leaves this iPhone." : {
+    "Your voice is turned into text on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

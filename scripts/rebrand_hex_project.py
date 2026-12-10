@@ -232,6 +232,12 @@ def normalize_project(path):
     scheme = (*APP, *PROPERTIES, "CFBundleURLTypes", "CFBundleURLSchemes")
     project.change_body(scheme, url_scheme, nested=True)
 
+    # Jot: the app sends dictation records in a processing task (DictationUploader).
+    modes = (*APP, *PROPERTIES, "UIBackgroundModes")
+    project.change_body(modes, lambda body: body if "- processing\n" in body else body + "          - processing\n")
+    if not project.section((*APP, *PROPERTIES, "BGTaskSchedulerPermittedIdentifiers"), optional=True):
+        project.after(modes, "        BGTaskSchedulerPermittedIdentifiers:\n          - com.jot.mobile.Jot.upload-dictations\n")
+
     module = (*APP, *BASE, "PRODUCT_MODULE_NAME")
     if not project.section(module, optional=True):
         project.after((*APP, *BASE, "PRODUCT_NAME"), "        # The module stays HEX so Hex's tests keep importing it.\n        PRODUCT_MODULE_NAME: HEX\n")
@@ -357,6 +363,17 @@ def copy_assets(ios):
     return changed
 
 
+def upload_task_plist(text):
+    """The app's Info.plist as XcodeGen writes it from project.yml, so a merge compares like with like."""
+    if "BGTaskSchedulerPermittedIdentifiers" in text:
+        return text
+    audio = one(text, r"^\t\t<string>audio</string>\n", "HEXMobile/Info.plist: UIBackgroundModes audio")
+    text = replace_span(text, audio, audio[0] + "\t\t<string>processing</string>\n")
+    first = one(text, r"^\t<key>CADisableMinimumFrameDurationOnPhone</key>\n", "HEXMobile/Info.plist: first key")
+    keys = "\t<key>BGTaskSchedulerPermittedIdentifiers</key>\n\t<array>\n\t\t<string>com.jot.mobile.Jot.upload-dictations</string>\n\t</array>\n"
+    return replace_span(text, first, keys + first[0])
+
+
 def transform(ios):
     """Return the number of changed files, or raise an error naming a drifted anchor."""
     project = ios / "project.yml"
@@ -367,6 +384,7 @@ def transform(ios):
         ("HEXMobile/Settings/ExperimentsSettingsPage.swift", lambda text: remove_feedback(text, upstream, "ExperimentsSettingsPage.swift")),
         ("HEXMobile/Settings/PrivacySettingsPage.swift", lambda text: remove_feedback(text, upstream, "PrivacySettingsPage.swift")),
         ("HEXMobile/WhatsNew/WhatsNew.swift", whats_new),
+        ("HEXMobile/Info.plist", upload_task_plist),
     ):
         path = ios / name
         original = read(path)

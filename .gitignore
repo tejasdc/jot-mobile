@@ -42,3 +42,4 @@ tmp/
 
 # Put into a build on the Mac by scripts/testflight.sh
 ios/HEXKeyboard/Jot/Provisioned/
+ios/HEXMobile/Jot/Provisioned/

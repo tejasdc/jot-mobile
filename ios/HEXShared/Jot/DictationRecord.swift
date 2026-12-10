@@ -120,9 +120,9 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var audioFile: String?
 }
 
-/// The records, on this iPhone only: one JSON file and one recording each in the App Group,
-/// named by time like History's files. The newest `limit` are kept, and their recordings only
-/// up to `audioByteLimit` together.
+/// The records: one JSON file and one recording each in the App Group, named by time like
+/// History's files. The app sends them to thnkr.ing (`DictationUploader`). `limit` are kept, and
+/// recordings only up to `audioByteLimit` together; what thnkr.ing already has goes first.
 nonisolated struct DictationRecords: Sendable {
     var folder: URL?
     var limit = 200
@@ -135,6 +135,19 @@ nonisolated struct DictationRecords: Sendable {
     static var sharedFolder: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)?
             .appendingPathComponent("DictationRecords", isDirectory: true)
+    }
+
+    /// A record and its recording reach thnkr.ing separately.
+    enum Piece: String, Sendable {
+        case record, audio
+    }
+
+    /// The app's upload bookkeeping (`DictationUploadQueue`), files named after each dictation.
+    var uploadFolder: URL? { folder?.appendingPathComponent("Upload", isDirectory: true) }
+
+    /// This file existing says thnkr.ing has that piece as it is stored now.
+    func sentMarker(_ id: UUID, _ piece: Piece) -> URL? {
+        uploadFolder?.appendingPathComponent("\(id.uuidString).\(piece.rawValue)-sent")
     }
 
     /// Where writes happen, one at a time and in order, off the dictation's path.
@@ -198,6 +211,7 @@ nonisolated struct DictationRecords: Sendable {
             for url in files().filter({ $0.lastPathComponent.contains(id.uuidString) }) {
                 try? FileManager.default.removeItem(at: url)
             }
+            forgetUpload([id.uuidString])
         }
     }
 
@@ -238,6 +252,8 @@ nonisolated struct DictationRecords: Sendable {
     private func write(_ record: DictationRecord) {
         guard let folder, let data = try? JSONEncoder().encode(record) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Changed since thnkr.ing had it.
+        if let marker = sentMarker(record.id, .record) { try? FileManager.default.removeItem(at: marker) }
         try? data.write(
             to: folder.appendingPathComponent(Self.stem(id: record.id, date: record.date) + ".json"),
             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
@@ -246,14 +262,47 @@ nonisolated struct DictationRecords: Sendable {
 
     private func prune() {
         let manager = FileManager.default
-        for old in files(extension: "json").dropFirst(limit) {
-            try? manager.removeItem(at: old)
-            try? manager.removeItem(at: old.deletingPathExtension().appendingPathExtension("wav"))
+        let marks = Set(uploadFolder.flatMap { try? manager.contentsOfDirectory(atPath: $0.path) } ?? [])
+        func id(_ url: URL) -> String { String(url.deletingPathExtension().lastPathComponent.suffix(36)) }
+        func sent(_ url: URL, _ piece: Piece) -> Bool { marks.contains("\(id(url)).\(piece.rawValue)-sent") }
+        /// What goes first: what thnkr.ing has, then the rest, oldest first in each.
+        func inLine(_ newestFirst: [URL], _ safe: (URL) -> Bool) -> [URL] {
+            let oldestFirst = Array(newestFirst.reversed())
+            return oldestFirst.filter(safe) + oldestFirst.filter { !safe($0) }
         }
-        var bytes = 0
-        for (index, url) in files(extension: "wav").enumerated() {
-            bytes += (try? manager.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-            if index >= limit || bytes > audioByteLimit { try? manager.removeItem(at: url) }
+
+        let records = files(extension: "json")
+        if records.count > limit {
+            let recorded = Set(files(extension: "wav").map(id))
+            let old = inLine(records) { sent($0, .record) && (!recorded.contains(id($0)) || sent($0, .audio)) }
+                .prefix(records.count - limit)
+            for url in old {
+                try? manager.removeItem(at: url)
+                try? manager.removeItem(at: url.deletingPathExtension().appendingPathExtension("wav"))
+            }
+            forgetUpload(old.map(id))
+        }
+
+        let recordings = files(extension: "wav")
+        let sizes = Dictionary(uniqueKeysWithValues: recordings.map {
+            ($0, (try? manager.attributesOfItem(atPath: $0.path)[.size] as? Int) ?? 0)
+        })
+        var count = recordings.count
+        var bytes = sizes.values.reduce(0, +)
+        for url in inLine(recordings, { sent($0, .audio) }) {
+            guard count > limit || bytes > audioByteLimit else { break }
+            try? manager.removeItem(at: url)
+            count -= 1
+            bytes -= sizes[url] ?? 0
+        }
+    }
+
+    private func forgetUpload(_ ids: [String]) {
+        guard !ids.isEmpty, let uploadFolder,
+              let all = try? FileManager.default.contentsOfDirectory(at: uploadFolder, includingPropertiesForKeys: nil)
+        else { return }
+        for url in all where ids.contains(where: { url.lastPathComponent.hasPrefix($0) }) {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 

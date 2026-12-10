@@ -13,6 +13,7 @@ struct HEXMobileApp: App {
 
     init() {
         DictationHistory().importOldJotHistory()
+        DictationUploader.start()
         TypingLogSettings().turnOffOnce()
         #if DEBUG
         FullKeyboardSettings().applyLaunchArguments()
