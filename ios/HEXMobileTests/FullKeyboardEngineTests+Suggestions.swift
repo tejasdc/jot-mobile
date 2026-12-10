@@ -355,7 +355,7 @@ extension FullKeyboardEngineTests {
         let view = FullKeyboardView(model: model, target: target)
         view.frame = CGRect(x: 0, y: 0, width: 393, height: 254)
         view.layoutIfNeeded()
-        view.debugShowStyleMenu()
+        view.debugShowStyleMenu(page: .more)
         view.layoutIfNeeded()
         let menu = try XCTUnwrap(view.subviews.first { $0 is HexStyleMenuView })
         menu.layoutIfNeeded()
@@ -393,10 +393,10 @@ extension FullKeyboardEngineTests {
             let panel = try XCTUnwrap(menu.subviews.first)
             let hex = view.engine.layout.key(.hex)!.frame
             if onLeft {
-                XCTAssertLessThan(panel.frame.minX, hex.maxX, "over the key")
+                XCTAssertLessThan(panel.frame.minX, hex.maxX + 8, "by the key")
                 XCTAssertGreaterThan(panel.frame.maxX, hex.maxX + 100, "and out toward the middle")
             } else {
-                XCTAssertGreaterThan(panel.frame.maxX, hex.minX, "over the key")
+                XCTAssertGreaterThan(panel.frame.maxX, hex.minX - 8, "by the key")
                 XCTAssertLessThan(panel.frame.minX, hex.minX - 100, "and out toward the middle")
             }
             view.dismissStyleMenu()

@@ -603,7 +603,7 @@ final class PanelKeyButton: UIControl {
 /// languages….
 @MainActor
 final class HexStyleMenuView: UIView {
-    enum Page { case styles, languages, moreLanguages, translation, history }
+    enum Page { case styles, languages, moreLanguages, translation, history, more }
 
     var palette = FullKeyboardPalette(isDark: false) { didSet { rebuild() } }
     var style: DictationStyle = .polished { didSet { rebuild() } }
@@ -722,7 +722,7 @@ final class HexStyleMenuView: UIView {
         rows.forEach { $0.removeFromSuperview() }
         rows = []
         switch page {
-        case .styles:
+        case .styles, .more:
             for option in DictationStyle.allCases {
                 rows.append(makeRow(title: option.label, selected: option == style) { [weak self] in
                     self?.onStyle?(option)
@@ -757,6 +757,7 @@ final class HexStyleMenuView: UIView {
                     self?.onOpenHex?()
                 })
             }
+            rows = jotRows.folded(rows, onMorePage: page == .more, make: makeJotRow) { [weak self] in self?.show(page: .more) }
         case .languages:
             let automatic = automaticLanguage.map {
                 DictationLanguageSwitch.nativeName(for: $0, supported: supported)
@@ -879,6 +880,7 @@ final class HexStyleMenuView: UIView {
         for (i, row) in rows.enumerated() {
             row.frame = CGRect(x: padding, y: padding + CGFloat(i) * rowH, width: width - 2 * padding, height: rowH)
         }
+        if !scrolls, rowH < Self.rowHeight { JotStyleMenu.makeRoom(for: rows, in: panel, beside: anchor, of: bounds) }
     }
 
     /// Lets a drag that starts on a row scroll the list, as a table does.

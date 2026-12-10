@@ -161,6 +161,7 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertFalse(labels(in: menu).contains { $0.hasPrefix("Translat") }, "no rows without a target (before iOS 26)")
 
         // Off: the switch names the target, and the second row opens the targets.
+        menu.show(page: .more)
         menu.translationTarget = "en"
         menu.translationTargets = ["en", "ja", "es"]
         var toggled: Bool?
@@ -186,18 +187,19 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(target, "ja")
 
         // One target: nothing to pick, so only the switch.
-        menu.show(page: .styles)
+        menu.show(page: .more)
         menu.translationTargets = ["en"]
         XCTAssertFalse(labels(in: menu).contains("Translation language"))
     }
 
-    /// The menu's last row is Open Hex, set apart by a line below the translation rows, with no
+    /// The More page's last row is Open Hex, set apart by a line below the translation rows, with no
     /// checkmark or chevron; only a tap on it reports, and without a handler it isn't there.
     func testTheHexKeyMenuEndsWithOpenHex() {
         let menu = HexStyleMenuView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
         menu.languageChoices = ["es-ES", "en-US"]
         menu.translationTarget = "en"
         menu.translationTargets = ["en", "ja"]
+        menu.show(page: .more)
         XCTAssertFalse(labels(in: menu).contains("Open Jot"), "no handler, no row")
 
         var opened = 0
@@ -210,8 +212,11 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(opened, 1)
 
         menu.show(page: .languages)
-        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "only on the first page")
+        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "only on the More page")
         menu.show(page: .styles)
+        XCTAssertEqual(labels(in: menu).last, "More")
+        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "behind More")
+        menu.show(page: .more)
         menu.translationTarget = nil
         XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Jot"][...], "after the language row without translation")
     }
