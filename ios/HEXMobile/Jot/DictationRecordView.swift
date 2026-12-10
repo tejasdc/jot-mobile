@@ -42,9 +42,35 @@ struct DictationRecordView: View {
         if let milliseconds = record.transcriptionMilliseconds { field("TRANSCRIBING TOOK", seconds(milliseconds)) }
         field("LIVE WORDS WHILE SPEAKING", record.livePreview ?? "none")
         field("SPEECH MODEL HEARD", record.speechText ?? "nothing")
+        if let list = record.wordList { wordList(list) }
         if let failure = record.failure { field("FAILED", failure) }
         if record.sentWhileTyping {
             field("SENT WHILE TYPING", "The words went out as typed, with no second pass.")
+        }
+    }
+
+    @ViewBuilder private func wordList(_ list: DictationRecord.WordList) -> some View {
+        if !list.swaps.isEmpty {
+            field("BEFORE YOUR SPEECH LIST", list.before)
+            field("YOUR SPEECH LIST SWAPPED", list.swaps.map { "“\($0.from)” → “\($0.to)”" }.joined(separator: "\n"))
+        }
+        if let reason = list.notUsed {
+            field("YOUR SPEECH LIST", "Not applied: \(words(reason))")
+        } else if list.swaps.isEmpty {
+            field("YOUR SPEECH LIST", "Listened for \(list.terms) words and swapped nothing")
+        }
+    }
+
+    private func words(_ reason: DictationRecord.WordList.NotUsed) -> String {
+        switch reason {
+        case .multilingual: "it works with English Parakeet only"
+        case .notDownloaded: "its model isn't downloaded yet"
+        case .stillLoading: "its model was still loading"
+        case .shortOfMemory: "the keyboard was short of memory"
+        case .keyboardTooSmall: "its model doesn't fit the keyboard's memory limit"
+        case .endedKeyboard: "iOS closed the keyboard twice while it ran, so it is off until the next update"
+        case .memoryWarning: "iOS warned about memory"
+        case .failed: "it failed"
         }
     }
 

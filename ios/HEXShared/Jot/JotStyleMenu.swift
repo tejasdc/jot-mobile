@@ -7,6 +7,9 @@ struct JotStyleMenu {
     var recentDictations: [String] = []
     var onInsertRecent: ((String) -> Void)?
     var onRewriteSelection: (() -> Void)?
+    /// Listen for this, or its undoing, for the selected word.
+    var listenTitle: String?
+    var onListen: (() -> Void)?
     var onUseApplePasswords: (() -> Void)?
     var destinationTitle: String?
     var onCycleDestination: (() -> Void)?
@@ -25,6 +28,9 @@ struct JotStyleMenu {
         }
         if let onRewriteSelection {
             rows.append(Row(title: String(localized: "Rewrite selection"), showsTopDivider: true, action: onRewriteSelection))
+        }
+        if let onListen, let listenTitle {
+            rows.append(Row(title: listenTitle, showsTopDivider: onRewriteSelection == nil, action: onListen))
         }
         if !recentDictations.isEmpty {
             rows.append(Row(

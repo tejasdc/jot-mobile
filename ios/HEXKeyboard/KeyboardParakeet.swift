@@ -43,7 +43,7 @@ final class KeyboardParakeet {
         let at: Date
     }
 
-    private var loaded: Loaded?
+    private var loaded: Loaded? { didSet { JotWordBooster.shared.parakeetChanged(english: loaded?.multilingual == false) } }
     private var loadTask: Task<Void, Never>?
     /// Models that didn't load or didn't run on the Neural Engine in this process.
     private var setAside: Set<Bool> = []
@@ -261,7 +261,7 @@ final class KeyboardParakeet {
                 Self.mb(Self.memory().neural)
             ))
             return Transcript(
-                text: text,
+                text: await JotWordBooster.shared.apply(to: result, text: text, audio: url, english: !choice.multilingual),
                 language: SpeechLanguage(locale: Locale(identifier: choice.language), module: .speech),
                 engine: choice.engineName
             )

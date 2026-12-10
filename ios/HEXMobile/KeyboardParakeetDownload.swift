@@ -226,6 +226,7 @@ final class KeyboardParakeetDownload {
     }
 
     func startIfWanted() {
+        JotWordModelDownload.startIfWanted()
         let settings = KeyboardParakeetSettings()
         guard settings.isEnabled, KeyboardParakeetSettings.fits(), !isDownloaded, task == nil else {
             return
@@ -241,6 +242,7 @@ final class KeyboardParakeetDownload {
                 guard let self, !Task.isCancelled else { return }
                 self.task = nil
                 self.state = .idle
+                JotWordModelDownload.startIfWanted()
                 SpeechModelDownloadNetwork.shared.forgetMobileData(for: .english)
             } catch {
                 guard let self, !Task.isCancelled else { return }

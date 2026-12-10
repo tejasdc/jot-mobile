@@ -27,7 +27,13 @@ enum TranscriptionWatch {
         DictationRecords().parakeetDeclined(id, engine: apple, fallback, reason)
     }
 
+    static func wordList(_ url: URL, _ wordList: DictationRecord.WordList) {
+        guard let id = open[url] else { return }
+        DictationRecords().wordListApplied(id, wordList)
+    }
+
     static func memoryWarning() {
+        JotWordBooster.shared.memoryWarned()
         for id in Set(open.values) { DictationRecords().memoryWarned(id) }
     }
 

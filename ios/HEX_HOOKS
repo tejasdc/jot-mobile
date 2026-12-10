@@ -1,11 +1,12 @@
 {
  "HEXKeyboard/KeyboardLocalDictation.swift": 12,
- "HEXKeyboard/KeyboardParakeet.swift": 8,
+ "HEXKeyboard/KeyboardParakeet.swift": 10,
  "HEXKeyboard/KeyboardViewController.swift": 15,
  "HEXMobile/AcknowledgementsView.swift": 1,
  "HEXMobile/ContentView.swift": 2,
  "HEXMobile/DictationController.swift": 5,
  "HEXMobile/HEXMobileApp.swift": 1,
+ "HEXMobile/KeyboardParakeetDownload.swift": 2,
  "HEXMobile/KeyboardPreviewHost.swift": 1,
  "HEXMobile/Settings/DictationSettingsPage.swift": 1,
  "HEXMobile/Settings/PrivacySettingsPage.swift": 1,

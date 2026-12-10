@@ -1,16 +1,26 @@
 import UIKit
 
-/// The Jot key menu's two rows Hex doesn't have: recent dictations to put in again, and My
-/// style on the selected text.
+/// The Jot key menu's rows Hex doesn't have: recent dictations to put in again, and My style
+/// or Listen for this on the selected text.
 extension FullKeyboardView {
     func configureJotRows(of menu: HexStyleMenuView) {
         guard model.hasFullAccess else { return }
         let recent = DictationHistory().entries(limit: 5).map(\.text).filter { !$0.isEmpty }
         var rewrite: (() -> Void)?
+        var listenTitle: String?
+        var listen: (() -> Void)?
         if let selected = engine.target.selectedText, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             rewrite = { [weak self] in
                 self?.dismissStyleMenu()
                 self?.rewriteSelection(selected)
+            }
+            if let word = JotSpeechList.word(from: selected) {
+                let picked = JotSpeechList().isPicked(word)
+                listenTitle = picked ? String(localized: "Stop listening for this") : String(localized: "Listen for this")
+                listen = { [weak self] in
+                    self?.dismissStyleMenu()
+                    self?.setListening(!picked, for: word)
+                }
             }
         }
         menu.jotRows = JotStyleMenu(
@@ -20,6 +30,8 @@ extension FullKeyboardView {
                 self?.insertJotText(text)
             },
             onRewriteSelection: rewrite,
+            listenTitle: listenTitle,
+            onListen: listen,
             onUseApplePasswords: { [weak self] in
                 self?.dismissStyleMenu()
                 self?.switchToApplePasswords()
@@ -27,6 +39,18 @@ extension FullKeyboardView {
             destinationTitle: destinationChoice.title,
             onCycleDestination: { [weak self] in self?.cycleDestination() }
         )
+    }
+
+    private func setListening(_ listening: Bool, for word: String) {
+        let list = JotSpeechList()
+        guard listening else {
+            list.stopListening(for: word)
+            return showJotNote("No longer one of your words to listen for: \(word)")
+        }
+        switch list.listen(for: word) {
+        case .added: showJotNote("Listening for \(word)")
+        case .full: showJotNote("Your list is full at \(JotSpeechList.limit) words")
+        }
     }
 
     /// A switch lands on Apple's keyboard only when no Emoji or other keyboard is on, and

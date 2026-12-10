@@ -209,7 +209,9 @@ enum MyStyleRewriter {
             return .failure(.init(fallback: .language))
         }
         var rewritten: [String] = []
-        let learned = LearningLedger().promptBlock()
+        // What he taught it on this iPhone, then what thnkr.ing sends.
+        let learned = [LearningLedger().promptBlock(), JotVocabulary().payload?.rewritePrompt ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
         for part in MyStyleRules.parts(text) {
             let count = MyStyleRules.words(part).count
             let output: String

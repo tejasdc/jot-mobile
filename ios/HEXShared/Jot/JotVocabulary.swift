@@ -20,6 +20,10 @@ nonisolated struct JotVocabulary {
         var version: Int
         var entries: [Entry]
         var corrections: [Correction]
+        /// Words for Parakeet to listen for, on top of the ones he picked (`JotSpeechList`).
+        var speechList: [Entry]?
+        /// More instructions for My style.
+        var rewritePrompt: String?
     }
 
     /// Words to send, kept with their action ID until thnkr.ing accepts them.
@@ -46,11 +50,12 @@ nonisolated struct JotVocabulary {
     // MARK: What came from thnkr.ing
 
     var payload: Payload? { read("thinkering.json") }
-    var etag: String? { read("etag.json") }
+    var etag: String? { read("etag-2.json") }
 
     func save(_ payload: Payload, etag: String?) {
         write(payload, to: "thinkering.json")
-        write(etag ?? "", to: "etag.json")
+        write(etag ?? "", to: "etag-2.json")
+        NotificationCenter.default.post(name: JotSpeechList.changed, object: nil)
     }
 
     /// The names the keys treat as his own words, like contact names.
@@ -98,12 +103,12 @@ nonisolated struct JotVocabulary {
         if let folder { try? FileManager.default.removeItem(at: folder.appendingPathComponent("outgoing.json")) }
     }
 
-    private func read<T: Decodable>(_ name: String) -> T? {
+    func read<T: Decodable>(_ name: String) -> T? {
         guard let folder, let data = try? Data(contentsOf: folder.appendingPathComponent(name)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
-    private func write<T: Encodable>(_ value: T, to name: String) {
+    func write<T: Encodable>(_ value: T, to name: String) {
         guard let folder, let data = try? JSONEncoder().encode(value) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: folder.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

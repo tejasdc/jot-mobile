@@ -42,6 +42,26 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
         case liveWords
     }
 
+    /// What the curated speech list did to Parakeet's text (`JotSpeechList`).
+    struct WordList: Codable, Equatable, Sendable {
+        struct Swap: Codable, Equatable, Sendable {
+            var from: String
+            var to: String
+        }
+        /// Why the list wasn't applied, or only partly.
+        enum NotUsed: String, Codable, Sendable {
+            case multilingual, notDownloaded, stillLoading, shortOfMemory, keyboardTooSmall
+            case endedKeyboard, memoryWarning, failed
+        }
+        /// How many words were on it.
+        var terms: Int
+        var before: String
+        var after: String
+        var swaps: [Swap] = []
+        var notUsed: NotUsed?
+        var milliseconds = 0
+    }
+
     /// One transcription of the recording. One that never `ended` is the keyboard dying during
     /// it (or the record being read while it runs).
     struct Attempt: Codable, Equatable, Sendable {
@@ -78,7 +98,8 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     /// A recording a later keyboard transcribes again has one for each time.
     var attempts: [Attempt]?
     var language: String?
-    /// The speech model's final text.
+    var wordList: WordList?
+    /// The speech model's final text, after the speech list.
     var speechText: String?
     var steps: Steps?
     var modelRuns: [ModelRun] = []
@@ -274,7 +295,10 @@ extension DictationRecords {
 
     /// Written before the engine runs, so a keyboard that dies in it leaves the attempt.
     func transcriptionStarted(_ id: UUID, engine: String) {
-        update(id) { $0.attempts = ($0.attempts ?? []) + [DictationRecord.Attempt(engine: engine)] }
+        update(id) {
+            $0.attempts = ($0.attempts ?? []) + [DictationRecord.Attempt(engine: engine)]
+            $0.wordList = nil
+        }
     }
 
     /// Parakeet won't serve it; `engine` takes it instead.
@@ -284,6 +308,10 @@ extension DictationRecords {
             $0.parakeetNotUsed = reason
             $0.changeAttempt { $0.engine = engine }
         }
+    }
+
+    func wordListApplied(_ id: UUID, _ wordList: DictationRecord.WordList) {
+        update(id) { $0.wordList = wordList }
     }
 
     func memoryWarned(_ id: UUID) {
