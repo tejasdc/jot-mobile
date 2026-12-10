@@ -12,7 +12,7 @@ Usage:
 Commands:
   archive   Generate the Xcode project and create a Release archive.
   export    Export an IPA from an existing archive for App Store Connect.
-  upload    Upload an exported IPA with altool.
+  upload    Upload an exported IPA with verified What to Test notes.
   all       Archive, export, then upload.
 
 Required environment:
@@ -31,9 +31,10 @@ Optional App Store Connect authentication:
   APP_STORE_CONNECT_ISSUER_ID
   APP_STORE_CONNECT_KEY_PATH
 
-Alternative upload authentication:
-  APP_STORE_CONNECT_USERNAME
-  APP_STORE_CONNECT_PASSWORD
+Required for upload or all:
+  APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_PATH
+  TESTFLIGHT_BASE_REVISION          Previous shipped Git revision on the first release.
+  TESTFLIGHT_NOTES_FILE             Reviewed notes for a legacy Git range with missing notes.
 
 Examples:
   JOT_DEVELOPMENT_TEAM=ABCDE12345 JOT_BUILD_NUMBER=2 \
@@ -104,25 +105,26 @@ if [[ -n "${APP_STORE_CONNECT_KEY_ID:-}" || -n "${APP_STORE_CONNECT_ISSUER_ID:-}
   )
 fi
 
-declare -a altool_auth_args=()
-if [[ -n "${APP_STORE_CONNECT_KEY_ID:-}" ]]; then
-  altool_auth_args+=(
-    --api-key "$APP_STORE_CONNECT_KEY_ID"
-    --api-issuer "$APP_STORE_CONNECT_ISSUER_ID"
-  )
-  if [[ -n "${APP_STORE_CONNECT_KEY_PATH:-}" ]]; then
-    altool_auth_args+=(--p8-file-path "$APP_STORE_CONNECT_KEY_PATH")
-  fi
-elif [[ -n "${APP_STORE_CONNECT_USERNAME:-}" || -n "${APP_STORE_CONNECT_PASSWORD:-}" ]]; then
-  if [[ -z "${APP_STORE_CONNECT_USERNAME:-}" || -z "${APP_STORE_CONNECT_PASSWORD:-}" ]]; then
-    echo "error: APP_STORE_CONNECT_USERNAME and APP_STORE_CONNECT_PASSWORD must both be set for username/password upload." >&2
+release_tool="$HOME/workspace/command-line-tools/bin/testflight-release"
+python="${PYTHON:-$HOME/workspace/command-line-tools/.venv/bin/python}"
+manifest="$releases_dir/testflight-$build_number.json"
+
+prepare_notes() {
+  : "${APP_STORE_CONNECT_KEY_ID:?App Store Connect API credentials are required for What to Test}"
+  : "${APP_STORE_CONNECT_ISSUER_ID:?App Store Connect API credentials are required for What to Test}"
+  : "${APP_STORE_CONNECT_KEY_PATH:?App Store Connect API credentials are required for What to Test}"
+  export ASC_KEY_ID="$APP_STORE_CONNECT_KEY_ID" ASC_ISSUER_ID="$APP_STORE_CONNECT_ISSUER_ID"
+  export ASC_KEY_PATH="$APP_STORE_CONNECT_KEY_PATH"
+  [[ -x "$release_tool" ]] && "$python" -c "import jwt, requests" || {
+    echo "Install the shared testflight-release command and set PYTHON to an interpreter with PyJWT and requests." >&2
     exit 1
-  fi
-  altool_auth_args+=(
-    -u "$APP_STORE_CONNECT_USERNAME"
-    -p "$APP_STORE_CONNECT_PASSWORD"
-  )
-fi
+  }
+  local note_args=()
+  [[ -z "${TESTFLIGHT_BASE_REVISION:-}" ]] || note_args+=(--base "$TESTFLIGHT_BASE_REVISION")
+  [[ -z "${TESTFLIGHT_NOTES_FILE:-}" ]] || note_args+=(--notes-file "$TESTFLIGHT_NOTES_FILE")
+  (cd "$repo_root" && "$python" "$release_tool" prepare "$manifest" --bundle com.jot.mobile.Jot \
+    --build "$build_number" --scope Jot --group internal ${note_args[@]+"${note_args[@]}"})
+}
 
 archive() {
   bash "$repo_root/build.sh"
@@ -193,12 +195,6 @@ export_ipa() {
 }
 
 upload_ipa() {
-  if [[ ${#altool_auth_args[@]} -eq 0 ]]; then
-    echo "error: upload requires App Store Connect credentials." >&2
-    echo "Set API key variables or APP_STORE_CONNECT_USERNAME/APP_STORE_CONNECT_PASSWORD." >&2
-    exit 1
-  fi
-
   local ipa_path
   ipa_path="$(find "$export_dir" -maxdepth 1 -name '*.ipa' -print -quit)"
   if [[ -z "$ipa_path" ]]; then
@@ -207,11 +203,7 @@ upload_ipa() {
     exit 1
   fi
 
-  xcrun altool \
-    --upload-app \
-    -f "$ipa_path" \
-    "${altool_auth_args[@]}" \
-    --output-format json
+  (cd "$repo_root" && "$python" "$release_tool" upload "$manifest" "$ipa_path")
 }
 
 case "$command_name" in
@@ -222,9 +214,11 @@ case "$command_name" in
     export_ipa
     ;;
   upload)
+    prepare_notes
     upload_ipa
     ;;
   all)
+    prepare_notes
     archive
     export_ipa
     upload_ipa

@@ -4,6 +4,10 @@ This is the exact release path that worked for `jot-mobile` on April 22, 2026.
 
 Use this document when another agent needs to push a new TestFlight build without rediscovering Apple setup, bundle IDs, or the current Xcode packaging issue.
 
+## Current release path
+
+The active Jot app releases from the [Jot iPhone release runbook on `jot-on-hex`](https://github.com/tejasdc/jot-mobile/blob/jot-on-hex/docs/testflight.md). The older Xcode export instructions below document the April build. For an intentional release from this branch, use its `scripts/testflight.sh upload` or `all` with the App Store Connect API key and a reviewed first-release note. The shared uploader writes **What to Test** and verifies the text for the exact build. A raw export or upload command misses this step.
+
 ## Repo and Apple identifiers
 
 - Main app bundle ID: `com.jot.mobile.Jot`
