@@ -7,31 +7,6 @@ enum KeyboardBridge {
     static func defaults(suiteName: String) -> UserDefaults? { UserDefaults(suiteName: suiteName) }
 }
 
-/// Apple's sentence tokenizer, close enough for the tests' plain sentences.
-final class NLTokenizer {
-    enum Unit { case sentence }
-    var string: String = ""
-    init(unit: Unit) {}
-
-    func tokens(for range: Range<String.Index>) -> [Range<String.Index>] {
-        var tokens: [Range<String.Index>] = []
-        var start = range.lowerBound
-        var index = range.lowerBound
-        while index < range.upperBound {
-            let character = string[index]
-            index = string.index(after: index)
-            let ends = character == "\n"
-                || (".!?".contains(character) && (index == range.upperBound || string[index].isWhitespace))
-            guard ends else { continue }
-            while index < range.upperBound, string[index].isWhitespace { index = string.index(after: index) }
-            tokens.append(start..<index)
-            start = index
-        }
-        if start < range.upperBound { tokens.append(start..<range.upperBound) }
-        return tokens
-    }
-}
-
 /// Translation is off here; Apple's framework is not on Linux.
 struct DictationTranslationSettings {
     var isEnabled: Bool { false }

@@ -9,12 +9,15 @@ nonisolated struct DictationHistoryEntry: Codable, Identifiable, Equatable, Send
     /// What the speech model heard, before commands, cleanup and style.
     var original: String
     var failedInstructions: [String] = []
+    /// Why the spoken instructions were left out.
+    var instructionNote: String?
     /// Why My style wasn't used, when it was asked for.
     var styleNote: String?
 
     /// What there is to say about it, in History and the keyboard's bar.
     var notes: [String] {
-        failedInstructions.map { "Couldn't apply: \($0)" } + (styleNote.map { [$0] } ?? [])
+        (instructionNote.map { [$0] } ?? []) + failedInstructions.map { "Couldn't apply: \($0)" }
+            + (styleNote.map { [$0] } ?? [])
     }
 }
 
@@ -24,6 +27,10 @@ extension DictationPipeline.Stages {
             text: formatted,
             original: heard,
             failedInstructions: commandFailures,
+            instructionNote: instructionFailure.map { "Instructions left out: \($0)" }
+                // An instruction such as "delete all that" may leave nothing; say so.
+                ?? (usedCommands && !spokenInstructions.isEmpty && formatted.isEmpty
+                    ? "Your instructions left nothing to insert" : nil),
             styleNote: styleFallback?.note
         )
     }

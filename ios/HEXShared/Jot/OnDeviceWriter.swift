@@ -3,7 +3,7 @@ import Foundation
 import FoundationModels
 #endif
 
-/// Apple's on-device model as My style and spoken commands use it; tests stand in for it.
+/// Apple's on-device model as My style and spoken instructions use it; tests stand in for it.
 @MainActor
 protocol OnDeviceWriting: Sendable {
     /// Why it can't be used on this iPhone now, or nil.
@@ -25,27 +25,7 @@ nonisolated enum OnDeviceWriterError: LocalizedError {
 }
 
 extension OnDeviceWriting {
-    /// Applies a spoken instruction the closed library doesn't know to `text` alone.
-    func apply(instruction: String, to text: String, language: String) async -> String? {
-        guard unavailableReason == nil, supports(language: language) else { return nil }
-        let output = try? await respond(
-            to: "Instruction: \(instruction)\n\nText:\n\(text)",
-            instructions: """
-                \(Self.commandInstructionsStart). Apply the instruction to the text and to \
-                nothing else. Keep the speaker's words wherever the instruction allows, keep \
-                every name and number, and add no new ideas. Output only the edited text, \
-                with no quotes or commentary.
-                """,
-            budget: .seconds(8)
-        )
-        let edited = output?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let edited, Self.commandRejection(edited, for: text) == nil else { return nil }
-        return edited
-    }
-
-    static var commandInstructionsStart: String { "You edit a piece of dictated text" }
-
-    /// Why a reply can't stand in for the text a command was applied to, or nil when it can.
+    /// Why a reply can't stand in for the text Rewrite was asked to change, or nil when it can.
     static func commandRejection(_ reply: String, for text: String) -> String? {
         let edited = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if edited.isEmpty { return "the reply was empty" }

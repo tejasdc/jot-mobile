@@ -121,6 +121,9 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var modelRuns: [ModelRun] = []
     var usedCommands = false
     var commandFailures: [String] = []
+    /// The instructions heard, in order, and why they were left out.
+    var spokenInstructions: [String]?
+    var instructionFailure: String?
     var rewrittenInMyStyle = false
     /// Why My style went in as Polished, whether or not the model ran.
     var styleFallback: String?
@@ -459,7 +462,7 @@ final class RecordingWriter: OnDeviceWriting {
     func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
         let started = Date()
         var run = DictationRecord.ModelRun(
-            purpose: instructions.hasPrefix(Self.commandInstructionsStart) ? .command : .myStyle,
+            purpose: instructions.contains(InstructionWriter.rulesStart) ? .command : .myStyle,
             instructions: instructions, input: prompt, milliseconds: 0
         )
         defer {
@@ -477,19 +480,16 @@ final class RecordingWriter: OnDeviceWriting {
     }
 
     /// The runs, each marked with why its answer wasn't used.
-    func runs(styleFallback: MyStyleFallback?) -> [DictationRecord.ModelRun] {
+    func markedRuns() -> [DictationRecord.ModelRun] {
         var marked = runs
-        for index in marked.indices where marked[index].purpose == .command {
-            guard let output = marked[index].output,
-                  let text = marked[index].input.range(of: "\n\nText:\n") else { continue }
-            marked[index].rejected = Self.commandRejection(
-                output, for: String(marked[index].input[text.upperBound...])
-            )
-        }
-        // My style stops at the first stretch it turns down, so that is the last run.
-        if let styleFallback, let last = marked.lastIndex(where: { $0.purpose == .myStyle }),
-           marked[last].output != nil {
-            marked[last].rejected = styleFallback.reason
+        for index in marked.indices {
+            guard let output = marked[index].output else { continue }
+            let input = marked[index].input
+            marked[index].rejected = marked[index].purpose == .command
+                ? InstructionWriter.rejection(output, prompt: input)
+                : MyStyleRules.rejection(
+                    input: input, output: output.trimmingCharacters(in: .whitespacesAndNewlines)
+                )?.reason
         }
         return marked
     }
@@ -511,7 +511,7 @@ extension DictationPipeline {
         let stages = await pipeline.run(spoken, translationSource: translationSource)
         guard let id else { return stages }
         let milliseconds = Int((Date().timeIntervalSince(started) * 1000).rounded())
-        let runs = recording.runs(styleFallback: stages.styleFallback)
+        let runs = recording.markedRuns()
         records.update(id) {
             $0.steps = DictationRecord.Steps(
                 heard: stages.heard, fixed: stages.fixed, spelled: stages.spelled, tagged: stages.tagged,
@@ -520,6 +520,8 @@ extension DictationPipeline {
             $0.modelRuns = runs
             $0.usedCommands = stages.usedCommands
             $0.commandFailures = stages.commandFailures
+            $0.spokenInstructions = stages.spokenInstructions.isEmpty ? nil : stages.spokenInstructions
+            $0.instructionFailure = stages.instructionFailure
             $0.rewrittenInMyStyle = stages.rewritten
             $0.styleFallback = stages.styleFallback?.reason
             $0.translationFailed = stages.translationFailure != nil

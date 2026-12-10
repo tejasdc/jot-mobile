@@ -123,10 +123,12 @@ nonisolated struct GreeklishSettings {
 /// Action Button, Control Center and Siri) and in-keyboard dictation
 /// (`KeyboardLocalDictation`), so a style and Lowercase apply on every path.
 ///
-/// Jot adds two steps. Spoken commands (`SpokenCommands`) run on the words as spoken, before
-/// any cleanup could remove the sentence a command refers to; text they shaped is then cleaned
-/// a line at a time and its bullets are left alone. My style (`MyStyleRewriter`) takes the
-/// place of the style formatter for that style, and falls back to Polished.
+/// Jot adds two steps. A dictation with spoken instructions (`SpokenCommands` splits them off)
+/// goes to the writing model once (`InstructionWriter`), before any cleanup could remove the
+/// sentence an instruction refers to, and what it returns is final: no cleanup or style formatter
+/// runs over it. If it can't, the words go in without the instructions. My style
+/// (`MyStyleRewriter`) takes the place of the style formatter for that style, and falls back to
+/// Polished.
 ///
 /// In order: Hinglish (Hindi in Latin letters, while that experiment is on) or Greeklish
 /// (Greek in Latin letters, while that one is on), Word replacements, learned fixes, custom vocabulary,
@@ -306,6 +308,9 @@ nonisolated struct DictationPipeline: Sendable {
         var formatted: String
         /// Spoken instructions that couldn't be applied.
         var commandFailures: [String] = []
+        var spokenInstructions: [String] = []
+        /// Why the instructions were left out.
+        var instructionFailure: String?
         var usedCommands = false
         /// Why My style went in as Polished.
         var styleFallback: MyStyleFallback?
@@ -359,7 +364,9 @@ nonisolated struct DictationPipeline: Sendable {
         let spelled = SoundAlikeSpelling.apply(vocabulary + JotVocabulary().keyboardTerms(), to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
-        let commanded = await SpokenCommands.apply(to: spelled, trigger: commandTrigger, language: language, writer: writer)
+        let split = SpokenCommands.split(spelled, trigger: commandTrigger)
+        let instructed = await followInstructions(split, protectedTerms: protectedTerms, writer: writer)
+        let edited = try? instructed?.get()
         func tidy(_ text: String) async -> String {
             guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return text
@@ -380,8 +387,8 @@ nonisolated struct DictationPipeline: Sendable {
             }
             return deterministic
         }
-        let (tagged, refined) = await commanded.cleaned(tidy: tidy, refine: refine, repairingEnglishFalseStarts:
-            cleanupTagger && style != .verbatim && SpeechLanguagePicker.isEnglish(language))
+        let (tagged, refined) = await SpokenCommands.cleaned(split.dictated, unless: edited, tidy: tidy, refine: refine,
+            repairingEnglishFalseStarts: cleanupTagger && style != .verbatim && SpeechLanguagePicker.isEnglish(language))
         let outcome = await DictationTranslator.translate(
             refined,
             source: source,
@@ -398,10 +405,14 @@ nonisolated struct DictationPipeline: Sendable {
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
         let finished = translated ?? cleaned
-        let (rewrittenText, styleFallback) = await rewriteInMyStyle(finished, language: formatLanguage, writer: writer,
-            afterCommand: commanded.hadCommands)
-        let formatted = rewrittenText.map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod) }
-            ?? format(finished, language: formatLanguage, keepingBullets: commanded.hadCommands)
+        // The instruction pass already wrote in the style; without it, instructions that failed
+        // leave plain words, and My style isn't tried again.
+        let (rewrittenText, styleFallback) = instructed == nil
+            ? await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
+            : (nil, style == .myStyle ? instructed?.fallback : nil)
+        let formatted = (edited != nil ? finished : rewrittenText)
+            .map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim) }
+            ?? format(finished, language: formatLanguage)
         return Stages(
             heard: heard,
             fixed: fixed,
@@ -411,10 +422,13 @@ nonisolated struct DictationPipeline: Sendable {
             translated: translated,
             translationFailure: outcome.failure,
             formatted: formatted,
-            commandFailures: commanded.failedInstructions,
-            usedCommands: commanded.hadCommands,
+            commandFailures: (edited == nil ? split.instructions : [])
+                + Array(repeating: commandTrigger, count: split.bareMarkers),
+            spokenInstructions: split.instructions,
+            instructionFailure: instructed?.fallback?.reason,
+            usedCommands: split.hasMarkers,
             styleFallback: styleFallback,
-            rewritten: rewrittenText != nil
+            rewritten: rewrittenText != nil || (edited != nil && style == .myStyle)
         )
     }
 
@@ -424,18 +438,15 @@ nonisolated struct DictationPipeline: Sendable {
     /// "οδος"), where Swift's `lowercased()` always gives σ, then, in French, the spaces before
     /// `? ! ; :` and inside `« »` that the styles take out (`FrenchSpacing`; Verbatim keeps the
     /// model's).
-    func format(_ text: String, language: String?, keepingBullets: Bool = false) -> String {
-        func inStyle(_ text: String) -> String {
-            TranscriptFormatter.format(
-                text,
-                style: style,
-                language: language,
-                lists: formatLists,
-                punctuation: spokenPunctuation,
-                endsWithPeriod: endsWithPeriod
-            )
-        }
-        let styled = keepingBullets ? SpokenCommands.formatPreservingBullets(text, using: inStyle) : inStyle(text)
+    func format(_ text: String, language: String?) -> String {
+        let styled = TranscriptFormatter.format(
+            text,
+            style: style,
+            language: language,
+            lists: formatLists,
+            punctuation: spokenPunctuation,
+            endsWithPeriod: endsWithPeriod
+        )
         return finishing(styled, language: language, dropsFullStops: false)
     }
 

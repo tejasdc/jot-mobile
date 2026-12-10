@@ -38,8 +38,8 @@ See [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-iOS 18 or later. Dictating inside the keyboard needs iOS 26; My style and free-form
-spoken commands need Apple Intelligence.
+iOS 18 or later. Dictating inside the keyboard needs iOS 26; My style and
+spoken instructions need Apple Intelligence.
 
 ## Related
 

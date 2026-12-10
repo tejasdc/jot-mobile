@@ -98,13 +98,14 @@ struct DictationRecordView: View {
             field("APPLE'S WRITING MODEL", record.styleFallback.map { "Didn't run: \($0)" } ?? "Didn't run")
         }
         ForEach(Array(record.modelRuns.enumerated()), id: \.offset) { _, run in
-            field(run.purpose == .command ? "APPLE'S WRITING MODEL, FOR A COMMAND" : "APPLE'S WRITING MODEL, FOR MY STYLE",
+            field(run.purpose == .command ? "APPLE'S WRITING MODEL, FOR YOUR INSTRUCTIONS" : "APPLE'S WRITING MODEL, FOR MY STYLE",
                   "Took \(seconds(run.milliseconds))")
             field("GIVEN", run.input)
             if let output = run.output { field("ANSWERED", output) }
             if let error = run.error { field("NO ANSWER", error) }
             if let rejected = run.rejected { field("NOT USED", rejected) }
         }
+        if let reason = record.instructionFailure { field("INSTRUCTIONS LEFT OUT", reason) }
         ForEach(record.commandFailures, id: \.self) { field("COMMAND NOT APPLIED", $0) }
     }
 

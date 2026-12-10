@@ -1,160 +1,91 @@
 import XCTest
 @testable import HEX
 
+/// Stands in for Apple's model and keeps what it was given.
+@MainActor
+private final class AskedWriter: OnDeviceWriting {
+    var unavailableReason: String?
+    var answer: Result<String, OnDeviceWriterError>
+    private(set) var asked: [(prompt: String, instructions: String)] = []
+
+    init(_ answer: String) { self.answer = .success(answer) }
+
+    func supports(language: String) -> Bool { true }
+    func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
+        asked.append((prompt, instructions))
+        return try answer.get()
+    }
+}
+
 @MainActor
 final class SpokenCommandsTests: XCTestCase {
-    private func apply(
-        _ transcript: String,
-        trigger: String = "hashtag",
-        rewrite: SpokenCommands.Rewrite = { _, _ in nil }
-    ) async -> SpokenCommands.Result {
-        await SpokenCommands.apply(to: transcript, trigger: trigger, rewrite: rewrite)
+    private func split(_ transcript: String, trigger: String = "hashtag") -> SpokenCommands.Split {
+        SpokenCommands.split(transcript, trigger: trigger)
     }
 
-    private func assertText(
-        _ transcript: String, _ expected: String, trigger: String = "hashtag",
-        file: StaticString = #filePath, line: UInt = #line
-    ) async {
-        let result = await apply(transcript, trigger: trigger)
-        XCTAssertEqual(result.text, expected, file: file, line: line)
-        XCTAssertEqual(result.failedInstructions, [], file: file, line: line)
+    private func run(
+        _ spoken: String, style: DictationStyle = .polished, writer: AskedWriter
+    ) async -> DictationPipeline.Stages {
+        await DictationPipeline(
+            style: style, language: "en-US", cleanupTagger: false, commandTrigger: "hashtag", writer: writer
+        ).run(spoken)
     }
 
-    func testRemovesThePreviousSentenceAndKeepsWhatFollows() async {
-        await assertText(
-            "I'm going to the store. Actually no. hashtag remove the previous sentence. I'm staying home.",
-            "I'm going to the store. I'm staying home."
-        )
+    func testSplitsFreeFormInstructionsFromTheDictationWhereTheyWereSaid() {
+        let result = split("See you Monday. hashtag make that sound warmer, and add an emoji. Bring the deck. hashtag translate the deck bit into French.")
+        XCTAssertEqual(result.dictated, "See you Monday. Bring the deck.")
+        XCTAssertEqual(result.segments, [
+            .init(speech: "See you Monday.", instructions: ["make that sound warmer, and add an emoji"]),
+            .init(speech: "Bring the deck.", instructions: ["translate the deck bit into French"]),
+        ])
     }
 
-    func testTheEnginesSpellingsOfTheCommandWord() async {
+    func testTheEnginesSpellingsOfTheCommandWord() {
         for word in ["hashtag", "Hashtag,", "hash tag", "#"] {
-            await assertText("Keep this. Drop this. \(word) scratch that.", "Keep this.")
+            let result = split("Keep this. Drop this. \(word) scratch that.")
+            XCTAssertEqual(result.dictated, "Keep this. Drop this.", word)
+            XCTAssertEqual(result.instructions, ["scratch that"], word)
         }
-        await assertText("We are the #1 team.", "We are the #1 team.")
+        XCTAssertFalse(split("We are the #1 team.").hasMarkers)
     }
 
-    func testAppleDictationHashtagsUseTheClosedCommands() async {
-        let remove = "I'm going to the store actually no #RemoveThePreviousSentenceI'mStayingHome"
-        await assertText(remove, "I'm going to the store. I'm staying home")
-        let ranges = SpokenCommands.commandRanges(in: remove, trigger: "hashtag")
-        XCTAssertEqual(ranges.map { String(remove[$0]) }, ["#RemoveThePreviousSentence"])
-
-        await assertText("Buy milk, eggs, and bread. #MakeThatAList.", "- Buy milk\n- eggs\n- bread")
-        await assertText("Send it Tuesday. #ReplaceTuesdayWithFriday.", "Send it Friday.")
-        await assertText("One. Two. #ScratchThat", "One.")
-        await assertText("One. #NewParagraph. Two.", "One.\n\nTwo.")
+    func testAppleDictationHashtagsAreSplitIntoWords() {
+        let packed = "I'm going to the store actually no #RemoveThePreviousSentenceI'mStayingHome"
+        let result = split(packed)
+        XCTAssertEqual(result.instructions, ["Remove The Previous Sentence"])
+        XCTAssertEqual(result.dictated, "I'm going to the store actually no I'm staying home")
+        XCTAssertEqual(
+            SpokenCommands.commandRanges(in: packed, trigger: "hashtag").map { String(packed[$0]) },
+            ["#RemoveThePreviousSentence"]
+        )
+        XCTAssertEqual(split("One. #MakeItShorter.").instructions, ["Make It Shorter"])
     }
 
-    func testStandaloneCommandsDoNotInsertTheirWords() async {
-        await assertText("Hashtag new paragraph.", "")
-        let scratch = await apply("#ScratchThat")
-        XCTAssertEqual(scratch.text, "")
-        XCTAssertEqual(scratch.failedInstructions, ["Scratch That"])
-    }
-
-    func testABareHashtagDoesNotConsumeTheNextParagraph() async {
-        let result = await apply("First line #\n\n2Line")
-        XCTAssertEqual(result.text, "First line\n\n2Line")
-        XCTAssertEqual(result.failedInstructions, ["hashtag"])
-
-        let nextSentence = await apply("Keep this #. Next sentence remains.")
-        XCTAssertEqual(nextSentence.text, "Keep this. Next sentence remains.")
-        XCTAssertEqual(nextSentence.failedInstructions, ["hashtag"])
-
-        let nextClause = await apply("Keep this # , next sentence remains.")
-        XCTAssertEqual(nextClause.text, "Keep this, next sentence remains.")
-        XCTAssertEqual(nextClause.failedInstructions, ["hashtag"])
-
-        let nextParagraph = await apply("Keep this # .\n\nNext sentence remains.")
-        XCTAssertEqual(nextParagraph.text, "Keep this.\n\nNext sentence remains.")
-        XCTAssertEqual(nextParagraph.failedInstructions, ["hashtag"])
-    }
-
-    func testAnAttachedScratchRequiresATrustworthySentenceBoundary() async {
-        for text in ["Keep the first sentence drop the second sentence", "Keep the first sentence drop the second sentence."] {
-            let result = await apply("\(text) #ScratchThat")
-            XCTAssertEqual(result.text, text)
-            XCTAssertEqual(result.failedInstructions, ["Scratch That"])
-        }
-        await assertText("Keep the first sentence. Drop the second sentence. #ScratchThat", "Keep the first sentence.")
-    }
-
-    func testOrdinaryHashtagsStayInProse() async {
+    func testOrdinaryHashtagsStayInProse() {
         for text in [
             "We are launching #ScratchThat today.", "Keep this. We are launching #ScratchThat.",
             "Add #MondayMotivation to the newsletter.", "Use the tag #NewParagraph.",
         ] {
-            let result = await apply(text)
-            XCTAssertEqual(result.text, text)
-            XCTAssertFalse(result.hadCommands)
-            XCTAssertTrue(SpokenCommands.commandRanges(in: text, trigger: "hashtag").isEmpty)
+            XCTAssertFalse(split(text).hasMarkers, text)
+            XCTAssertEqual(split(text).dictated, text)
         }
     }
 
-    func testScopes() async {
-        await assertText("One two three four. hashtag delete the last two words", "One two")
-        await assertText("First. Second. hashtag remove everything. Third.", "Third.")
-        await assertText("Keep.\n\nGone. Also gone. hashtag delete the previous paragraph", "Keep.")
-    }
-
-    func testACommaEndsAKnownCommandSoSpeechAfterItStays() async {
-        await assertText("Keep this. Not this. hashtag remove that, and carry on.", "Keep this. and carry on.")
-    }
-
-    func testListFromItemsSaidWithCommas() async {
-        await assertText("Buy milk, eggs, and bread, hashtag make that a list", "- Buy milk\n- eggs\n- bread")
-        await assertText("milk, eggs and bread. hashtag turn that into a list", "- milk\n- eggs\n- bread")
-    }
-
-    func testAListWithoutCommasGoesToTheModel() async {
-        let result = await apply("Buy milk eggs and bread hashtag make that a list") { instruction, text in
-            XCTAssertEqual(instruction, "make that a list")
-            XCTAssertEqual(text, "Buy milk eggs and bread")
-            return "- Milk\n- Eggs\n- Bread"
+    func testABareCommandWordKeepsThePunctuationAndTheNextWords() {
+        for (spoken, kept) in [
+            ("First line #\n\n2Line", "First line\n\n2Line"),
+            ("Keep this #. Next sentence remains.", "Keep this. Next sentence remains."),
+            ("Keep this # .\n\nNext sentence remains.", "Keep this.\n\nNext sentence remains."),
+        ] {
+            let result = split(spoken)
+            XCTAssertEqual(result.dictated, kept)
+            XCTAssertEqual(result.instructions, [])
+            XCTAssertEqual(result.bareMarkers, 1)
         }
-        XCTAssertEqual(result.text, "- Milk\n- Eggs\n- Bread")
     }
 
-    func testFormattingCommands() async {
-        await assertText("see you hashtag all caps", "SEE YOU")
-        await assertText("monday works hashtag capitalize that", "Monday works")
-        await assertText("Ship it. hashtag quote that", "“Ship it.”")
-        await assertText("You are coming. hashtag make that a question", "You are coming?")
-        await assertText("Eggs. hashtag make that a bullet. Then more.", "- Eggs\nThen more.")
-        await assertText("Hello. hashtag new paragraph. World.", "Hello.\n\nWorld.")
-        await assertText("Hello. hashtag new line. World.", "Hello.\nWorld.")
-    }
-
-    func testReplaceTakesTheLastTimeItWasSaid() async {
-        await assertText(
-            "Meet Sam on Friday. Sam will bring it. hashtag replace Sam with Alex.",
-            "Meet Sam on Friday. Alex will bring it."
-        )
-    }
-
-    func testUndoKeepsSpeechSinceTheEdit() async {
-        await assertText(
-            "First. Second. edit remove that. Third. edit undo last command",
-            "First. Second. Third.",
-            trigger: "edit"
-        )
-    }
-
-    func testAnInstructionThatCantBeAppliedLeavesTheTextAndIsReported() async {
-        let result = await apply("First sentence. Please stop. hashtag make that polite. Thanks.") { instruction, text in
-            XCTAssertEqual(instruction, "make that polite")
-            XCTAssertEqual(text, "Please stop.")
-            return nil
-        }
-        XCTAssertEqual(result.text, "First sentence. Please stop. Thanks.")
-        XCTAssertEqual(result.failedInstructions, ["make that polite"])
-    }
-
-    func testAnEmptyCommandWordTurnsCommandsOff() async {
-        let result = await apply("Say hashtag remove that.", trigger: "")
-        XCTAssertEqual(result.text, "Say hashtag remove that.")
-        XCTAssertFalse(result.hadCommands)
+    func testAnEmptyCommandWordTurnsCommandsOff() {
+        XCTAssertFalse(split("Say hashtag remove that.", trigger: "").hasMarkers)
     }
 
     func testCommandRangesForLiveWords() {
@@ -163,13 +94,72 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(ranges.map { String(spoken[$0]) }, ["hashtag make that a list."])
     }
 
-    func testThePipelineRunsCommandsBeforeStyleAndKeepsTheBullets() async {
-        let stages = await DictationPipeline(
-            style: .polished, language: "en-US", cleanupTagger: false, commandTrigger: "hashtag"
-        ).run("milk, eggs and bread hashtag make that a list")
+    func testOnePassGetsTheMarkedDictationAndItsReplyIsFinal() async {
+        let writer = AskedWriter("- milk\n- eggs\n- bread")
+        let stages = await run("milk eggs and bread hashtag make that a list", writer: writer)
+        XCTAssertEqual(writer.asked.map(\.prompt), ["milk eggs and bread [[instruction: make that a list]]"])
         XCTAssertEqual(stages.formatted, "- milk\n- eggs\n- bread")
-        XCTAssertEqual(stages.heard, "milk, eggs and bread hashtag make that a list")
+        XCTAssertEqual(stages.spokenInstructions, ["make that a list"])
+        XCTAssertEqual(stages.commandFailures, [])
+        XCTAssertNil(stages.note)
         XCTAssertNil(stages.learnable)
+    }
+
+    func testMyStyleGoesInTheSamePass() async {
+        let writer = AskedWriter("Ship on Friday.")
+        let stages = await run("um we ship Friday hashtag shorter please", style: .myStyle, writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertTrue(writer.asked[0].instructions.hasPrefix(MyStyleProfile.seedGuide))
+        XCTAssertTrue(writer.asked[0].instructions.contains(InstructionWriter.rulesStart))
+        XCTAssertEqual(stages.formatted, "Ship on Friday.")
+        XCTAssertTrue(stages.rewritten)
+    }
+
+    func testAReplyThatFollowsAnInstructionIsNotJudgedByLengthOrNewWords() async {
+        let long = String(repeating: "Thank you so much for everything you did. ", count: 12)
+            .trimmingCharacters(in: .whitespaces)
+        let stages = await run("thanks hashtag turn this into a long warm note", writer: AskedWriter(long))
+        XCTAssertEqual(stages.formatted, long)
+    }
+
+    func testWithoutTheModelTheWordsGoInWithoutTheInstructionsAndItSaysSo() async {
+        let unavailable = AskedWriter("")
+        unavailable.unavailableReason = "Apple Intelligence is off"
+        let timedOut = AskedWriter("")
+        timedOut.answer = .failure(.timedOut)
+        for (writer, reason) in [
+            (unavailable, "Apple Intelligence is off"),
+            (timedOut, "the rewrite took too long"),
+            (AskedWriter("Sure, here is the list."), "Apple's model replied instead of editing"),
+            (AskedWriter("We ship. [[instruction: be nice]]"), "the reply still had the instructions in it"),
+        ] {
+            let stages = await run("We ship today. hashtag be nice.", style: .myStyle, writer: writer)
+            XCTAssertEqual(stages.formatted, "We ship today.", reason)
+            XCTAssertEqual(stages.commandFailures, ["be nice"])
+            XCTAssertEqual(stages.note, "Instructions left out: \(reason)")
+            XCTAssertFalse(stages.rewritten)
+        }
+    }
+
+    func testALongDictationKeepsEachInstructionWithTheSpeechItFollows() {
+        let speech = Array(repeating: "This is one sentence of seven words.", count: 100).joined(separator: " ")
+        let segments: [SpokenCommands.Segment] = [
+            .init(speech: speech, instructions: ["remove the last sentence"]),
+            .init(speech: speech, instructions: ["make that a list"]),
+        ]
+        let parts = InstructionWriter.parts(segments)
+        XCTAssertGreaterThan(parts.count, 2)
+        let pieces = parts.flatMap { $0 }
+        XCTAssertEqual(pieces.map(\.speech).joined(separator: " "), speech + " " + speech)
+        XCTAssertEqual(pieces.flatMap(\.instructions), ["remove the last sentence", "make that a list"])
+        for piece in pieces where !piece.instructions.isEmpty {
+            XCTAssertGreaterThan(piece.speech.split(separator: " ").count, MyStyleRules.wordsPerPart / 2)
+        }
+        for part in parts {
+            XCTAssertLessThanOrEqual(
+                part.reduce(0) { $0 + $1.speech.split(separator: " ").count }, MyStyleRules.wordsPerPart
+            )
+        }
     }
 
     func testCleanupRemovesAnUnfinishedOpeningAndKeepsAComparison() async {

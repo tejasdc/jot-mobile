@@ -110,7 +110,7 @@ nonisolated enum MyStyleRules {
         "know", "you", "mean", "kind", "sort", "of", "okay", "ok", "right",
     ]
 
-    private static let preambles = [
+    static let preambles = [
         "here's the", "here is the", "here's your", "here is your", "sure,", "certainly",
         "cleaned text", "rewritten text", "cleaned version", "rewritten version",
     ]
@@ -196,6 +196,12 @@ nonisolated enum MyStyleRules {
 /// My style's one on-device pass.
 @MainActor
 enum MyStyleRewriter {
+    /// What he taught it on this iPhone, then what thnkr.ing sends.
+    static func learned() -> String {
+        [LearningLedger().promptBlock(), JotVocabulary().payload?.rewritePrompt ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
     static func rewrite(
         _ text: String,
         language: String,
@@ -209,9 +215,7 @@ enum MyStyleRewriter {
             return .failure(.init(fallback: .language))
         }
         var rewritten: [String] = []
-        // What he taught it on this iPhone, then what thnkr.ing sends.
-        let learned = [LearningLedger().promptBlock(), JotVocabulary().payload?.rewritePrompt ?? ""]
-            .filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let learned = learned()
         for part in MyStyleRules.parts(text) {
             let count = MyStyleRules.words(part).count
             let output: String
@@ -246,11 +250,9 @@ extension DictationPipeline {
     func rewriteInMyStyle(
         _ text: String,
         language: String,
-        writer: any OnDeviceWriting,
-        afterCommand: Bool
+        writer: any OnDeviceWriting
     ) async -> (text: String?, fallback: MyStyleFallback?) {
-        // Keep the result of an applied command, and the original wording when one fails.
-        guard style == .myStyle, !afterCommand, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard style == .myStyle, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return (nil, nil)
         }
         let spokenMarks = TranscriptFormatter.spoken(text, formatLists, spokenPunctuation, language)
@@ -258,5 +260,42 @@ extension DictationPipeline {
         case .success(let rewritten): return (rewritten, nil)
         case .failure(let error): return (nil, error.fallback)
         }
+    }
+}
+
+extension Swift.Result where Failure == MyStyleFallbackError {
+    var fallback: MyStyleFallback? {
+        if case .failure(let error) = self { error.fallback } else { nil }
+    }
+}
+
+extension DictationPipeline {
+    /// nil when no instruction was spoken.
+    @MainActor
+    func followInstructions(
+        _ split: SpokenCommands.Split,
+        protectedTerms: [String],
+        writer: any OnDeviceWriting
+    ) async -> Swift.Result<String, MyStyleFallbackError>? {
+        guard !split.instructions.isEmpty else { return nil }
+        return await InstructionWriter.write(
+            split,
+            style: style,
+            language: language,
+            writer: writer,
+            // The deterministic steps that never remove words an instruction may refer to.
+            prepare: { speech in
+                guard style != .verbatim else { return speech }
+                let counted = SpokenCleanupRules.spokenCounts(
+                    in: SpokenCleanupRules.spokenSymbols(in: speech, language: language),
+                    language: language
+                )
+                let numbered = numbersAsDigits
+                    ? SpokenNumbers.digits(in: counted, language: language, protectedTerms: protectedTerms)
+                    : counted
+                return TranscriptFormatter.spoken(numbered, formatLists, spokenPunctuation, language)
+            },
+            unmarked: { format($0, language: language) }
+        )
     }
 }

@@ -60,19 +60,23 @@ final class DictationRecordTests: XCTestCase {
         XCTAssertNotNil(records.audio(id))
     }
 
-    func testACommandReplyMuchLongerThanItsTextIsMarked() async throws {
+    func testAnInstructionPassIsKeptOnTheRecord() async throws {
         setUpRecords()
         let id = try stopped()
         let pipeline = DictationPipeline(style: .polished, language: "en-US", cleanupTagger: false,
                                          commandTrigger: "hashtag",
-                                         writer: AnsweringWriter(answer: String(repeating: "talk ", count: 60)))
+                                         writer: AnsweringWriter(answer: "As an AI I can't."))
         _ = await pipeline.runRecorded("We ship today. hashtag make that friendlier.", record: id, in: records)
         DictationRecords.flush()
 
         let record = try XCTUnwrap(records.record(id))
         XCTAssertEqual(record.modelRuns.map(\.purpose), [.command])
-        XCTAssertEqual(record.modelRuns.first?.rejected, "the reply was much longer than the text")
-        XCTAssertFalse(record.commandFailures.isEmpty)
+        XCTAssertEqual(record.modelRuns.first?.input, "We ship today. [[instruction: make that friendlier]]")
+        XCTAssertEqual(record.modelRuns.first?.output, "As an AI I can't.")
+        XCTAssertEqual(record.modelRuns.first?.rejected, "Apple's model replied instead of editing")
+        XCTAssertEqual(record.spokenInstructions, ["make that friendlier"])
+        XCTAssertEqual(record.instructionFailure, "Apple's model replied instead of editing")
+        XCTAssertNotNil(record.pipelineMilliseconds)
     }
 
     func testInsertionAndEditsLandOnTheSameRecord() throws {
