@@ -73,6 +73,22 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
         var ended = false
     }
 
+    /// One use of the Rewrite action: what he said, the text, and what the model made of it.
+    struct Rewrite: Codable, Equatable, Sendable {
+        enum Source: String, Codable, Sendable {
+            case selection, lastDictation
+        }
+        var date = Date()
+        var source: Source
+        var instruction: String
+        var input: String
+        var output: String?
+        /// Why the field was left alone; nil when `output` replaced `input`.
+        var notApplied: String?
+        var milliseconds = 0
+        var undone = false
+    }
+
     /// What the learning ledger saw him do with it.
     struct Edit: Codable, Equatable, Sendable {
         var date = Date()
@@ -116,6 +132,8 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var inserted: String?
     var destination: String?
     var edits: [Edit] = []
+    /// On the rewritten dictation's record, or on the instruction's own when it has none.
+    var rewrites: [Rewrite]?
     /// Set in an export: the recording beside `records.jsonl`.
     var audioFile: String?
 }
@@ -188,6 +206,14 @@ nonisolated struct DictationRecords: Sendable {
     func update(_ id: UUID, _ change: @escaping @Sendable (inout DictationRecord) -> Void) {
         Self.queue.async {
             guard var record = self.record(id) else { return }
+            change(&record)
+            self.write(record)
+        }
+    }
+
+    private func updateFirst(of ids: [UUID?], _ change: @escaping @Sendable (inout DictationRecord) -> Void) {
+        Self.queue.async {
+            guard var record = ids.compactMap({ $0 }).lazy.compactMap({ self.record($0) }).first else { return }
             change(&record)
             self.write(record)
         }
@@ -404,6 +430,18 @@ extension DictationRecords {
 
     func edited(_ id: UUID, _ edit: DictationRecord.Edit) {
         update(id) { $0.edits.append(edit) }
+    }
+
+    /// Onto the first of `ids` that has a record.
+    func rewrote(_ ids: [UUID?], _ rewrite: DictationRecord.Rewrite) {
+        updateFirst(of: ids) { $0.rewrites = ($0.rewrites ?? []) + [rewrite] }
+    }
+
+    func rewriteUndone(_ ids: [UUID?], date: Date) {
+        updateFirst(of: ids) { record in
+            guard let index = record.rewrites?.lastIndex(where: { $0.date == date }) else { return }
+            record.rewrites?[index].undone = true
+        }
     }
 }
 

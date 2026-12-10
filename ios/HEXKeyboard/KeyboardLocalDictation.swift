@@ -202,6 +202,7 @@ final class KeyboardLocalDictation {
         } else if case .failed = newPhase {
             liveText?.end()
         }
+        if !newPhase.isActive { JotRewrite.shared.ended() }
         if newPhase.visibleStage != oldPhase.visibleStage {
             onPhaseChange?()
         }
@@ -566,6 +567,7 @@ final class KeyboardLocalDictation {
             corrections: corrections()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        JotRewrite.shared.started(jobID)
         let timeline = CaptureTimeline(
             pressedAt: min(pressedAt ?? requestedTime, requestedTime),
             requestedAt: requestedTime
@@ -987,6 +989,7 @@ final class KeyboardLocalDictation {
             KeyboardInterruptedRecording.clear(jobID: record.jobID)
             return
         }
+        guard !JotRewrite.shared.isInstruction(record.jobID) else { return KeyboardInterruptedRecording.clear(jobID: record.jobID) }
         Self.transcribingJobs.insert(record.jobID)
         let preferences = DictationPipeline.Preferences.current(style: KeyboardBridge().style, corrections: corrections())
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
@@ -1128,6 +1131,13 @@ final class KeyboardLocalDictation {
                 let (heard, language, engine) = try await KeyboardTranscription.transcribe(url, hints: hints, audioSeconds: seconds, record: dictation)
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
+                // A Rewrite's spoken instruction is never formatted, kept in History or inserted.
+                if JotRewrite.shared.takes(job.id, heard: heard, preferences: preferences, language: language.identifier, abandoned: self == nil || job.interrupted || Task.isCancelled) {
+                    try? FileManager.default.removeItem(at: url)
+                    KeyboardInterruptedRecording.clear(jobID: job.id)
+                    if let self, self.session.job === job { self.setSession(.idle) }
+                    return
+                }
                 let locale = language.identifier
                 // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)

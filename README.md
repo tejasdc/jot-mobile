@@ -3,7 +3,8 @@
 > Think out loud. Get it written your way.
 
 On-device dictation for iPhone, with a full keyboard that dictates where you type.
-Nothing you say is sent to a server.
+Speech becomes text on the iPhone. A build set up with your own server also sends it the
+keyboard's recordings and dictation records, while the phone is idle.
 
 Jot is built on [Hex for iPhone](https://github.com/anomalyco/hex) by Anomaly
 (MIT, Copyright 2026 Christopher Langton; the licence is in [ios/LICENSE](ios/LICENSE) and

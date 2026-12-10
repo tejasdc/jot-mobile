@@ -29,6 +29,10 @@ extension FullKeyboardView {
                 self?.dismissStyleMenu()
                 self?.insertJotText(text)
             },
+            onRewrite: { [weak self] in
+                self?.dismissStyleMenu()
+                self?.startRewrite()
+            },
             onRewriteSelection: rewrite,
             listenTitle: listenTitle,
             onListen: listen,
@@ -91,6 +95,7 @@ extension FullKeyboardView {
         let insertion = TranscriptFormatter.insertionText(for: text, beforeContext: before, afterContext: after)
         engine.target.insertText(insertion)
         didInsertDictation(insertion, before: before ?? "", after: after ?? "")
+        JotRewrite.shared.remember(JotLastDictation(text: insertion, before: before ?? "", after: after ?? ""))
     }
 
     private func rewriteSelection(_ selected: String) {
@@ -111,6 +116,138 @@ extension FullKeyboardView {
                 self.showJotNote("Not rewritten: \(error.fallback.reason)")
             }
         }
+    }
+
+    /// Records what he wants changed. The text is fixed now: the selection, or else the last
+    /// dictation if the field still holds it, so he never speaks for nothing.
+    private func startRewrite() {
+        engine.commitHangulComposition()
+        engine.clearPendingSelectionDictation()
+        if let reason = AppleOnDeviceWriter().unavailableReason { return showJotNote("Can't rewrite: \(reason)") }
+        // The instruction is recorded here even while Jot's app holds a warm session, whose
+        // dictations are formatted and inserted as text.
+        guard let record = model.onLocalDictateTap else {
+            return showJotNote("The keyboard can't record right now, so nothing was rewritten")
+        }
+        let selected = engine.target.selectedText
+        let selection = selected.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        var last: JotLastDictation?
+        if selection == nil {
+            switch lastDictationSpot() {
+            case .success(let spot): last = spot.last
+            case .failure(let refusal): return showJotNote(refusal.note)
+            }
+        }
+        let document = engine.target.documentIdentifier
+        model.onHexKeyAbandon?()
+        showJotNote(nil)
+        JotRewrite.shared.listen(start: record) { [weak self] instruction in
+            self?.rewrite(selection: selection, last: last, following: instruction, in: document)
+        }
+    }
+
+    /// Where the last dictation is from the cursor, only when the field shows all of it.
+    private func lastDictationSpot() -> Result<(last: JotLastDictation, plan: DictationUndo.Plan), JotRewriteRefusal> {
+        guard let last = JotRewrite.shared.lastDictation else { return .failure(.nothingToRewrite) }
+        let before = engine.target.documentContextBeforeInput ?? ""
+        let after = engine.target.documentContextAfterInput ?? ""
+        // Right before the cursor, even when the same words are also earlier in the field.
+        if before.hasSuffix(last.text), after.hasPrefix(last.after) || last.after.hasPrefix(after) {
+            return .success((last, DictationUndo.Plan(toEnd: 0, delete: last.text.count, back: 0)))
+        }
+        let undo = DictationUndo(text: last.text, before: last.before, after: last.after)
+        if let plan = undo.plan(before: before, after: after, selected: engine.target.selectedText) {
+            return .success((last, plan))
+        }
+        let hidden = !before.isEmpty && before.count < last.text.count && last.text.hasSuffix(before)
+        return .failure(hidden ? .partlyHidden : .changed)
+    }
+
+    private func rewrite(
+        selection: String?, last: JotLastDictation?, following instruction: JotRewrite.Instruction, in document: UUID?
+    ) {
+        guard let input = selection ?? last?.text else { return }
+        showJotNote("Rewriting…")
+        Task { [weak self] in
+            let started = Date()
+            let result = await AppleOnDeviceWriter().rewrite(
+                input.trimmingCharacters(in: .whitespacesAndNewlines),
+                following: instruction.text, language: instruction.language
+            )
+            guard let self else { return }
+            var entry = DictationRecord.Rewrite(
+                source: selection == nil ? .lastDictation : .selection,
+                instruction: instruction.text, input: input, output: result.output,
+                milliseconds: Int((Date().timeIntervalSince(started) * 1000).rounded())
+            )
+            let ids = [last?.record, instruction.record]
+            func refuse(_ reason: String, note: String) {
+                entry.notApplied = reason
+                JotRewrite.shared.refused(entry, records: ids)
+                self.showJotNote(note)
+            }
+            guard let output = result.output, result.refusal == nil else {
+                let reason = result.refusal ?? "there was no answer"
+                return refuse(reason, note: "Not rewritten: \(reason)")
+            }
+            // Only over the text it was asked about, checked again after the model's seconds.
+            let moved = "the text changed meanwhile"
+            guard self.engine.target.documentIdentifier == document else {
+                return refuse(moved, note: "You moved to another box, so nothing was rewritten")
+            }
+            let replacement = JotRewrite.replacement(output, for: input)
+            if let selection {
+                guard self.engine.target.selectedText == selection else {
+                    return refuse(moved, note: "The selection changed, so nothing was rewritten")
+                }
+                JotRewrite.shared.settleDictationEdits()
+                let before = self.engine.target.documentContextBeforeInput ?? ""
+                let after = self.engine.target.documentContextAfterInput ?? ""
+                self.engine.target.insertText(replacement)
+                self.showRewritten(replacement, over: input, before: before, after: after, last: nil, entry: entry, ids: ids)
+            } else {
+                switch self.lastDictationSpot() {
+                case .failure(let refusal):
+                    refuse(moved, note: refusal.note)
+                case .success(let spot):
+                    guard spot.last == last else { return refuse(moved, note: JotRewriteRefusal.changed.note) }
+                    JotRewrite.shared.settleDictationEdits()
+                    self.replaceDictation(spot.plan, with: replacement)
+                    self.showRewritten(
+                        replacement, over: input, before: spot.last.before, after: spot.last.after,
+                        last: spot.last, entry: entry, ids: ids
+                    )
+                }
+            }
+        }
+    }
+
+    /// A keyboard can't select text, so the dictation is deleted from its end as Undo does.
+    private func replaceDictation(_ plan: DictationUndo.Plan, with text: String) {
+        let target = engine.target
+        if plan.toEnd != 0 { target.adjustTextPosition(byCharacterOffset: plan.toEnd) }
+        for _ in 0..<plan.delete { target.deleteBackward() }
+        target.insertText(text)
+        // Back to where the cursor was, which for one before the dictation is past the new text.
+        let back = plan.back < 0 ? plan.back - text.utf16.count : plan.back
+        if back != 0 { target.adjustTextPosition(byCharacterOffset: back) }
+    }
+
+    /// The strip's Undo puts the original back.
+    private func showRewritten(
+        _ text: String, over original: String, before: String, after: String,
+        last: JotLastDictation?, entry: DictationRecord.Rewrite, ids: [UUID?]
+    ) {
+        JotRewrite.shared.wrote(text, over: original, last: last, rewrite: entry, records: ids)
+        showJotNote(nil)
+        didInsertDictation(text, before: before, after: after)
+    }
+
+    /// Undo has deleted `text`; a rewrite's original goes back where it was.
+    func restoreRewritten(_ text: String, plan: DictationUndo.Plan) {
+        guard let original = JotRewrite.shared.undone(text) else { return }
+        engine.target.insertText(original)
+        if plan.back < 0 { engine.target.adjustTextPosition(byCharacterOffset: -original.utf16.count) }
     }
 
     /// Stays until the next dictation or its ✕.

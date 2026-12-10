@@ -6,6 +6,8 @@ import UIKit
 struct JotStyleMenu {
     var recentDictations: [String] = []
     var onInsertRecent: ((String) -> Void)?
+    /// Say what to change in the selection, or else in the last dictation.
+    var onRewrite: (() -> Void)?
     var onRewriteSelection: (() -> Void)?
     /// Listen for this, or its undoing, for the selected word.
     var listenTitle: String?
@@ -26,17 +28,20 @@ struct JotStyleMenu {
         if let onCycleDestination, let destinationTitle {
             rows.append(Row(title: destinationTitle, showsTopDivider: true, action: onCycleDestination))
         }
+        if let onRewrite {
+            rows.append(Row(title: String(localized: "Rewrite"), showsTopDivider: true, action: onRewrite))
+        }
         if let onRewriteSelection {
-            rows.append(Row(title: String(localized: "Rewrite selection"), showsTopDivider: true, action: onRewriteSelection))
+            rows.append(Row(title: String(localized: "My style on selection"), action: onRewriteSelection))
         }
         if let onListen, let listenTitle {
-            rows.append(Row(title: listenTitle, showsTopDivider: onRewriteSelection == nil, action: onListen))
+            rows.append(Row(title: listenTitle, action: onListen))
         }
         if !recentDictations.isEmpty {
             rows.append(Row(
                 title: String(localized: "History"),
                 chevron: true,
-                showsTopDivider: onRewriteSelection == nil && onCycleDestination == nil,
+                showsTopDivider: onRewrite == nil && onCycleDestination == nil,
                 action: showHistory
             ))
         }

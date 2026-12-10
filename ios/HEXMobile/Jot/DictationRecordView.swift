@@ -14,6 +14,7 @@ struct DictationRecordView: View {
                     steps
                     writingModel
                     result
+                    rewrites
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +116,18 @@ struct DictationRecordView: View {
             let changes = edit.changes.map { "“\($0.from)” → “\($0.to)”" }.joined(separator: "\n")
             field(edit.source == "pasted" ? "YOUR CORRECTION" : "WHAT YOU DID NEXT",
                   [edit.outcome, changes, edit.final ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"))
+        }
+    }
+
+    @ViewBuilder private var rewrites: some View {
+        ForEach(Array((record.rewrites ?? []).enumerated()), id: \.offset) { _, rewrite in
+            field(rewrite.source == .selection ? "REWRITE OF A SELECTION" : "REWRITE OF THIS DICTATION",
+                  "\(rewrite.date.formatted(date: .omitted, time: .standard)) · took \(seconds(rewrite.milliseconds))")
+            field("YOU ASKED", rewrite.instruction)
+            field("GIVEN", rewrite.input)
+            if let output = rewrite.output { field("ANSWERED", output) }
+            if let reason = rewrite.notApplied { field("NOT USED", reason) }
+            if rewrite.undone { field("THEN", "You undid it") }
         }
     }
 

@@ -1,7 +1,7 @@
 {
- "HEXKeyboard/KeyboardLocalDictation.swift": 12,
+ "HEXKeyboard/KeyboardLocalDictation.swift": 16,
  "HEXKeyboard/KeyboardParakeet.swift": 10,
- "HEXKeyboard/KeyboardViewController.swift": 15,
+ "HEXKeyboard/KeyboardViewController.swift": 17,
  "HEXMobile/AcknowledgementsView.swift": 1,
  "HEXMobile/ContentView.swift": 2,
  "HEXMobile/DictationController.swift": 5,
@@ -21,7 +21,7 @@
  "HEXShared/FullKeyboard/HexKeyViews.swift": 6,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Vocabulary.swift": 1,
- "HEXShared/FullKeyboard/View/FullKeyboardView.swift": 4,
+ "HEXShared/FullKeyboard/View/FullKeyboardView.swift": 5,
  "HEXShared/KeyboardBridge.swift": 5,
  "HEXShared/KeyboardCaptureWatch.swift": 4,
  "HEXShared/KeyboardParakeetSettings.swift": 5,
