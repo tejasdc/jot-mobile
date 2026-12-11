@@ -87,10 +87,12 @@ for (const visitor of visitors) {
       }
       const sheet = [...document.styleSheets].some((s) => s.href && s.cssRules.length > 20);
       if (!sheet) out.push('the stylesheet did not apply');
-      const main = box(document.querySelector('main')), foot = document.querySelector('body > footer');
-      if (foot && box(foot).top < main.bottom - 1) out.push('the "made by tejas.nyc" line overlaps the page');
+      const last = box([...document.querySelectorAll('main > section')].pop()), foot = document.querySelector('body > footer');
+      if (foot && box(foot).top < last.bottom - 1) out.push('the "made by tejas.nyc" line overlaps the page');
       const film = document.querySelector('video');
-      if (film && getComputedStyle(film).display !== 'none' && (film.paused || film.readyState < 2)) out.push('the hero animation is not playing');
+      const toggle = document.getElementById('film-toggle');
+      if (film && (film.paused || film.readyState < 2 || getComputedStyle(film).visibility !== 'visible')) out.push('the hero animation is not playing');
+      if (toggle && (toggle.hidden || toggle.dataset.state !== 'playing')) out.push('the Play/Pause button does not show that the animation is playing');
       return out;
     });
     seen.forEach(fault);

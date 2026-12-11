@@ -42,8 +42,11 @@ def beta(status_id: str) -> str:
 # older stylesheet, picture or video that the browser or Cloudflare still holds.
 built = source / "built"
 built.mkdir(exist_ok=True)
-for stale in built.iterdir():
-    stale.unlink()
+# Earlier publishes stay published. A tab opened before a deploy still asks for the files its
+# HTML named, so `published.json` remembers the last few publishes and their files are kept.
+KEPT_PUBLISHES = 6
+history_path = source / "published.json"
+history = json.loads(history_path.read_text()) if history_path.exists() else []
 
 
 def publish(name: str, data: bytes) -> str:
@@ -103,7 +106,27 @@ headers = """/
 """
 (output / "_headers").write_text(headers)
 
-files = ["index.html", "_headers", *sorted({*paths.values(), licence, *(f"landing/built/{f.name}" for f in built.iterdir())})]
+# A missing file must answer "not found", never the page itself dressed up as a stylesheet.
+(output / "404.html").write_text(
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    f'<title>Not found</title><body style="margin:0;padding:48px 24px;background:{brand["paper"]};color:{brand["ink"]};font:17px/1.6 system-ui,sans-serif">'
+    f'<p>That address is not part of this site. <a href="/" style="color:inherit">Go to {html.escape(brand["name"])}</a>.</p></body></html>\n'
+)
+
+current = sorted({*paths.values(), licence})
+if not history or history[0] != current:
+    history.insert(0, current)
+history = history[:KEPT_PUBLISHES]
+kept = sorted({path for publish_files in history for path in publish_files})
+missing = [path for path in kept if not (output / path).is_file()]
+if missing:
+    raise SystemExit(f"published.json names files that are gone; restore them from git: {', '.join(missing)}")
+for file in built.iterdir():
+    if f"landing/built/{file.name}" not in kept:
+        file.unlink()
+history_path.write_text(json.dumps(history, indent=2) + "\n")
+
+files = ["index.html", "404.html", "_headers", *kept]
 
 descriptor_path = output / ".publish.json"
 descriptor = json.loads(descriptor_path.read_text())

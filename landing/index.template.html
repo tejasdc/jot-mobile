@@ -26,10 +26,10 @@
       <a class="skip-link" href="#top">Skip to content</a>
       <a class="nav__logo" href="#top" aria-label="$name"><img src="$icon" alt="" width="36" height="36"><span class="mark"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron">$pronunciation</span></span></span></a>
       <nav class="nav__links" aria-label="Main">
-        <a href="#commands">Spoken edits</a>
-        <a href="#codes">Sign-in codes</a>
-        <a href="#styles">Writing styles</a>
-        <a href="#name">The name</a>
+        <a href="#commands">Hashtag edits</a>
+        <a href="#codes">Codes</a>
+        <a href="#styles">Styles</a>
+        <a href="#name">Name</a>
       </nav>
     </div>
   </header>
@@ -46,11 +46,12 @@
             </div>
             <p class="needs">Dictating inside the keyboard needs iOS 26. Hashtag edits, My style and Rewrite need Apple Intelligence.</p>
           </div>
-          <div class="hero__art">
-            <video class="hero__film" id="hero-film" muted loop playsinline disablepictureinpicture preload="none" width="832" height="832" poster="$heroPoster" aria-label="$heroAlt">
-              <source src="$heroFilm" type="video/mp4">
-            </video>
-            <button class="film-toggle" id="film-toggle" type="button" hidden aria-label="Pause the feather animation" title="Pause the feather animation">
+          <div class="hero__art" id="hero-art">
+            <div class="hero__plate">
+              <img class="hero__still" src="$heroPoster" alt="$heroAlt" width="832" height="832" fetchpriority="high">
+              <video class="hero__film" id="hero-film" muted loop playsinline disablepictureinpicture preload="none" width="832" height="832" data-src="$heroFilm" aria-hidden="true" tabindex="-1"></video>
+            </div>
+            <button class="film-toggle" id="film-toggle" type="button" hidden aria-label="Play the feather animation" title="Play the feather animation" data-state="paused">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="film-toggle__pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="film-toggle__play" d="M8 5l11 7-11 7z"/></svg>
             </button>
           </div>
@@ -59,70 +60,80 @@
     </section>
 
     <section class="section" id="commands" aria-labelledby="commands-title">
-      <div class="wrap split">
-        <div class="split__text">
+      <div class="wrap proof">
+        <div class="proof__head">
           <h2 id="commands-title">Hashtag edits for your dictation</h2>
           <p class="lead">Say hashtag and an instruction while you dictate. $name applies it to the words just before it, and types only the result.</p>
-          <ul class="points">
-            <li><strong>No command list to learn.</strong> Ask in your own words: “hashtag make that sound warmer, and add an emoji”, or “hashtag translate the deck bit into French”.</li>
-            <li><strong>It stays on your iPhone.</strong> Apple’s on-device writing model carries out the instruction.</li>
-            <li><strong>Nothing you said is lost.</strong> If an instruction can’t be applied, your words go in as spoken and the keyboard tells you why.</li>
-            <li><strong>Your own command word.</strong> Change hashtag to another word in Settings.</li>
-          </ul>
         </div>
-        <div class="demo" data-ui role="img" aria-label="An example. You say: I’m going to the store. Actually no. Hashtag remove the previous sentence. I’m staying home. $name types: I’m going to the store. I’m staying home.">
+        <div class="demo" data-ui role="img" aria-label="Two examples. You say: I’m going to the store. Actually no. Hashtag remove the previous sentence. I’m staying home. $name types: I’m going to the store. I’m staying home. Two edits in one breath: See you Monday. Hashtag make that sound warmer, and add an emoji. Bring the deck. Hashtag translate the deck bit into French. Each instruction changes the sentence said just before it.">
           <p class="demo__label">You say</p>
-          <p class="demo__said">I’m going to the store. Actually no. <mark>hashtag remove the previous sentence.</mark> I’m staying home.</p>
+          <p class="demo__said">I’m going to the store. Actually no. <b class="cmd">hashtag remove the previous sentence.</b> I’m staying home.</p>
           <p class="demo__label">$name types</p>
           <p class="demo__typed">I’m going to the store. I’m staying home.<span class="demo__caret"></span></p>
+          <p class="demo__label demo__label--next">Two edits in one breath</p>
+          <p class="demo__said demo__said--second">See you Monday. <b class="cmd">hashtag make that sound warmer, and add an emoji.</b></p>
+          <p class="demo__said demo__said--second">Bring the deck. <b class="cmd">hashtag translate the deck bit into French.</b></p>
+          <p class="demo__note">Each instruction changes the sentence said just before it.</p>
         </div>
+        <ul class="points proof__list">
+          <li><strong>No command list to learn.</strong> Ask in your own words, as often as you like in one dictation.</li>
+          <li><strong>It stays on your iPhone.</strong> Apple’s on-device writing model carries out the instruction.</li>
+          <li><strong>Your words always go in.</strong> If $name can’t apply an instruction, it types what you dictated and tells you which instruction it left out.</li>
+          <li><strong>Your own command word.</strong> Change hashtag to another word in Settings.</li>
+        </ul>
       </div>
     </section>
 
     <section class="section" id="codes" aria-labelledby="codes-title">
-      <div class="wrap split">
-        <div class="split__text">
+      <div class="wrap proof">
+        <div class="proof__head">
           <h2 id="codes-title">Sign-in codes on the keyboard</h2>
-          <p class="lead">A sign-in code arrives in Gmail or Messages. It appears above the keys, and one tap types it.</p>
-          <ul class="points">
-            <li><strong>Sealed for your iPhone.</strong> Each code is locked to a key only your phone holds, so Apple can’t read it on the way.</li>
-            <li><strong>Never on the lock screen.</strong> The notification says a code is ready. It does not show the code.</li>
-            <li><strong>Your inbox, connected by you.</strong> No code is sent until you connect it yourself.</li>
-            <li><strong>Gone after ten minutes.</strong> A code is offered for ten minutes, or until you tap it.</li>
-          </ul>
+          <p class="preview"><span class="tag">Preview</span> It works after you approve your iPhone to receive your codes.</p>
+          <p class="lead">A sign-in code arrives in Gmail or Messages. It appears above the keys, and one tap types it. You never leave the app to copy it.</p>
         </div>
-        <div class="demo demo--keys" data-ui role="img" aria-label="An example: a code from Google, 482913, offered above the top row of keys.">
+        <div class="demo demo--keys" data-ui role="img" aria-label="An example: a code from Google, 482913, offered above the keys of the $name keyboard. The space bar carries the Kannada word for $name.">
           <p class="demo__label">Above the keys</p>
-          <p class="chip"><span class="chip__code">482913</span><span class="chip__from">Google</span></p>
-          <p class="keys"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p>
+          <div class="kbd">
+            <p class="kbd__strip"><span class="chip"><span class="chip__code">482913</span><span class="chip__from">Google</span></span></p>
+            <p class="kbd__row"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p>
+            <p class="kbd__row kbd__row--inset"><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></p>
+            <p class="kbd__row kbd__row--inset2"><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></p>
+            <p class="kbd__row kbd__row--last"><span>123</span><span class="kbd__space" lang="kn">$kannada</span><span class="kbd__return"></span></p>
+          </div>
         </div>
+        <ul class="points proof__list">
+          <li><strong>Sealed for your iPhone.</strong> Each code is locked to a key only your phone holds, so Apple can’t read it on the way.</li>
+          <li><strong>Never on the lock screen.</strong> The notification says a code is ready. It does not show the code.</li>
+          <li><strong>Your approval first.</strong> No code is sent to an iPhone until you approve that iPhone yourself.</li>
+          <li><strong>Gone after ten minutes.</strong> A code is offered for ten minutes, or until you tap it.</li>
+        </ul>
       </div>
     </section>
 
     <section class="section" id="styles" aria-labelledby="styles-title">
       <div class="wrap">
-        <div class="split">
-          <div class="split__text">
+        <div class="proof">
+          <div class="proof__head">
             <h2 id="styles-title">Writing styles under the $name key</h2>
-            <p class="lead">You talk the way people talk. $name writes it down the way you write.</p>
-            <ul class="features">
-              <li>
-                <h3>Hold the $name key for a style</h3>
-                <p>Polished for full sentences, Casual for texts, Notes for lists, Verbatim for your exact words.</p>
-              </li>
-              <li>
-                <h3>My style keeps a dictation in your voice</h3>
-                <p>It follows a style guide and samples of your writing, and you can edit both.</p>
-              </li>
-              <li>
-                <h3>Rewrite changes a dictation afterwards</h3>
-                <p>Pick Rewrite and say “make it shorter”. $name rewrites your selection, or what you last dictated.</p>
-              </li>
-            </ul>
+            <p class="lead">Hold the $name key and its menu opens. Polished, My style, Verbatim and Rewrite are there. Casual and Notes are under More.</p>
           </div>
           <div class="shot">
             <img src="$stylesShot" alt="$stylesShotAlt" width="1206" height="1010">
           </div>
+          <ul class="features proof__list">
+            <li>
+              <h3>Four styles for a dictation</h3>
+              <p>Polished writes full sentences, Casual writes like a text, Notes makes lists, and Verbatim keeps your exact words.</p>
+            </li>
+            <li>
+              <h3>My style keeps a dictation in your voice</h3>
+              <p>It follows a style guide and samples of your writing, and you can edit both.</p>
+            </li>
+            <li>
+              <h3>Rewrite changes a dictation afterwards</h3>
+              <p>Pick Rewrite and say “make it shorter”. $name rewrites your selection, or what you last dictated.</p>
+            </li>
+          </ul>
         </div>
         <ul class="also">
           <li>
@@ -138,16 +149,16 @@
             <p>One tap takes back what $name just typed.</p>
           </li>
           <li>
-            <h3>$name learns your corrections</h3>
-            <p>Fix a word with the $name keyboard in the minute after you dictate, and later dictations use the fix.</p>
+            <h3>$name learns a repeated fix</h3>
+            <p>Correct the same word twice with the $name keyboard, soon after dictating, and $name makes that fix in later dictations.</p>
           </li>
         </ul>
       </div>
     </section>
 
-    <section class="section" id="name" aria-labelledby="name-title">
-      <div class="wrap split">
-        <div class="split__text entry">
+    <section class="section section--close" id="name" aria-labelledby="name-title">
+      <div class="wrap proof">
+        <div class="proof__head entry">
           <h2 class="entry__word" id="name-title" lang="kn">$kannada</h2>
           <p class="entry__line">$wordmark <span class="mark__pron">$pronunciation</span> <i>noun</i></p>
           <ol class="entry__senses">
@@ -157,7 +168,7 @@
           </ol>
         </div>
         <div class="beta" id="beta">
-          <h3>The $name public beta</h3>
+          <div class="beta__title"><img src="$icon" alt="" width="44" height="44"><h3>The $name public beta</h3></div>
           <p>$name runs on iPhone with iOS 18 or later. Dictating inside the keyboard needs iOS 26, and hashtag edits, My style and Rewrite need Apple Intelligence.</p>
           <div class="actions">
             $beta_close
@@ -167,19 +178,33 @@
     </section>
   </main>
   <script>
-    // The page is complete without this script: it only starts the hero film and gives it its Play/Pause control.
+    // The page is complete without this script. It only plays the hero film over its still first frame,
+    // and shows the Play/Pause button once there is something to control.
     (() => {
-      const film = document.getElementById('hero-film'), toggle = document.getElementById('film-toggle');
-      if (!film || !toggle) return;
-      const label = () => {
-        const text = film.paused ? 'Play the feather animation' : 'Pause the feather animation';
-        toggle.setAttribute('aria-label', text); toggle.title = text; toggle.dataset.state = film.paused ? 'paused' : 'playing';
+      const art = document.getElementById('hero-art'), film = document.getElementById('hero-film'), toggle = document.getElementById('film-toggle');
+      if (!art || !film || !toggle) return;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const show = (playing) => {
+        const text = playing ? 'Pause the feather animation' : 'Play the feather animation';
+        toggle.setAttribute('aria-label', text); toggle.title = text; toggle.dataset.state = playing ? 'playing' : 'paused'; toggle.hidden = false;
       };
-      film.addEventListener('play', label); film.addEventListener('pause', label);
-      toggle.addEventListener('click', () => { film.paused ? film.play().catch(() => {}) : film.pause(); });
-      toggle.hidden = false; label();
-      // People who ask for less motion get the still first frame; the film is not even requested until they press Play.
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) film.play().catch(() => {});
+      let dead = false;
+      // No film (it failed to load, or this browser cannot play it): the still stays and the button goes.
+      const failed = () => { dead = true; art.classList.remove('is-live'); toggle.hidden = true; };
+      const play = () => {
+        if (dead) return;
+        if (!film.getAttribute('src')) film.src = film.dataset.src;
+        // A refused autoplay leaves the still with a Play button; an interrupted start is not a failure.
+        film.play().catch((why) => { if (why && why.name === 'NotAllowedError') show(false); else if (why && why.name === 'NotSupportedError') failed(); });
+      };
+      film.addEventListener('playing', () => { if (dead) return; art.classList.add('is-live'); show(true); });
+      film.addEventListener('pause', () => { if (!dead) show(false); });
+      film.addEventListener('error', failed);
+      toggle.addEventListener('click', () => { film.paused ? play() : film.pause(); });
+      // People who ask for less motion keep the still frame; the film is fetched only if they press Play.
+      const settle = () => { if (calm.matches) { film.pause(); show(false); } };
+      calm.addEventListener('change', settle);
+      if (calm.matches) show(false); else play();
     })();
   </script>
 </body>
