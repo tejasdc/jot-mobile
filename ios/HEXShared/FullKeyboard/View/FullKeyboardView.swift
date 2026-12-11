@@ -878,6 +878,7 @@ final class FullKeyboardView: UIView {
         // dictation needs shows only once the Hex key is tapped (`showFullAccessHint`).
         let status = model.failureMessage
         let fieldIsEmpty = !engine.target.hasText && (engine.typingContext ?? "").isEmpty
+        JotClipboard.noteField(empty: fieldIsEmpty, recording: showsRecording)
         var clipboardOffer = clipboard.offer(
             textContentType: engine.target.textContentType,
             keyboardType: engine.target.keyboardType,

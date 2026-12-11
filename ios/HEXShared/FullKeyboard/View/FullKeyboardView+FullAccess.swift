@@ -53,7 +53,7 @@ extension FullKeyboardView {
         let read = KeyboardClipboardTracker.read(pasteboard)
         let readDuration = ProcessInfo.processInfo.systemUptime - start
         let text = read.flatMap { $0.isEmpty ? nil : $0 }
-        let refused = text == nil && (pasteboard.hasStrings || pasteboard.hasURLs)
+        let refused = text == nil && pasteboard.jotHasText
         let pointsToSetting = clipboard.shouldPointToAllowPaste(readDuration: readDuration, refused: refused)
         guard let text else {
             if pointsToSetting { showAllowPasteHint() }

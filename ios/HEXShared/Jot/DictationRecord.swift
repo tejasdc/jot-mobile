@@ -89,6 +89,22 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
         var undone = false
     }
 
+    /// The clipboard when the dictation was made: type names and counts, never contents, and
+    /// what the keyboard's Paste chip made of them (`JotClipboard`).
+    struct Clipboard: Codable, Equatable, Sendable {
+        enum NotOffered: String, Codable, Sendable {
+            case noTextType, alreadyPasted, stale, fieldNotEmpty
+        }
+        var types: [String]
+        var items: Int
+        var hasStrings: Bool
+        var hasURLs: Bool
+        /// Nil on a keyboard that never showed the strip.
+        var fieldWasEmpty: Bool?
+        /// Empty: the chip would be offered.
+        var notOffered: [NotOffered]
+    }
+
     /// What the learning ledger saw him do with it.
     struct Edit: Codable, Equatable, Sendable {
         var date = Date()
@@ -137,6 +153,7 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var edits: [Edit] = []
     /// On the rewritten dictation's record, or on the instruction's own when it has none.
     var rewrites: [Rewrite]?
+    var clipboard: Clipboard?
     /// Set in an export: the recording beside `records.jsonl`.
     var audioFile: String?
 }
@@ -369,6 +386,9 @@ extension DictationRecords {
         var record = DictationRecord(id: id, date: date, recordingSeconds: seconds, style: style)
         record.livePreview = livePreview.flatMap { $0.isEmpty ? nil : $0 }
         add(record)
+        #if canImport(UIKit)
+        JotClipboard.note(id, in: self)
+        #endif
     }
 
     /// Written before the engine runs, so a keyboard that dies in it leaves the attempt.
@@ -547,6 +567,9 @@ enum SentDictation {
         record.speechText = heard
         record.inserted = typed
         records.add(record)
+        #if canImport(UIKit)
+        JotClipboard.note(record.id, in: records)
+        #endif
         waitingForAudio = (record.id, record.date)
         return record.id
     }

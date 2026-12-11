@@ -138,6 +138,14 @@ def main():
         if median > 3000:
             problems.append(f"short dictations take {median} ms (median) to appear")
 
+    # What was on the clipboard, by type name: how we learn what an app (Gmail) copies.
+    for r in [r for r in records if r.get("clipboard")][-5:]:
+        c = r["clipboard"]
+        field = {True: "empty", False: "had text", None: "unknown"}[c.get("fieldWasEmpty")]
+        offer = f"not offered: {', '.join(c['notOffered'])}" if c["notOffered"] else "offered"
+        print(f"Clipboard {r['_date']:%m-%d %H:%M}: {c['items']} item(s), types {c['types']}, "
+              f"hasStrings {c['hasStrings']}, hasURLs {c['hasURLs']}, field {field}, Paste {offer}")
+
     if args.text:
         for r in records:
             print(f"\n--- {r['_date']:%m-%d %H:%M} {r.get('engine')} {r.get('recordingSeconds', 0):.0f}s {r.get('style')}")

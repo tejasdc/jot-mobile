@@ -229,19 +229,18 @@ struct KeyboardClipboardTracker {
                 generalCache = (currentChange, cached.holdsText, now)
                 return cached.holdsText
             }
-            let result = (pasteboard.hasStrings || pasteboard.hasURLs)
-                && !pasteboard.types.contains(UTType.fileURL.identifier)
+            let result = pasteboard.jotHasText
             generalCache = (currentChange, result, now)
             return result
         }
-        guard pasteboard.hasStrings || pasteboard.hasURLs else { return false }
-        return !pasteboard.types.contains(UTType.fileURL.identifier)
+        return pasteboard.jotHasText
     }
 
     /// What the Paste chip inserts, in one read: text, else a link. Reading `string` and then
     /// `url` would ask Allow Paste twice for a link.
     static func read(_ pasteboard: UIPasteboard = .general) -> String? {
         guard holdsText(pasteboard) else { return nil }
+        if let type = JotClipboardText.formattedOnlyType(pasteboard.types) { return JotClipboard.formattedText(pasteboard, type: type) }
         if pasteboard.hasStrings { return pasteboard.string }
         if pasteboard.hasURLs { return pasteboard.url?.absoluteString }
         return nil
@@ -295,6 +294,13 @@ struct KeyboardClipboardTracker {
 
     func markPasted(pasteboard: UIPasteboard = .general) {
         defaults?.set(pasteboard.changeCount, forKey: Key.usedChange)
+    }
+
+    /// Jot: what the chip remembers about a copy, for a dictation's record.
+    func jotHistory(of change: Int) -> (pasted: Bool, firstSeen: Date?) {
+        let pasted = defaults?.object(forKey: Key.usedChange) != nil && defaults?.integer(forKey: Key.usedChange) == change
+        let seen = defaults?.integer(forKey: Key.seenChange) == change ? defaults?.double(forKey: Key.seenAt) : nil
+        return (pasted, seen.map(Date.init(timeIntervalSince1970:)))
     }
 
     private func hasFreshCopy(pasteboard: UIPasteboard, now: Date) -> Bool {

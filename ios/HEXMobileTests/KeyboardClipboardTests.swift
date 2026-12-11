@@ -59,6 +59,32 @@ final class KeyboardClipboardTests: XCTestCase {
         XCTAssertNil(KeyboardClipboardTracker.read(pasteboard))
     }
 
+    func testACopyWithOnlyFormattedTextPastesAsPlainText() throws {
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        let tracker = KeyboardClipboardTracker(defaults: defaults)
+        let markup = Data("<p>First</p><ul><li>one</li></ul>".utf8)
+        let archive = try PropertyListSerialization.data(
+            fromPropertyList: ["WebMainResource": ["WebResourceData": markup]], format: .binary, options: 0
+        )
+        let rich = NSAttributedString(string: "First\nsecond")
+        let range = NSRange(location: 0, length: rich.length)
+        let rtf = try rich.data(from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+        let rtfd = try rich.data(from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+        for (type, data, expected) in [
+            ("public.html", markup, "First\n\n• one"), ("com.apple.webarchive", archive, "First\n\n• one"),
+            ("public.rtf", rtf, "First\nsecond"), ("com.apple.flat-rtfd", rtfd, "First\nsecond"),
+        ] {
+            pasteboard.items = [[type: data]]
+            XCTAssertEqual(tracker.offer(
+                textContentType: nil, keyboardType: .default, autocorrectionType: .default, fieldIsEmpty: true,
+                hasFullAccess: true, appleKeyboardRoute: { _ in .next }, pasteboard: pasteboard
+            ), .paste, type)
+            XCTAssertEqual(KeyboardClipboardTracker.read(pasteboard), expected, type)
+            XCTAssertTrue(JotClipboard.evidence(pasteboard: pasteboard, tracker: tracker).types.contains(type), type)
+        }
+    }
+
     func testAPasteThatAskedPointsToTheSettingAFewTimes() {
         let tracker = KeyboardClipboardTracker(defaults: defaults)
         XCTAssertFalse(tracker.needsAllowPasteSetting)
