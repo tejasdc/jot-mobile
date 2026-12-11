@@ -95,6 +95,7 @@ struct HEXMobileApp: App {
             openPage: $openPage,
             homeRequests: homeRequests
         )
+        .modifier(JotLaunchLoading(openedFromKeyboard: openedFromKeyboard))
         .onOpenURL { url in
             // What's new waits for an open that no link asked for.
             WhatsNew.openedByLink = true

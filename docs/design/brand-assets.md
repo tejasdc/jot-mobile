@@ -6,6 +6,27 @@
 
 ---
 
+## 0. Gari artwork (Dec 2026): icon, keyboard key, animations
+
+Tejas chose the curled sheet and feather, in colour. It replaces the `J.` as the app icon and as the key on both keyboards; the app is still named Jot, and Ledger's colours, wordmark and space-bar signature stay. Sections 1, 5 and 6 describe the retired `J.` icon (the `J.` mark still shows in onboarding and the Live Activity).
+
+Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-astra/production/README.md). The app uses copies; re-copy when the source changes.
+
+| In the app | Files |
+|---|---|
+| App icon: light, dark, tinted (opaque RGB 1024) | `ios/HEXMobile/Assets.xcassets/AppIcon.appiconset/` |
+| Key at rest, 40 pt, original colour | `ios/HEXShared/Jot/Art/JotArt.xcassets/gari-key` |
+| Key listening, writing, done | `ios/HEXShared/Jot/Art/gari-key-*.png` |
+| App listening, processing, loading | `ios/HEXMobile/Jot/Art/gari-app-*.png` |
+
+`JotGariSheet` carries the values of `motion/frames.json`. Reduce Motion shows one still frame. Decoded in memory, at 4 bytes a pixel: key at rest 56 KB (3×), listening or writing 1.3 MB each, done 0.66 MB, each app sheet 7.5 MB. The keyboard never loads an app sheet.
+
+- The full keyboard hides the key while recording and puts ✓ in its spot, so listening and writing play there, with a small ✓ badge while it can be tapped to finish. While the mic starts, Hex's spinner stays.
+- The loading loop stays 1.2 s on a launch from the Home Screen, goes at a tap, and is skipped when the keyboard opens the app to record.
+- Not used yet: the Icon Composer layers in `composer/`.
+
+---
+
 ## 1. Visual signature
 
 A warm serif **`J.`** set on a dark ink ground, crossed by three hairline ledger rules.

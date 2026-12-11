@@ -24,13 +24,11 @@ struct LedgerOnboardingDemoKey: View {
     let isActive: Bool
 
     var body: some View {
-        HexMarkView(
-            size: 16,
-            color: isActive ? JotLedger.ink : HexTheme.textBase,
-            coreColor: isActive ? JotLedger.ink : nil
-        )
-        .frame(width: 34, height: 30)
-        .background(isActive ? JotLedger.amber : Color.white.opacity(0.09), in: Capsule())
+        JotSprite(sheet: isActive ? .keyListening : nil, still: JotKeyArt.idle)
+            .frame(width: 30, height: 30)
+            .frame(width: 34, height: 30)
+            .background(Color.white.opacity(isActive ? 0.18 : 0.09), in: Capsule())
+            .accessibilityHidden(true)
     }
 }
 
