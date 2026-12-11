@@ -21,7 +21,14 @@ Review, then the owner's own with a higher build number, so his phone is always 
 `python scripts/testflight-public.py` (no arguments, on the Mac) prints the link.
 His guide and samples are in `ios/personal/`; the app's built-in ones are neutral.
 
-Link: (record here once Apple issues it)
+[Join the public Jot TestFlight beta](https://testflight.apple.com/join/26kKxD21).
+The link offers builds after Apple clears them for external testing.
+
+For an independent package inspection, set a distinct build number and output folder
+for each variant and run `scripts/testflight.sh --prepare-only --public` and
+`scripts/testflight.sh --prepare-only`. With the same numbers and folders, run
+`--publish-prepared --public` followed by `--publish-prepared` after validating both
+packages. The upload step checks the IPA and its release manifest again.
 
 ## Ship a build
 
