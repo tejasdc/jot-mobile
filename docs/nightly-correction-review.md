@@ -18,6 +18,15 @@ iPhone app" to fix it.
 Start each run with `python3 scripts/jot-health.py` (`--text` to read the dictations): it counts
 engines, fallbacks, speech list, rewrites and corrections, and lists what is not working.
 
+## Judging and log
+
+`python3 scripts/jot-corrections.py` lists unjudged corrections with its own guess; record
+yours with `judge KEY CLASS` (the keys it prints), then read `agreement`. When it has agreed
+nearly always for weeks, tell him the review can be retired. Add a dated entry to
+[the log](nightly-correction-log.md) when something changed. **The repository is public**: no
+dictated words or names go in it. After publishing a term, check the next runs' records for
+the swaps it made and remove one that replaced a right word.
+
 ## Publishing
 
 Root-only socket `/run/thinkering/session-capabilities.sock`:
