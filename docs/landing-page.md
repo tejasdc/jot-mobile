@@ -35,7 +35,7 @@ On 2026-12-11 a browser that had the page open paired the new HTML with the prev
 
 - **Every file the page loads has a hash of its contents in its name** (`landing/built/style.<hash>.css`, and the same for pictures, the video and the font). `landing/build.py` writes them and refuses to finish if the HTML loads anything of its own under an unhashed name. Edit the sources in `landing/` and `landing/assets/`; never edit `landing/built/`.
 - **Only the HTML is asked about again.** `_headers` (written by the build, published with the page) tells Cloudflare Pages to serve the page as `no-cache` and the hashed files as immutable for a year.
-- **Earlier publishes stay published.** `landing/published.json` lists the files of the last six publishes, and the build keeps them in `landing/built/` and in the public file list, so a tab opened before a deploy still gets the stylesheet and pictures its HTML named. A `404.html` makes any other missing address answer “not found” instead of the page itself.
+- **Earlier publishes stay published.** `landing/published.json` lists the files of the last six publishes (run `python3 landing/build.py --record-publish` right after each deploy and commit the result), and the build keeps them in `landing/built/` and in the public file list, so a tab opened before a deploy still gets the stylesheet and pictures its HTML named. A `404.html` makes any other missing address answer “not found” instead of the page itself.
 
 Nothing on the page may wait for a scroll or a script before it shows: sections are never taller than 900 px unless their words need it, the picture loads eagerly, the headline and button are painted at once, and the only script starts the hero film and its Play/Pause button.
 
@@ -45,6 +45,7 @@ Nothing on the page may wait for a scroll or a script before it shows: sections 
 node landing/returning-visitor-check.mjs before tmp/returning   # before the deploy: visit the live page as a desktop and a phone visitor
 # ... assemble and deploy as above ...
 node landing/returning-visitor-check.mjs after tmp/returning    # after: reload normally in the same profiles; exits 1 on a fault
+python3 landing/build.py --record-publish                        # remember this publish's files, then commit and push
 ```
 
 It keeps two Chrome profiles (a 2350 px wide Retina window and a phone), so their caches hold what a real visitor’s would. After the deploy it reloads without a hard refresh, screenshots both, and fails if any file is loaded under an unhashed name or without the immutable header, the stylesheet did not apply, a column of words is squeezed, anything is hidden, a picture is missing, the page scrolls sideways, the footer overlaps, the hero animation is not playing or its Play/Pause button does not say so, or the TestFlight button disagrees with what Apple’s invite page says. Look at the two `after-*.png` screenshots before reporting the publish done. `--pin landing/style.css=<old file>` replays the 2026-12-11 failure by answering that address from an old stylesheet, as a browser cache would.

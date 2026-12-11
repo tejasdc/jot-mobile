@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 from string import Template
+import sys
 
 source = Path(__file__).resolve().parent
 output = source.parent
@@ -114,10 +115,11 @@ headers = """/
 )
 
 current = sorted({*paths.values(), licence})
-if not history or history[0] != current:
+# Only a real publish is remembered: run `landing/build.py --record-publish` after the deploy.
+if "--record-publish" in sys.argv and (not history or history[0] != current):
     history.insert(0, current)
 history = history[:KEPT_PUBLISHES]
-kept = sorted({path for publish_files in history for path in publish_files})
+kept = sorted({*current, *(path for publish_files in history for path in publish_files)})
 missing = [path for path in kept if not (output / path).is_file()]
 if missing:
     raise SystemExit(f"published.json names files that are gone; restore them from git: {', '.join(missing)}")

@@ -39,3 +39,6 @@ tmp/
 
 # Design-check scratch from the landing page gate
 .taste-skill/
+
+# Wrangler scratch
+.wrangler/
