@@ -1388,15 +1388,27 @@ final class KeyboardLocalDictation {
         return true
     }
 
-    /// On every poll while this keyboard shows: a recording hidden by it, or by an earlier
-    /// keyboard in this process, carries on here or ends.
-    func jotResumeHidden(in host: UIView, document: UUID?) {
+    /// On every poll while this keyboard shows: notes the field being recorded in, and a
+    /// recording hidden by it, or by an earlier keyboard in this process, carries on here or ends.
+    func jotFollowField(_ field: JotField, in host: UIView) {
         guard let hidden = Self.jotHidden, case .active(let state) = hidden.session,
-              let since = state.job.jot.hiddenSince else { return }
-        switch JotHiddenRecording.onReturn(
-            startedIn: state.job.document, now: document, onScreen: host.window != nil,
+              let since = state.job.jot.hiddenSince else {
+            if case .active(let state) = session, state.job.jot.hiddenSince == nil {
+                var seen = field
+                // Type as I speak's words change the text and come out again as the keyboard hides.
+                if liveText?.typesIntoField == true { seen.text = nil }
+                state.job.jot.field = seen
+            }
+            return
+        }
+        let was = state.job.jot.field
+        let decision = JotHiddenRecording.onReturn(
+            startedIn: was, now: field, onScreen: host.window != nil,
             hiddenFor: Date().timeIntervalSince1970 - since
-        ) {
+        )
+        guard decision != .wait else { return }
+        KeyboardProbeLog.shared.write("returning to a hidden recording: same document \(was?.document == field.document), same kind \(was?.kind == field.kind), same text \(was?.text == field.text)")
+        switch decision {
         case .wait:
             return
         case .end(let reason):

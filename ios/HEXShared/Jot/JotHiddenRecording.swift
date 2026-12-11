@@ -2,6 +2,9 @@ import Foundation
 #if canImport(AVFAudio)
 import AVFAudio
 #endif
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Why a keyboard recording ended, on its dictation record.
 nonisolated enum JotRecordingEnd: String, Codable, Sendable {
@@ -28,9 +31,48 @@ nonisolated enum JotRecordingEnd: String, Codable, Sendable {
     case keyboardEnded
 }
 
+/// What a keyboard can tell of the field it is in. UIKit's document identifier alone isn't
+/// enough: the same text field gets a new one after losing focus or after its app went to the
+/// background (iOS 27.2 Simulator), so the kind of box and the text at the cursor count too.
+/// Held in memory only. Two empty boxes of one kind look the same; nothing goes into either
+/// until he taps Done there.
+nonisolated struct JotField: Equatable, Sendable {
+    var document: UUID?
+    /// Keyboard type, return key, capitalization, autocorrection and content type.
+    var kind: String
+    /// The text before and after the cursor; nil where it can't be compared.
+    var text: [String]?
+
+    func isSame(as other: JotField) -> Bool {
+        if let document, document == other.document { return true }
+        guard kind == other.kind else { return false }
+        guard let text, let others = other.text else { return true }
+        return text == others
+    }
+}
+
+#if canImport(UIKit)
+extension JotField {
+    @MainActor
+    init(_ proxy: any UITextDocumentProxy, document: UUID?) {
+        let traits: [Any?] = [
+            proxy.keyboardType?.rawValue, proxy.returnKeyType?.rawValue, proxy.autocapitalizationType?.rawValue,
+            proxy.autocorrectionType?.rawValue, proxy.textContentType ?? nil,
+        ]
+        self.init(
+            document: document,
+            kind: traits.map { $0.map { "\($0)" } ?? "-" }.joined(separator: " "),
+            text: [proxy.documentContextBeforeInput ?? "", proxy.documentContextAfterInput ?? ""]
+        )
+    }
+}
+#endif
+
 /// What one recording's record says of how it ended and the time it spent hidden.
 nonisolated struct JotRecordingNotes: Equatable, Sendable {
     var ended: JotRecordingEnd?
+    /// The field as the keyboard last saw it while recording on screen.
+    var field: JotField?
     private(set) var hides = 0
     private(set) var hiddenSeconds: TimeInterval = 0
     /// Audio that arrived while hidden: less than `hiddenSeconds` is what iOS withheld.
@@ -66,13 +108,12 @@ nonisolated enum JotHiddenRecording {
     }
 
     /// What the keyboard now showing does with a hidden recording. Until its view is in a
-    /// window (`onScreen`) the field may not be named yet; one still unnamed then counts as the
-    /// same one.
-    static func onReturn(startedIn: UUID?, now field: UUID?, onScreen: Bool, hiddenFor: TimeInterval) -> Return {
+    /// window (`onScreen`) its field may not be connected yet.
+    static func onReturn(startedIn: JotField?, now field: JotField, onScreen: Bool, hiddenFor: TimeInterval) -> Return {
         if hiddenFor >= window { return .end(.keyboardHidden) }
-        guard let startedIn, field != startedIn else { return .resume }
         guard onScreen else { return .wait }
-        return field == nil ? .resume : .end(.fieldChanged)
+        guard let startedIn else { return .resume }
+        return startedIn.isSame(as: field) ? .resume : .end(.fieldChanged)
     }
 
     private static let heldKey = "jot.hiddenRecording.held"

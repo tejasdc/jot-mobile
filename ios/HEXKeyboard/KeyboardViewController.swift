@@ -1015,7 +1015,7 @@ final class KeyboardViewController: UIInputViewController {
             logDictationEdits.tick()
         }
 
-        if isShown { localDictation.jotResumeHidden(in: view, document: currentDocument) }
+        if isShown { localDictation.jotFollowField(JotField(textDocumentProxy, document: currentDocument), in: view) }
         localDictation.healIfStalled(now: now)
         let localSnapshot = localDictation.snapshot(now: now)
         let appSnapshot = bridge.snapshot()
