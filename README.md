@@ -41,8 +41,15 @@ Jot, the app's earlier name, so that updates install over it and its data surviv
 iOS 18 or later. Dictating inside the keyboard needs iOS 26; My style and
 spoken instructions need Apple Intelligence.
 
-## Licence
+## Free and open source
+
+Gari is free and open source under the [MIT licence](LICENSE): use it, change it, share it.
+
+## Acknowledgements
 
 Gari is built on [Hex for iPhone](https://github.com/anomalyco/hex) by Anomaly
-(MIT, Copyright 2026 Christopher Langton; the licence is in [ios/LICENSE](ios/LICENSE) and
-in Settings › Acknowledgements).
+(MIT, Copyright 2026 Christopher Langton; its licence is kept in [ios/LICENSE](ios/LICENSE)).
+Speech recognition runs on [FluidAudio](https://github.com/FluidInference/FluidAudio) with
+NVIDIA's Parakeet models, and the ಗರಿ lettering is set in Noto Serif Kannada. Every
+third-party licence is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the
+app under Settings › Acknowledgements.
