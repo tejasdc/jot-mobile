@@ -5,11 +5,19 @@
 - Main app bundle ID: `com.jot.mobile.Jot`
 - Keyboard extension: `com.jot.mobile.Jot.Keyboard`
 - Widget extension: `com.jot.mobile.Jot.Widget`
+- Notification extension: `com.jot.mobile.Jot.Notifications` (opens pushed verification codes)
 - Shared App Group: `group.com.jot.mobile.shared`
 - Apple Developer team: `6966SNKBNF`
 - App Store Connect app: `6763163205`; internal beta group `internal` (gets every build)
 
 Only the main app has an App Store Connect record; the extensions ride inside it.
+
+Signing is automatic: the archive registers a new extension's ID, Push Notifications on the
+app, the App Group and the keychain group `com.jot.mobile.Jot.codes` (app and notification
+extension only) with the App Store Connect key. The app's entitlements file says
+`aps-environment` `development`; the App Store export signs it `production`, and a Release
+build tells the server `production`. The server sends with an Apple push key of this team,
+which lives on the server and is not part of the build.
 
 ## Public link
 

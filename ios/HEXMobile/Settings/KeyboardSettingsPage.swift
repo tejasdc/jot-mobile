@@ -147,6 +147,8 @@ struct KeyboardSettingsPage: View {
                 )
             }
 
+            JotCodesSettingsCard()
+
             // Layout: mode, languages, Hex key placement, number row.
             SettingsCard {
                 SettingsAdaptiveRow(

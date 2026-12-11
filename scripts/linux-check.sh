@@ -41,16 +41,16 @@ ios="$repo/ios/HEXShared"
 cp "$ios"/DictationPipeline.swift \
   "$ios"/OnceGate.swift "$ios"/Formatting/*.swift "$ios"/Romanizers/*.swift \
   "$ios"/Jot/SpokenCommands.swift "$ios"/Jot/MyStyle.swift "$ios"/Jot/OnDeviceWriter.swift \
-  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$ios"/Jot/JotHiddenText.swift "$ios"/Jot/JotClipboardText.swift \
+  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$ios"/Jot/JotHiddenText.swift "$ios"/Jot/JotClipboardText.swift "$ios"/Jot/JotCodeStore.swift \
   "$repo"/ios/HEXMobile/Jot/DictationUploadQueue.swift "$repo"/ios/HEXMobile/Jot/DictationUploadAudio.swift \
   "$ios"/DictationEditInference.swift "$ios"/DictationEditTracker.swift "$ios"/Jot/JotWordDiff.swift "$ios"/Jot/JotDictationCopy.swift "$src/"
-cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$tests/"
+cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$repo/ios/HEXMobileTests/JotCodeStoreTests.swift" "$tests/"
 cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
 # Linux XCTest can't run a synchronous main-actor test.
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift
 
 sed -i '/^import NaturalLanguage/d; s/^import Darwin$/import Glibc/' "$src"/*.swift
-sed -i 's/\[\.atomic, \.completeFileProtectionUntilFirstUserAuthentication\]/[.atomic]/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift"
+sed -i 's/\[\.atomic, \.completeFileProtectionUntilFirstUserAuthentication\]/[.atomic]/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift" "$src/JotCodeStore.swift"
 sed -i 's/FileManager\.default\.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge\.appGroup)?/Optional(FileManager.default.temporaryDirectory)?/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift"
 
 printf '%s\n' '// swift-tools-version: 6.0' 'import PackageDescription' \

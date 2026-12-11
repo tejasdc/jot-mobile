@@ -51,7 +51,7 @@ actor DictationUploader {
         }
     }
 
-    private nonisolated static var token: String? {
+    nonisolated static var token: String? {
         guard let file = Bundle.main.url(forResource: "jot-dictation", withExtension: "token"),
               let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
         let token = text.trimmingCharacters(in: .whitespacesAndNewlines)

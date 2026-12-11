@@ -257,6 +257,16 @@ def normalize_project(path):
             reason = "        # Jot: My style and spoken commands use the on-device model in the keyboard too.\n" if key == "OTHER_LDFLAGS" else ""
             project.after((*KEYBOARD, *BASE, anchor), f"{reason}        {key}: $(inherited) {options}\n")
 
+    # Jot: verification codes his server pushes reach the keyboard through this extension.
+    notifications = ("targets", "HEXNotifications")
+    if not project.section(notifications, optional=True):
+        start, _, end = canonical.section(notifications)
+        start = prior_comments(canonical.text, start, 2, "#")
+        at = prior_comments(project.text, project.section(TESTS)[0], 2, "#")
+        project.text = project.text[:at] + canonical.text[start:end] + project.text[at:]
+        project.change_body((*APP, "dependencies"),
+                            lambda body: body + "      - target: HEXNotifications\n        embed: true\n")
+
     header = "# Jot's iPhone app: Hex for iPhone, rebranded (see ../AGENTS.md). Target and folder\n# names stay Hex's so Hex's later fixes keep merging.\n"
     if not project.text.startswith(header):
         project.text = header + project.text
@@ -374,6 +384,16 @@ def upload_task_plist(text):
     return replace_span(text, first, keys + first[0])
 
 
+def push_entitlements(text):
+    """The app receives pushes and shares its code keys with the notification extension."""
+    if "<key>aps-environment</key>" in text:
+        return text
+    groups = one(text, r"^\t<key>com\.apple\.security\.application-groups</key>\n", "HEXMobile.entitlements: app groups")
+    keys = ("\t<key>aps-environment</key>\n\t<string>development</string>\n"
+            "\t<key>keychain-access-groups</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.codes</string>\n\t</array>\n")
+    return replace_span(text, groups, keys + groups[0])
+
+
 def transform(ios):
     """Return the number of changed files, or raise an error naming a drifted anchor."""
     project = ios / "project.yml"
@@ -385,6 +405,7 @@ def transform(ios):
         ("HEXMobile/Settings/PrivacySettingsPage.swift", lambda text: remove_feedback(text, upstream, "PrivacySettingsPage.swift")),
         ("HEXMobile/WhatsNew/WhatsNew.swift", whats_new),
         ("HEXMobile/Info.plist", upload_task_plist),
+        ("HEXMobile/HEXMobile.entitlements", push_entitlements),
     ):
         path = ios / name
         original = read(path)

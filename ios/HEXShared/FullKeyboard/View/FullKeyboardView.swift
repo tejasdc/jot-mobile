@@ -635,6 +635,7 @@ final class FullKeyboardView: UIView {
         engine.configureForField()
         refreshReturnKey()
         applyAppearance()
+        JotCodes.shared.appeared(on: self)
         refreshStrip()
         dismissStyleMenu()
         if allowsHaptics() {
@@ -655,6 +656,7 @@ final class FullKeyboardView: UIView {
     /// Releases transient popups and idle Metal panels when the keyboard hides while keeping the
     /// core key plane and lexicon warm for instant re-appearance.
     func keyboardDidDisappear() {
+        JotCodes.shared.hidden(self)
         closeEmojiPanel()
         dismissStyleMenu()
         plane.cancelAllTouches()
@@ -891,6 +893,7 @@ final class FullKeyboardView: UIView {
         if model.hasFullAccess, model.offeredDictation != nil {
             if clipboardOffer?.leadsToAppleKeyboard != true { clipboardOffer = .dictation }
         }
+        clipboardOffer = jotCodeOffer(over: clipboardOffer)
         stripOffer = clipboardOffer
         let quiet = lastDictation != nil || status != nil || clipboardOffer != nil
         let contextTail = String((engine.typingContext ?? engine.textBefore ?? "").suffix(48))
