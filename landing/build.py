@@ -30,7 +30,7 @@ def beta(status_id: str) -> str:
     The button is a link only while Apple is accepting testers on the public invite
     (`testFlightOpen`); the returning-visitor check compares that with Apple's own page.
     """
-    status = html.escape(testflight_status or "Open beta, installed through Apple’s TestFlight app.")
+    status = html.escape(testflight_status or "Public beta on TestFlight. Free and open source under MIT.")
     if testflight_open:
         action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
     else:
@@ -95,6 +95,21 @@ local = [
 unhashed = [ref for ref in local if not fingerprinted.match(ref)]
 if unhashed:
     raise SystemExit(f"These files are loaded without a content hash: {', '.join(unhashed)}")
+
+# docs/FEATURES.md ranks what Gari does. Every feature ranked 1 or 2 there must be on the page,
+# found by the words in its "Page text" column, so a top feature cannot silently drop off.
+features = (output / "docs" / "FEATURES.md").read_text()
+seen = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page))).lower()
+missing_features = []
+for row in features.splitlines():
+    cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+    if len(cells) == 6 and cells[0] in ("1", "2"):
+        if not cells[5]:
+            raise SystemExit(f"docs/FEATURES.md: the rank {cells[0]} feature “{cells[1]}” has no page text to look for.")
+        if cells[5].lower() not in seen:
+            missing_features.append(f"{cells[1]} (looked for “{cells[5]}”)")
+if missing_features:
+    raise SystemExit("The page is missing top features from docs/FEATURES.md: " + "; ".join(missing_features))
 
 # Cloudflare Pages reads this: the page is checked with the server on every visit, and the
 # hashed files, whose names change whenever their contents do, are kept for a year.
