@@ -141,6 +141,8 @@
     (() => {
       const film = document.getElementById('hero-film');
       if (!film) return;
+      film.defaultPlaybackRate = 0.5;
+      film.playbackRate = film.defaultPlaybackRate;
       const still = matchMedia('(prefers-reduced-motion: reduce)');
       const rest = () => { if (still.matches) { film.removeAttribute('autoplay'); film.pause(); } };
       rest(); still.addEventListener('change', rest);
