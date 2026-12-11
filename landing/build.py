@@ -33,7 +33,7 @@ def beta(status_id: str) -> str:
     if testflight_open:
         action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
     else:
-        action = f'<button class="button" type="button" disabled data-testflight="closed" aria-describedby="{status_id}">Get it on TestFlight</button>'
+        action = f'<button class="button" type="button" disabled data-testflight="closed" data-invite="{testflight}" aria-describedby="{status_id}">Get it on TestFlight</button>'
     return f'{action}<p class="beta-status" id="{status_id}">{status}</p>'
 
 
