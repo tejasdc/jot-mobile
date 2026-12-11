@@ -1,5 +1,19 @@
 # TestFlight Runbook
 
+## Install directly from the Mac
+
+For iteration and “install it on my phone”, run `./dev.sh` on the Mac. It defaults to
+jPhone. Set `JOT_DEVICE_ID` to install on another paired development phone. The phone
+needs Developer Mode and a live Wi-Fi or cable connection to the Mac.
+
+The script builds Release with development signing and the personal vocabulary, dictation
+and My Style configuration used by personal TestFlight. The app registers for Apple's
+development push service. The script verifies the signed push entitlement, installs the app
+and its extensions, reads back the installed build number, and launches it.
+
+A direct install replaces the TestFlight copy. Reinstall Gari from TestFlight to go back.
+Use TestFlight for the public group and the daily known-good build.
+
 ## Identifiers
 
 - Main app bundle ID: `com.jot.mobile.Jot`
@@ -17,7 +31,7 @@ app and two keychain groups with the App Store Connect key: `com.jot.mobile.Jot.
 (app and notification extension, the pairing keys) and `com.jot.mobile.Jot.codes`
 (notification extension and keyboard, the pushed code). The app's entitlements file says
 `aps-environment` `development`; the App Store export signs it `production`, and a Release
-build tells the server `production`. The server sends with an Apple push key of this team,
+TestFlight build tells the server `production`. The server sends with an Apple push key of this team,
 which lives on the server and is not part of the build.
 
 The notification extension has no App Group, on purpose: signing with the App Store Connect

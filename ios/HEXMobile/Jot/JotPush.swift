@@ -57,11 +57,9 @@ enum JotPairing {
     static let callbackScheme = "jot-pair"
     private static let page = URL(string: "https://thnkr.ing/jot/pair")!
     private static let tokenURL = URL(string: "https://thnkr.ing/api/jot/devices/token")!
-    #if DEBUG
-    private static let environment = "development"
-    #else
-    private static let environment = "production"
-    #endif
+    private static let environment =
+        Bundle.main.object(forInfoDictionaryKey: "JOTPushEnvironment") as? String == "development"
+        ? "development" : "production"
 
     static func pageURL(
         token: Data,

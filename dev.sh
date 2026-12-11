@@ -1,73 +1,59 @@
 #!/usr/bin/env bash
-# Build Jot for iPhone and sideload it via devicectl.
-#
-# Usage:
-#   export JOT_DEVICE_ID=<Identifier from `xcrun devicectl list devices`>
-#   ./dev.sh
-#
-# Requires: xcodegen 2.46.0+, xcbeautify, Xcode 26+.
-
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+repo="$PWD"
+phone="${JOT_DEVICE_ID:-1C834FA9-A3D5-5EC5-8397-086AC2677797}"
+bundle=com.jot.mobile.Jot
+export PATH="$HOME/Library/Caches/jot-build/tools/xcodegen/bin:/opt/homebrew/bin:$PATH"
+umask 077
+scratch="$(mktemp -d)"
+trap 'clear_provisioned; rm -r "$scratch"' EXIT
+source scripts/personal-build.sh
 
-cd "$(dirname "$0")"
+if ! xcrun devicectl device info details --device "$phone" --timeout 15 --json-output "$scratch/device.json"; then
+  echo "The iPhone did not answer this Mac. Retry when it is awake and on the same Wi-Fi, or connected by cable." >&2
+  exit 1
+fi
+udid="$(/usr/bin/plutil -extract result.hardwareProperties.udid raw "$scratch/device.json")"
+team="${JOT_DEVELOPMENT_TEAM:-6966SNKBNF}"
+key_id="${ASC_KEY_ID:-385K95QB3F}"
+issuer="${ASC_ISSUER_ID:-51dde00d-7d01-49ec-af08-a750c91bfc29}"
+key="${ASC_KEY_PATH:-$HOME/.appstoreconnect/private_keys/AuthKey_${key_id}.p8}"
+test -f "$key"
+build="$(date -u +%Y%m%d%H%M%S)"
+derived="${JOT_DERIVED_DATA_PATH:-$repo/tmp/DerivedData-dev}"
+mkdir -p "$repo/build-logs"
+log="$repo/build-logs/dev-$build.log"
 
-BUNDLE_ID="com.jot.mobile.Jot"
-BUILD_LOG_DIR="build-logs"
-
-if [[ -z "${JOT_DEVICE_ID:-}" ]]; then
-  echo "error: JOT_DEVICE_ID is not set."
-  echo
-  echo "  xcrun devicectl list devices"
-  echo "  export JOT_DEVICE_ID=<Identifier column value>"
+clear_provisioned
+provision_personal_build
+./build.sh
+if ! xcodebuild build -project ios/HEXMobile.xcodeproj -scheme HEXMobile -configuration Release \
+  -destination "id=$udid" -derivedDataPath "$derived" \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  -authenticationKeyPath "$key" -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer" \
+  "DEVELOPMENT_TEAM=$team" "CURRENT_PROJECT_VERSION=$build" JOT_PUSH_ENVIRONMENT=development \
+  > "$log" 2>&1; then
+  grep -E 'error:|BUILD FAILED' "$log" >&2 || true
+  echo "Build failed. Full log: $log" >&2
   exit 1
 fi
 
-for bin in xcodegen xcbeautify xcodebuild; do
-  if ! command -v "$bin" >/dev/null 2>&1; then
-    echo "error: $bin not found on PATH. Install with 'brew install xcodegen xcbeautify' or Xcode."
-    exit 1
-  fi
+app="$derived/Build/Products/Release-iphoneos/Jot.app"
+test "$(/usr/bin/plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$build"
+test "$(/usr/bin/plutil -extract JOTPushEnvironment raw "$app/Info.plist")" = development
+/usr/bin/codesign -d --xml --entitlements :- "$app" > "$scratch/entitlements.plist" 2>/dev/null
+test "$(/usr/bin/plutil -extract aps-environment raw "$scratch/entitlements.plist")" = development
+for extension in HEXKeyboard HEXWidgets HEXNotifications; do
+  test "$(/usr/bin/plutil -extract CFBundleVersion raw "$app/PlugIns/$extension.appex/Info.plist")" = "$build"
 done
 
-mkdir -p "$BUILD_LOG_DIR"
-BUILD_LOG="$BUILD_LOG_DIR/dev-$(date +%Y%m%d-%H%M%S).log"
-
-echo "==> xcodegen"
-./build.sh
-
-echo "==> xcodebuild (log: $BUILD_LOG)"
-DERIVED="$PWD/tmp/DerivedData-dev"
-set +e
-xcodebuild \
-  -project ios/HEXMobile.xcodeproj \
-  -scheme HEXMobile \
-  -destination "id=$JOT_DEVICE_ID" \
-  -derivedDataPath "$DERIVED" \
-  -configuration Debug \
-  -allowProvisioningUpdates \
-  build 2>&1 | tee "$BUILD_LOG" | xcbeautify
-BUILD_STATUS=${PIPESTATUS[0]}
-set -e
-if [[ "$BUILD_STATUS" -ne 0 ]]; then
-  echo "error: xcodebuild failed. Full log: $BUILD_LOG"
-  exit "$BUILD_STATUS"
-fi
-
-APP_PATH="$DERIVED/Build/Products/Debug-iphoneos/Jot.app"
-if [[ ! -d "$APP_PATH" ]]; then
-  echo "error: no Jot.app at $APP_PATH"
+xcrun devicectl device install app --device "$phone" "$app"
+xcrun devicectl device info apps --device "$phone" --filter "bundleIdentifier == '$bundle'" --json-output "$scratch/apps.json"
+installed="$(/usr/bin/plutil -extract result.apps.0.bundleVersion raw "$scratch/apps.json")"
+if [[ "$installed" != "$build" ]]; then
+  echo "Installed build $installed differs from the new build $build." >&2
   exit 1
 fi
-echo "==> product: $APP_PATH"
-
-echo "==> devicectl install ($JOT_DEVICE_ID)"
-xcrun devicectl device install app --device "$JOT_DEVICE_ID" "$APP_PATH"
-
-echo "==> devicectl launch $BUNDLE_ID"
-xcrun devicectl device process launch --device "$JOT_DEVICE_ID" "$BUNDLE_ID"
-
-cat <<EOF
-
-done. Tail logs in Console.app (select iPhone, filter process = Jot) or:
-  idevicesyslog | grep -iE 'Jot(|Keyboard|Widget)'
-EOF
+echo "Verified installed Gari build $installed"
+xcrun devicectl device process launch --device "$phone" "$bundle"

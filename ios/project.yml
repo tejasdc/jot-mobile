@@ -70,6 +70,7 @@ targets:
                 - application/vnd.anomaly.hex-words+json
         NSMicrophoneUsageDescription: Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.
         NSSpeechRecognitionUsageDescription: Gari uses Apple's on-device speech recognition to turn what you say into text.
+        JOTPushEnvironment: $(JOT_PUSH_ENVIRONMENT)
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -104,6 +105,11 @@ targets:
         PRODUCT_NAME: Jot
         # The module stays HEX so Hex's tests keep importing it.
         PRODUCT_MODULE_NAME: HEX
+      configs:
+        Debug:
+          JOT_PUSH_ENVIRONMENT: development
+        Release:
+          JOT_PUSH_ENVIRONMENT: production
     scheme:
       gatherCoverageData: false
       testTargets:

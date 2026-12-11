@@ -24,7 +24,9 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
   compiles the pipeline and runs the command and My style tests in Docker; it does not
   type-check the UI or the Apple model code.
 - Use a real iPhone for acceptance: the Simulator has no microphone or Neural Engine.
-- Release: [the TestFlight runbook](docs/testflight.md), under Jot's existing App Store
+- For iteration and “install it on my phone”, use the Mac direct install in
+  [the TestFlight runbook](docs/testflight.md#install-directly-from-the-mac).
+- Public and daily known-good release: [the TestFlight runbook](docs/testflight.md), under Jot's existing App Store
   Connect app. Every release states whether it changed the landing page
   (`JOT_LANDING_DECISION`, runbook "Landing page"); the script refuses without it.
 
