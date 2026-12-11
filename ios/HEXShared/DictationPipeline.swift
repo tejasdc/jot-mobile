@@ -361,7 +361,7 @@ nonisolated struct DictationPipeline: Sendable {
             corrections.filter { !replacedKeys.contains(DictationText.phraseKey($0.heard)) },
             to: replaced
         )
-        let spelled = SoundAlikeSpelling.apply(vocabulary + JotVocabulary().keyboardTerms(), to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
+        let spelled = SoundAlikeSpelling.apply(vocabulary + JotVocabulary().soundAlikeTerms(), to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
         let split = SpokenCommands.split(spelled, trigger: commandTrigger)

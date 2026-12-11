@@ -83,12 +83,15 @@ def main():
         problems.append("no dictation records have arrived")
 
     count = collections.Counter
-    engines = count(r.get("engine") for r in records)
+    # A recording he cancelled or that held no speech says nothing about the engine.
+    heard = [r for r in records if r.get("failure") not in ("Cancelled", "No speech heard.")]
+    print(f"Cancelled or silent: {len(records) - len(heard)}")
+    engines = count(r.get("engine") for r in heard)
     print("Engine:", dict(engines))
-    print("Why not Parakeet:", dict(count(r["parakeetFallback"] for r in records if r.get("parakeetFallback"))))
+    print("Why not Parakeet:", dict(count(r["parakeetFallback"] for r in heard if r.get("parakeetFallback"))))
     parakeet = sum(n for engine, n in engines.items() if engine and "parakeet" in engine.lower())
-    if len(records) >= 5 and parakeet < 0.9 * len(records):
-        problems.append(f"Parakeet served {parakeet} of {len(records)}, under 90%")
+    if len(heard) >= 5 and parakeet < 0.9 * len(heard):
+        problems.append(f"Parakeet served {parakeet} of {len(heard)}, under 90%")
 
     died = [r for r in records if any(not a.get("ended") for a in r.get("attempts") or [])
             and now - r["_date"] > dt.timedelta(minutes=10)]
@@ -99,7 +102,7 @@ def main():
 
     for label, items in (
         ("no audio uploaded", [r for r in records if not r["_audio"] and now - r["_date"] > dt.timedelta(hours=10)]),
-        ("dictation failed", [r for r in records if r.get("failure")]),
+        ("dictation failed", [r for r in heard if r.get("failure")]),
         ("spoken instructions left out", [r for r in records if r.get("instructionFailure")]),
         ("My style fell back to Polished", [r for r in records if r.get("styleFallback")]),
     ):

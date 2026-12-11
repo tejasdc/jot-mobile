@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// His thnkr.ing vocabulary (thesaurus terms, people and learned names) as Jot keeps it on the
 /// phone, and the words Jot has learned that are still to be sent back. One file each in the App
@@ -63,6 +66,22 @@ nonisolated struct JotVocabulary {
         (payload?.entries ?? []).map(\.term).filter { !$0.isEmpty && !Self.everydayWords.contains($0.lowercased()) }
     }
 
+    /// The names dictation may put in by sound. A name that is also an ordinary word ("Queen")
+    /// is left out: sound matching turned "Quen" (Qwen) into it. The keys still know it as his.
+    func soundAlikeTerms() -> [String] {
+        let terms = keyboardTerms()
+        #if canImport(UIKit)
+        return SoundAlikeCache.shared.terms(from: terms) { word in
+            UITextChecker().rangeOfMisspelledWord(
+                in: word, range: NSRange(location: 0, length: word.utf16.count),
+                startingAt: 0, wrap: false, language: "en_US"
+            ).location == NSNotFound
+        }
+        #else
+        return terms
+        #endif
+    }
+
     /// Only the proven rules rewrite dictation. A rule that depends on the next word is left to
     /// thnkr.ing, which can check it.
     func corrections() -> [DictationCorrection] {
@@ -112,5 +131,21 @@ nonisolated struct JotVocabulary {
         guard let folder, let data = try? JSONEncoder().encode(value) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: folder.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+/// Checking a thousand names against the dictionary is done once per list, not per dictation.
+nonisolated private final class SoundAlikeCache: @unchecked Sendable {
+    static let shared = SoundAlikeCache()
+    private let lock = NSLock()
+    private var last: (input: [String], output: [String])?
+
+    func terms(from input: [String], isOrdinary: (String) -> Bool) -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let last, last.input == input { return last.output }
+        let output = input.filter { !isOrdinary($0.lowercased()) }
+        last = (input, output)
+        return output
     }
 }
