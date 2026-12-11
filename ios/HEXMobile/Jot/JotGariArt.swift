@@ -1,23 +1,18 @@
 import SwiftUI
 import UIKit
 
-/// What Gari's quill is doing: writing while it listens, writing quicker and steadier while the
-/// words are transcribed, and lifting back to rest once they are in.
+/// What Gari's quill is doing: writing at an easy hand while it listens, a little quicker and
+/// steadier while the words are transcribed.
 nonisolated enum JotWritingMotion: Equatable, Sendable {
-    case listening, transcribing, done
+    case listening, transcribing
 }
 
-/// The sheet and quill at one size (scripts/gari-art.py cuts both from the Icon Composer layers).
-nonisolated enum JotWritingArt: String, Sendable {
-    /// 120 px, for the 40 pt keys.
-    case key = "gari-key"
-    /// 384 px, for the app's screens. Only the app bundles them.
-    case app = "gari-app"
-
+/// The sheet and quill (scripts/gari-art.py cuts both from the Icon Composer layers), 384 px.
+nonisolated enum JotWritingPictures {
     /// Read from the files, not by name, so UIKit's image cache never keeps them.
-    func decode() -> (sheet: CGImage, quill: CGImage)? {
+    static func decode() -> (sheet: CGImage, quill: CGImage)? {
         func image(_ part: String) -> CGImage? {
-            guard let path = Bundle.main.path(forResource: "\(rawValue)-\(part)", ofType: "png"),
+            guard let path = Bundle.main.path(forResource: "gari-app-\(part)", ofType: "png"),
                   let image = UIImage(contentsOfFile: path)
             else { return nil }
             return (image.preparingForDisplay() ?? image).cgImage
@@ -30,7 +25,8 @@ nonisolated enum JotWritingArt: String, Sendable {
 /// Gari writing. The sheet holds still; the quill crosses it a line at a time, rocking, and ink
 /// appears behind the nib. Two pictures and three drawn lines, all run by Core Animation: no
 /// timer, nothing per frame in this process, and the pictures are decoded off the main thread,
-/// so a dictation never waits for them.
+/// so a dictation never waits for them. Only the app's screens move: on the keyboard the wave
+/// is the one thing that does.
 @MainActor
 final class JotWritingView: UIView {
     // Places are fractions of the art's square, so one set serves every size.
@@ -44,7 +40,6 @@ final class JotWritingView: UIView {
     /// The resting picture, shown while nothing is being written and until the pictures are decoded.
     var still: UIImage? { didSet { stillLayer.contents = still?.cgImage } }
     private(set) var motion: JotWritingMotion?
-    private let art: JotWritingArt
     private let stillLayer = CALayer()
     private let sheetLayer = CALayer()
     private let quillLayer = CALayer()
@@ -55,9 +50,8 @@ final class JotWritingView: UIView {
 
     private var writingLayers: [CALayer] { [sheetLayer] + inkLayers + [quillLayer] }
 
-    init(art: JotWritingArt = .key) {
-        self.art = art
-        super.init(frame: .zero)
+    override init(frame: CGRect) {
+        super.init(frame: frame)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         layer.addSublayer(stillLayer)
@@ -91,9 +85,8 @@ final class JotWritingView: UIView {
         } else if decoded {
             play()
         } else if loading == nil {
-            let art = art
             loading = Task { [weak self] in
-                let pictures = await Task.detached(priority: .userInitiated) { art.decode() }.value
+                let pictures = await Task.detached(priority: .userInitiated) { JotWritingPictures.decode() }.value
                 guard !Task.isCancelled, let self else { return }
                 self.loading = nil
                 guard let pictures else { return }
@@ -151,17 +144,13 @@ final class JotWritingView: UIView {
 
         if UIAccessibility.isReduceMotionEnabled {
             // One picture per state: a line while listening, a full page while transcribing.
-            let written = motion == .listening ? 1 : motion == .transcribing ? Self.lines.count : 0
+            let written = motion == .listening ? 1 : Self.lines.count
             for (index, ink) in inkLayers.enumerated() { ink.isHidden = index >= written }
-            quillLayer.position = inView(written == 0 ? Self.rest : Self.lines[written - 1].to)
+            quillLayer.position = inView(Self.lines[written - 1].to)
             return
         }
 
-        if motion == .done {
-            settle(inView)
-        } else {
-            write(motion == .listening, inView)
-        }
+        write(motion == .listening, inView)
     }
 
     /// A wavy line, the shape the nib follows.
@@ -184,11 +173,12 @@ final class JotWritingView: UIView {
 
     /// Three lines, one after another; the page clears while the quill goes back to the first.
     private func write(_ listening: Bool, _ inView: (CGPoint) -> CGPoint) {
-        let line: CFTimeInterval = listening ? 0.8 : 0.52
-        let hop: CFTimeInterval = listening ? 0.2 : 0.13
-        let back: CFTimeInterval = 0.36
-        let rock: CGFloat = listening ? 0.22 : 0.13 // radians
-        let strokes: CGFloat = listening ? 3 : 2
+        // A calm hand: 0.8 s a line read as hurried.
+        let line: CFTimeInterval = listening ? 1.8 : 1.4
+        let hop: CFTimeInterval = listening ? 0.45 : 0.35
+        let back: CFTimeInterval = listening ? 0.9 : 0.8
+        let rock: CGFloat = listening ? 0.16 : 0.11 // radians
+        let strokes: CGFloat = 2
         let count = Self.lines.count
         let total = Double(count) * line + Double(count - 1) * hop + back
 
@@ -241,54 +231,17 @@ final class JotWritingView: UIView {
     private func loop(_ animation: CAKeyframeAnimation, on target: CALayer, total: CFTimeInterval) {
         animation.duration = total
         animation.repeatCount = .infinity
-        // A loop survives the app or keyboard leaving the screen.
+        // A loop survives the app leaving the screen.
         animation.isRemovedOnCompletion = false
         target.add(animation, forKey: animation.keyPath)
-    }
-
-    /// The quill lifts off the written page and settles where it rests; the ink fades away.
-    /// It waits out the recording panel's closing, which still covers the key when the words go in.
-    private func settle(_ inView: (CGPoint) -> CGPoint) {
-        let times: [NSNumber] = [0, 0.45, 0.75, 1]
-        let rest = Self.rest
-        let begins = layer.convertTime(CACurrentMediaTime(), from: nil) + StripMotion.shrink
-        let moved = CAKeyframeAnimation(keyPath: "position")
-        moved.values = [
-            Self.lines[Self.lines.count - 1].to,
-            CGPoint(x: rest.x, y: rest.y - 0.18),
-            CGPoint(x: rest.x, y: rest.y + 0.015),
-            rest,
-        ].map { NSValue(cgPoint: inView($0)) }
-        let rocked = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        rocked.values = [0.1, -0.32, 0.08, 0]
-        quillLayer.position = inView(rest)
-        for animation in [moved, rocked] {
-            animation.keyTimes = times
-            animation.duration = 0.8
-            animation.beginTime = begins
-            animation.fillMode = .backwards // the written page, until it begins
-            quillLayer.add(animation, forKey: animation.keyPath)
-        }
-        for ink in inkLayers {
-            ink.isHidden = false
-            ink.opacity = 0
-            let faded = CABasicAnimation(keyPath: "opacity")
-            faded.fromValue = 1
-            faded.toValue = 0
-            faded.duration = 0.55
-            faded.beginTime = begins
-            faded.fillMode = .backwards
-            ink.add(faded, forKey: "opacity")
-        }
     }
 }
 
 struct JotWriting: UIViewRepresentable {
     var motion: JotWritingMotion?
-    var art: JotWritingArt = .key
     var still: UIImage?
 
-    func makeUIView(context _: Context) -> JotWritingView { JotWritingView(art: art) }
+    func makeUIView(context _: Context) -> JotWritingView { JotWritingView() }
 
     func updateUIView(_ view: JotWritingView, context _: Context) {
         if view.still !== still { view.still = still }

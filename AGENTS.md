@@ -50,12 +50,13 @@ the [TestFlight runbook](docs/testflight.md) to ship.
 - [The rebrand](scripts/rebrand-hex.py) applies Gari's name and Jot's signing identifiers
   and removes Hex feedback, Anomaly links, What's New content, research targets, and release tooling.
 - [The brand assets](docs/design/brand-assets.md): Gari's curled sheet and feather, in colour, is
-  the app icon, the key's picture on both keyboards, the mark in setup and the Live Activity, and
-  the writing motion shown while dictating and transcribing (`JotGariArt`, `JotGariKey`,
-  `JotGariViews`): a still sheet, a quill that crosses it and ink behind the nib, run by Core
-  Animation from two small pictures cut by `scripts/gari-art.py`. No sprite sheets or timers,
-  nothing on the dictation path, no tick on the key. Judge any change to the motion by rendered
-  frames at 40 pt: if neighbouring frames look the same it has failed. [Ledger](docs/design/brand-assets.md)
+  the app icon, the still picture on both keyboards' key, the mark in setup and the Live
+  Activity, and, in the app only, the writing motion on the launch, listening and processing
+  screens (`JotGariArt`, `JotGariViews`: a still sheet, a quill that crosses it and ink behind
+  the nib, at a calm handwriting pace, from two pictures cut by `scripts/gari-art.py`). On a
+  keyboard only the wave moves [decision: keyboard-key-is-a-tick-while-recording]: while
+  recording the key is Hex's amber tick, tap to finish; while transcribing and at rest it is
+  the still mark (`JotGariKey`). Judge any change to the motion by rendered frames. [Ledger](docs/design/brand-assets.md)
   still supplies the colors, wordmark and themes. Jot's
   additions live primarily in `ios/*/Jot/`, with small hooks into Hex. One shared dictation
   pipeline splits spoken instructions off at the command word (`SpokenCommands`; code only splits, there is no command list) and has Apple's on-device model apply them all in one pass over the whole dictation, My style included (`InstructionWriter`); if it can't, the words go in without the instructions and the keyboard says why. My style falls back to Polished when

@@ -558,7 +558,7 @@ final class PanelKeyButton: UIControl {
         let ink = isEnabled
             ? (isAmber ? JotLedger.inkUI : onKey ? palette.keyText : palette.textBase)
             : (onKey ? palette.keyTextMuted : palette.textMuted)
-        if let symbol, symbol != "checkmark" {
+        if let symbol {
             let config = drawsLikeKeys
                 ? UIImage.SymbolConfiguration(pointSize: bounds.height < 34 ? 16 : 18, weight: .regular)
                 : UIImage.SymbolConfiguration(pointSize: 16.5, weight: .medium)

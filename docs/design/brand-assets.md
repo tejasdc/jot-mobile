@@ -17,19 +17,17 @@ Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-as
 | App icon: light, dark, tinted (opaque RGB 1024) | `ios/HEXMobile/Assets.xcassets/AppIcon.appiconset/` |
 | Key at rest, 40 pt, original colour | `ios/HEXShared/Jot/Art/JotArt.xcassets/gari-key` |
 | Mark in setup and the Live Activity (192 px) | `ios/HEXShared/Jot/Art/JotArt.xcassets/gari-mark` |
-| Sheet and quill for the keys (120 px) | `ios/HEXShared/Jot/Art/gari-key-*.png` |
-| Sheet and quill for the app (384 px) | `ios/HEXMobile/Jot/Art/gari-app-*.png` |
+| Sheet and quill for the app's writing (384 px) | `ios/HEXMobile/Jot/Art/gari-app-*.png` |
 
-### Motion
+### Keyboard: only the wave moves
 
-`JotWritingView` draws it: the sheet holds still, the quill travels along a line of the sheet rocking as it writes, ink appears behind the nib, three lines one after another, then the page clears and it starts again. Listening writes a line in 0.8 s; transcribing writes in 0.52 s with less rocking; done waits 0.32 s for the recording panel to close, then lifts the quill and settles it at rest in 0.8 s. Reduce Motion shows a still (one line while listening, a full page while transcribing). Core Animation runs it (keyframes on the quill's position and angle and on each line's stroke), with no timer and the pictures decoded off the main thread.
+After using build 202612110818 he asked for one animation and an obvious thing to tap [decision: keyboard-key-is-a-tick-while-recording]. While recording, the key's spot is Hex's amber tick in a round button: tap to finish. While transcribing there is nothing to tap, so it shows the still curled sheet (a tick there would invite a tap that does nothing), and keeps it while the panel closes. At rest it is the still sheet. While the mic starts, Hex's spinner stays.
 
-It replaced the sprite sheets in `motion/`, which he could not see move: at the sizes shown, neighbouring frames differed in at most 1.2% of pixels. The `03-ink.png` layer is not used in the motion because its marks are invisible at 40 pt.
+### Motion, in the app only
 
-Decoded in memory, at 4 bytes a pixel: key at rest 56 KB (3×), writing or done 115 KB (was 0.66–1.3 MB), the app's pictures 1.2 MB (was 7.5 MB a sheet). The keyboard never loads the app's pictures.
+`JotWritingView` draws it: the sheet holds still, the quill travels along a line of the sheet rocking as it writes, ink appears behind the nib, three lines one after another, then the page clears and it starts again. Listening writes a line in 1.8 s, transcribing in 1.4 s (the first version, at 0.8 and 0.52 s, read as hurried). Reduce Motion shows a still (one line while listening, a full page while transcribing). Core Animation runs it, with no timer and the pictures decoded off the main thread: 1.2 MB decoded, app only. The keyboard holds the 56 KB still.
 
-- The full keyboard hides the key while recording, and Gari writes in the recording panel's Done button. The button draws no tick; its accessibility label stays Done. While the mic starts, Hex's spinner stays.
-- The launch picture stays 1.2 s on a launch from the Home Screen, goes at a tap, and is skipped when the keyboard opens the app to record.
+- The launch picture stays 2 s on a launch from the Home Screen, long enough for one line, goes at a tap, and is skipped when the keyboard opens the app to record.
 
 ---
 

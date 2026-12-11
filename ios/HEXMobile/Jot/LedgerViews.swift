@@ -24,11 +24,19 @@ struct LedgerOnboardingDemoKey: View {
     let isActive: Bool
 
     var body: some View {
-        JotWriting(motion: isActive ? .listening : nil, still: JotKeyArt.idle)
-            .frame(width: 30, height: 30)
-            .frame(width: 34, height: 30)
-            .background(Color.white.opacity(isActive ? 0.18 : 0.09), in: Capsule())
-            .accessibilityHidden(true)
+        // As the keyboard does it: the mark at rest, the tick to tap while it records.
+        Group {
+            if isActive {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(JotLedger.ink)
+            } else {
+                Image("gari-key").resizable().frame(width: 30, height: 30)
+            }
+        }
+        .frame(width: 34, height: 30)
+        .background(isActive ? JotLedger.amber : Color.white.opacity(0.09), in: Capsule())
+        .accessibilityHidden(true)
     }
 }
 

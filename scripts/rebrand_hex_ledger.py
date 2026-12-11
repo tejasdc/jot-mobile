@@ -276,7 +276,7 @@ def chrome(ios):
     change_line(compact, "time font", r"\.font\(\.system\(size: 13, weight: \.medium\)\)",
                 ".font(.system(size: 13, weight: .semibold, design: .monospaced))", "KeyboardWarmRemainingText")
     change_line(compact, "compact Gari key", r"HexMarkView\(size: 18, color: [^\n]+\)",
-                "JotBarKey(model: model)", "KeyboardSurfaceView")
+                "JotBarKey()", "KeyboardSurfaceView")
     compact.change(
         "compact space signature",
         r'^        Text\("space"\)\n            \.font\([^\n]+\)\n            \.foregroundStyle\(palette\.textMuted\)$',
@@ -368,9 +368,6 @@ def chrome(ios):
     ):
         keys.change(name, rf"^({re.escape(anchor)})$(?!\n{re.escape(addition)}$)",
                     rf"^{re.escape(addition)}$", lambda m: m[1] + "\n" + addition, "HexKeyRecordingPanel")
-    # Gari sits on Done. The button never draws Hex's tick, so no transition can show one.
-    change_line(keys, "no tick on Done", r"if let symbol \{",
-                'if let symbol, symbol != "checkmark" {', "PanelKeyButton")
     amber_flag = "        let isAmber = isPrimary && !isPlain && isEnabled && palette.theme == .ledger"
     guard = "        guard let context = UIGraphicsGetCurrentContext() else { return }"
     keys.change(

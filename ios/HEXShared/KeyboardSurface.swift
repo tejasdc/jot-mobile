@@ -604,7 +604,7 @@ struct KeyboardSurfaceView: View {
                     model.dictateWhereUnavailable()
                 }
             } label: {
-                JotBarKey(model: model)
+                JotBarKey()
                     .frame(width: TopBarMetrics.hexMarkWidth, height: 26, alignment: .leading)
                     .padding(.leading, TopBarMetrics.sideInset)
                     .frame(minWidth: TopBarMetrics.hitWidth, minHeight: TopBarMetrics.height, alignment: .leading)
