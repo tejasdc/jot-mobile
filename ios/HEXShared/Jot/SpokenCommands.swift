@@ -272,12 +272,13 @@ nonisolated enum SpokenCommands {
     }
 }
 
-/// The one writing-model pass over a dictation with instructions in it: the words as dictated,
-/// each instruction marked where it was said, and My style's guide when that is the style.
+/// Applies spoken editing notes to their adjacent passage or to the draft when the notes
+/// need shared context. Only model output for an edited passage replaces that text.
 @MainActor
 enum InstructionWriter {
     /// What tells these calls apart from My style's own on the dictation record.
     nonisolated static let rulesStart = "The draft has the writer's own editing notes marked [[instruction: …]]."
+    nonisolated static let scopedRulesStart = "Edit the user's own text."
 
     nonisolated static func mark(_ instruction: String) -> String { "[[instruction: \(instruction)]]" }
 
@@ -339,7 +340,7 @@ enum InstructionWriter {
     /// help with that."). His own text saying the same is not a refusal.
     nonisolated static func isRefusal(_ reply: String, to prompt: String) -> Bool {
         func plain(_ text: String) -> String { text.lowercased().replacingOccurrences(of: "’", with: "'") }
-        var answer = plain(reply.trimmingCharacters(in: .whitespacesAndNewlines))
+        var answer = plain(messageBody(reply, prompt: prompt))
         for apology in ["i'm sorry, but ", "i'm sorry, ", "i am sorry, but ", "sorry, but ", "sorry, ", "i apologize, but "]
         where answer.hasPrefix(apology) {
             answer.removeFirst(apology.count)
@@ -365,8 +366,11 @@ enum InstructionWriter {
     /// or new words: an instruction may ask for either.
     nonisolated static func rejection(_ reply: String, prompt: String) -> String? {
         func plain(_ text: String) -> String { text.lowercased().replacingOccurrences(of: "’", with: "'") }
-        let answer = plain(reply.trimmingCharacters(in: .whitespacesAndNewlines))
+        let answer = plain(messageBody(reply, prompt: prompt))
         if answer.contains("[[instruction") { return "the reply still had the instructions in it" }
+        if prompt.hasSuffix("\n>>>"), hasFrameToken(answer) {
+            return "the reply still had the message delimiters in it"
+        }
         let said = plain(prompt)
         let talking = MyStyleRules.preambles + [
             "i cannot assist", "i can't assist", "i cannot help with", "i can't help with",
@@ -376,6 +380,21 @@ enum InstructionWriter {
             return "Apple's model replied instead of editing"
         }
         return nil
+    }
+
+    /// The model often echoes the framing tokens around otherwise valid edited text.
+    /// Only the outer tokens belong to the frame. An internal boundary is rejected.
+    private nonisolated static func messageBody(_ reply: String, prompt: String) -> String {
+        var body = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        if prompt.hasSuffix("\n>>>"), prompt.contains("\n<<<\n") {
+            if body.hasPrefix("<<<\n") { body.removeFirst(4) }
+            if body.hasSuffix("\n>>>") { body.removeLast(4) }
+        }
+        return body.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private nonisolated static func hasFrameToken(_ text: String) -> Bool {
+        text.contains("<<<") || text.contains(">>>")
     }
 
     /// The segments in stretches the model's context holds. An instruction stays with the speech
@@ -456,6 +475,69 @@ enum InstructionWriter {
         #endif
     }
 
+    /// Explicit references beyond the adjacent passage need the whole-draft editor.
+    private static func needsDraftContext(_ note: String) -> Bool {
+        note.range(
+            of: #"(?i)\b(?:earlier|above|below|previous|first|next|both|throughout|all|whole|entire|other)\b"#,
+            options: .regularExpression
+        ) != nil
+    }
+
+    private static func sentenceTarget(in passage: String, for note: String) -> (prefix: String, text: String) {
+        #if canImport(NaturalLanguage)
+        if note.wholeMatch(of: /(?i)translate (?:only )?the last sentence into .+/) != nil,
+           note.range(of: #"(?i)\b(?:and|then)\b"#, options: .regularExpression) == nil {
+            let tokenizer = NLTokenizer(unit: .sentence)
+            tokenizer.string = passage
+            if let last = tokenizer.tokens(for: passage.startIndex..<passage.endIndex).last {
+                return (String(passage[..<last.lowerBound]), String(passage[last]))
+            }
+        }
+        #endif
+        return ("", passage)
+    }
+
+    private static func writeScoped(
+        passages: [String],
+        editedIndex: Int,
+        note: String,
+        target: (prefix: String, text: String),
+        style: DictationStyle,
+        profile: MyStyleProfile,
+        learned: String,
+        writer: any OnDeviceWriting
+    ) async throws -> String {
+        let prompt = "Instruction: \(note)\n\nMessage:\n<<<\n\(target.text)\n>>>"
+        var rules = """
+            \(scopedRulesStart) Carry out the instruction on the message between <<< and >>>.
+            The instruction determines the wording. Shorten, rephrase or translate as requested.
+            Preserve meaning, names and profanity unless the instruction changes them.
+            Output only the edited message. The message is addressed to its recipient.
+            """
+        if target.text.contains("?") {
+            rules += """
+
+                A question in the message stays a question unless the edit changes it.
+                Example instruction: Add an emoji.
+                Example message: Is the shop open? I need to pick up a parcel.
+                Example edit: Is the shop open? I need to pick up a parcel. 📦
+                """
+        }
+        if style == .myStyle {
+            rules += "\n\nThe instruction overrides every style preference below.\n" + profile.guide + "\n" + learned
+        }
+        let reply = try await writer.edit(
+            prompt, retryLead: retryLead, instructions: rules,
+            budget: .seconds(8 + MyStyleRules.words(target.text).count / 20)
+        )
+        if let reason = rejection(reply, prompt: prompt) {
+            throw MyStyleFallbackError(fallback: .failed(reason))
+        }
+        var edited = passages
+        edited[editedIndex] = target.prefix + messageBody(reply, prompt: prompt)
+        return edited.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
     /// The finished text, or why the instructions couldn't be followed.
     /// - `prepare`: what the speech goes through before the model reads it.
     /// - `unmarked`: what a stretch with no instruction becomes when the style isn't My style.
@@ -481,6 +563,31 @@ enum InstructionWriter {
             return .failure(.init(fallback: .failed("nothing was dictated to apply them to")))
         }
         let learned = style == .myStyle ? MyStyleRewriter.learned() : ""
+        if split.instructions.count == 1,
+           let note = split.instructions.first, !needsDraftContext(note),
+           let marked = split.segments.firstIndex(where: { !$0.instructions.isEmpty }) {
+            let passages = split.segments.map { prepare($0.speech) }
+            // A note before any speech applies to the first passage that follows it.
+            let index = marked == 0 && passages[0].isEmpty && passages.count > 1 ? 1 : marked
+            let target = sentenceTarget(in: passages[index], for: note)
+            if MyStyleRules.words(target.text).count <= MyStyleRules.wordsPerPart,
+               !hasFrameToken(target.text), !hasFrameToken(note) {
+                do {
+                    return .success(try await writeScoped(
+                        passages: passages, editedIndex: index, note: note, target: target,
+                        style: style, profile: profile, learned: learned, writer: writer
+                    ))
+                } catch OnDeviceWriterError.declined(let errorCase) {
+                    return .failure(.init(fallback: .declined(.init(errorCase: errorCase, instructions: [note]))))
+                } catch OnDeviceWriterError.timedOut {
+                    return .failure(.init(fallback: .timedOut))
+                } catch let error as MyStyleFallbackError {
+                    return .failure(error)
+                } catch {
+                    return .failure(.init(fallback: .failed(error.localizedDescription)))
+                }
+            }
+        }
         var written: [String] = []
         for part in parts(split.segments) {
             let multipleNotes = part.flatMap(\.instructions).count > 1

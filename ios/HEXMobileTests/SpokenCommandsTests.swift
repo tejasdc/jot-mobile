@@ -96,16 +96,48 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(ranges.map { String(spoken[$0]) }, ["hashtag make that a list."])
     }
 
-    func testOnePassGetsTheMarkedDictationAndItsReplyIsFinal() async {
+    func testOneNoteGetsOnlyItsPassageAndItsReplyIsFinal() async {
         let writer = AskedWriter("- milk\n- eggs\n- bread")
         let stages = await run("milk eggs and bread hashtag make that a list", writer: writer)
-        XCTAssertEqual(writer.asked.map(\.prompt), ["milk eggs and bread [[instruction: make that a list]]"])
+        XCTAssertEqual(writer.asked.map(\.prompt), ["Instruction: make that a list\n\nMessage:\n<<<\nmilk eggs and bread\n>>>"])
         XCTAssertEqual(stages.formatted, "- milk\n- eggs\n- bread")
         XCTAssertEqual(stages.spokenInstructions, ["make that a list"])
         XCTAssertEqual(stages.commandFailures, [])
         XCTAssertNil(stages.note)
         XCTAssertNil(stages.learnable)
     }
+
+    func testScopedNoteLeavesTheFollowingPassageOutOfTheModel() async {
+        let writer = AskedWriter("<<<\nSee you!\n>>>")
+        let stages = await run("See you Friday. hashtag make that shorter. Bring the red jacket.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertFalse(writer.asked[0].prompt.contains("red jacket"))
+        XCTAssertEqual(stages.formatted, "See you! Bring the red jacket.")
+    }
+
+    func testOpeningNoteEditsThePassageThatFollowsIt() async {
+        let writer = AskedWriter("A bientôt.")
+        let stages = await run("hashtag translate that into French. See you soon.", writer: writer)
+        XCTAssertTrue(writer.asked.first?.prompt.contains("See you soon.") == true)
+        XCTAssertEqual(stages.formatted, "A bientôt.")
+    }
+
+    func testNoteThatNamesWholeDraftGetsSharedContext() async {
+        let writer = AskedWriter("Monday and the red jacket.")
+        _ = await run("See you Friday. hashtag make the whole draft shorter. Bring the red jacket.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertTrue(writer.asked.first?.prompt.contains("Bring the red jacket.") == true)
+    }
+
+    #if canImport(NaturalLanguage)
+    func testLastSentenceTranslationLeavesItsPrefixOutOfTheModel() async {
+        let writer = AskedWriter("Apporte les clés.")
+        let stages = await run("See you Friday. Bring the keys. hashtag translate the last sentence into French.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertFalse(writer.asked[0].prompt.contains("See you Friday"))
+        XCTAssertEqual(stages.formatted, "See you Friday. Apporte les clés.")
+    }
+    #endif
 
     func testMultipleNotesAreSeparatedFromTheDraft() async {
         let writer = AskedWriter("We found it! The shop is closed.")
@@ -147,8 +179,8 @@ final class SpokenCommandsTests: XCTestCase {
         let writer = AskedWriter("Ship on Friday.")
         let stages = await run("um we ship Friday hashtag shorter please", style: .myStyle, writer: writer)
         XCTAssertEqual(writer.asked.count, 1)
-        XCTAssertTrue(writer.asked[0].instructions.hasPrefix(MyStyleProfile.seedGuide))
-        XCTAssertTrue(writer.asked[0].instructions.contains(InstructionWriter.rulesStart))
+        XCTAssertTrue(writer.asked[0].instructions.contains(MyStyleProfile.seedGuide))
+        XCTAssertTrue(writer.asked[0].instructions.hasPrefix(InstructionWriter.scopedRulesStart))
         XCTAssertEqual(stages.formatted, "Ship on Friday.")
         XCTAssertTrue(stages.rewritten)
     }
@@ -170,6 +202,7 @@ final class SpokenCommandsTests: XCTestCase {
             (timedOut, "the rewrite took too long"),
             (AskedWriter("Sure, here is the list."), "Apple's model replied instead of editing"),
             (AskedWriter("We ship. [[instruction: be nice]]"), "the reply still had the instructions in it"),
+            (AskedWriter("<<<\nWe ship today.\n>>>\nIt is already friendly."), "the reply still had the message delimiters in it"),
         ] {
             let stages = await run("We ship today. hashtag be nice.", style: .myStyle, writer: writer)
             XCTAssertEqual(stages.formatted, "We ship today.", reason)
@@ -183,6 +216,7 @@ final class SpokenCommandsTests: XCTestCase {
         for first in [
             Result<String, OnDeviceWriterError>.failure(.declined("GenerationError.guardrailViolation")),
             .success("I’m sorry, but I can’t assist with that."),
+            .success("<<<\nI’m sorry, but I can’t assist with that.\n>>>"),
         ] {
             let writer = AskedWriter("")
             writer.answers = [first, .success("See you Monday! 😊")]

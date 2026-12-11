@@ -1,6 +1,8 @@
 # Writing model bench
 
-The bench runs Gari’s spoken instructions on a Mac through the app’s dictation pipeline. A single trailing request to delete a precise number of sentences can be applied by counting OS-detected sentence boundaries and keeping the entire preceding passage. Compound edits and other wording go to Apple’s on-device model with the chosen writing style. When a passage has multiple notes, each appears on its own line and the prompt demonstrates replacing their targets in place while keeping the surrounding draft.
+The bench runs Gari’s spoken instructions on a Mac through the app’s dictation pipeline. A single trailing request to delete a precise number of sentences can be applied by counting OS-detected sentence boundaries and keeping the entire preceding passage.
+
+A single note normally sends Apple’s on-device model the adjacent passage and the editing instruction as separate sections. A note before any speech edits the following passage. An unambiguous last-sentence translation sends only that sentence, and Gari copies the preceding text back into place. My style supplies its writing preferences after the edit rules. Several notes, explicit references to other parts of the draft, and passages outside the existing model budget use the draft editor. Keeping the draft editor for several notes preserved the two-note translation result in the comparison below.
 
 ```sh
 python3 scripts/writer-bench.py                              # score the working tree and record it
@@ -35,3 +37,9 @@ also examines long model replies and records replies from each attempt locally.
 | 2026-12-11 | Two-note example and refusal handling | 58/102 | 4 | Ran the revised checks. The example sometimes leaked into single-note replies. |
 | 2026-12-11 | Separate single-note and multiple-note prompts | 68/102, then 66/102 | 0, then 1 | Set the gate at 61.7% and zero refusals. The rerun refused one tone edit. |
 | 2026-12-11 | Clarified tone edits | 65/102 | 0 | Passed the gate. All three counted-deletion cases passed every repeat. |
+| 2026-12-11 | Scoped passage editor with inline-note rules | 64/102 | 0 | Preserved questions in six runs. Missed shorter, warmer and the two-note example. |
+| 2026-12-11 | Scoped passage editor with separate instruction and message | 79/102 | 0 | Passed shorter, warmer and both translation cases. Missed the two-note example and sometimes exposed framing tokens. |
+| 2026-12-11 | Scoped single note with draft editor for multiple notes | 87/102 | 0 | Restored the earlier two-note result. Some successful edits included an echoed frame. |
+| 2026-12-11 | Scoped single note rejecting all echoed frames | 50/102 | 0 | Rejected otherwise correct replies with only an outer frame. |
+| 2026-12-11 | Scoped single note, outer frame removed, question example | 93/102 | 0 | Calibration. All shorter, warmer, translation, question, profanity and counted deletion runs passed. The two-note result held at 6/9. Set the gate at 86.2% and zero refusals. |
+| 2026-12-11 | Scoped single note with framed-refusal handling | 90/102 | 0 | Verification run passed the gate. The question case passed 9/9. |

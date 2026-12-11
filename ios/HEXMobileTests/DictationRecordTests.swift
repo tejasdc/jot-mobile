@@ -71,7 +71,7 @@ final class DictationRecordTests: XCTestCase {
 
         let record = try XCTUnwrap(records.record(id))
         XCTAssertEqual(record.modelRuns.map(\.purpose), [.command, .command], "declined once, asked again")
-        XCTAssertEqual(record.modelRuns.first?.input, "We ship today. [[instruction: make that friendlier]]")
+        XCTAssertEqual(record.modelRuns.first?.input, "Instruction: make that friendlier\n\nMessage:\n<<<\nWe ship today.\n>>>")
         XCTAssertEqual(record.modelRuns.first?.output, "As an AI I can't.")
         XCTAssertEqual(record.modelRuns.first?.rejected, "Apple's writing model declined it (refusal written as the reply)")
         XCTAssertEqual(record.spokenInstructions, ["make that friendlier"])
