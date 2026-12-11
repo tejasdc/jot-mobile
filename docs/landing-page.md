@@ -1,6 +1,6 @@
 # Gari landing page
 
-The site's working identity (name, Kannada lettering, artwork, palette and type) and public TestFlight invite are in `landing/brand.json`. Artwork lives in `landing/assets/`; the selected files are copied into the release. The keyboard gallery uses iPhone Simulator captures with sample text. Swap the gallery files and their descriptions in the same brand settings.
+The site's working identity (name, Kannada lettering, artwork, palette and type) and public TestFlight invite are in `landing/brand.json`. Artwork lives in `landing/assets/`; the selected files are copied into the release. The page has four screens: what Gari is, dictation, writing styles, and the beta with the name's meaning. Its words live in `landing/index.template.html`; every feature it names must exist in the app (the current iPhone app is the `jot-on-hex` branch). The two feature pictures are iPhone Simulator captures with sample text, shown from the text box down; swap `dictationShot` and `stylesShot` and their descriptions in the same brand settings. The page carries no animation clips and no hand-built footer: the publisher adds the “made by tejas.nyc” line.
 
 - Run `python3 landing/build.py` from the checkout to render the tracked HTML and refresh the publisher’s public file list. Preview from the repository root with `python3 -m http.server --bind 127.0.0.1 8080`.
 - Commit and push the source and generated files together, then fast-forward the canonical Jot checkout on remote-box.

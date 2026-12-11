@@ -2,75 +2,130 @@
 <html lang="en" data-type="software">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
-  <title>$name · Dictation for iPhone</title>
-  <meta name="description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
-  <meta property="og:title" content="$name · Dictation for iPhone">
-  <meta property="og:description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
+  <title>$name: a dictation keyboard for iPhone</title>
+  <meta name="description" content="Talk in any app and $name types it for you, cleaned up in your own writing style. Free public beta on TestFlight.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="$name: a dictation keyboard for iPhone">
+  <meta property="og:description" content="Talk in any app and $name types it, cleaned up in your own writing style.">
   <meta property="og:image" content="${url}landing/assets/$hero">
   <meta property="og:url" content="$url">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="$paper">
   <link rel="canonical" href="$url">
   <link rel="icon" href="landing/assets/$icon">
   <link rel="apple-touch-icon" href="landing/assets/$icon">
   <link rel="stylesheet" href="landing/style.css">
   <style>:root { --paper: $paper; --ink: $ink; --accent: $accent; --serif: $serif; --sans: $sans; }</style>
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <body>
-  <main>
-    <section class="hero frame" aria-labelledby="name">
-      <header class="masthead">
-        <a class="brand" href="./"><img src="landing/assets/$icon" alt="" width="34" height="34">$name</a>
-        <a href="#dictation">See how it works <span aria-hidden="true">↓</span></a>
-      </header>
-      <div class="opening" data-enter>
-        <div class="introduce">
-          <p class="label">Dictation for iPhone</p>
-          <h1 id="name">$name <span lang="kn">$kannada</span></h1>
-          <p class="lede">$name is an iPhone keyboard for dictating and revising by voice.</p>
-          <p class="name-origin">In Kannada, <span lang="kn">$kannada</span> can mean a feather, a palm leaf of the kind used for Karnataka’s old manuscripts, or a sheet of paper. D. R. Bendre gave his 1932 poetry collection the same name.</p>
-          <div class="beta">$beta</div>
-        </div>
-        <figure class="quill">
-          <img src="landing/assets/$hero" alt="$heroAlt" width="960" height="960" fetchpriority="high">
-        </figure>
-      </div>
-    </section>
-    <section class="dictation" id="dictation" aria-labelledby="dictation-title">
-      <div class="frame folio">
-        <div class="example">
-          <p class="label">From the keyboard</p>
-          <h2 id="dictation-title">A second thought.</h2>
-          <div class="key-explanation">
-            <img src="landing/assets/$keyboardKey" alt="Gari’s curled-sheet dictation key" width="48" height="48" loading="lazy">
-            <p>Tap the dictation key where you’re already writing. Hold it to choose how your words come out, or select Rewrite and say what you want to change.</p>
+  <header class="nav">
+    <div class="wrap nav__bar">
+      <a class="skip-link" href="#top">Skip to content</a>
+      <a class="nav__logo" href="#top"><img src="landing/assets/$icon" alt="" width="36" height="36">$name <span lang="kn" aria-hidden="true">$kannada</span></a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="#dictation">Dictation</a>
+        <a href="#writing">Writing styles</a>
+        <a href="#beta">Beta</a>
+      </nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title" data-enter>
+      <div class="wrap">
+        <div class="hero-text">
+          <div class="hero__copy">
+          <h1 id="hero-title">$name, the iPhone keyboard you dictate with</h1>
+          <p class="hero__lead">Tap the $name key in any app and talk. Your speech becomes text on your iPhone, cleaned up in the writing style you chose and typed where your cursor is.</p>
+          <div class="actions">
+            $beta_hero
+          </div>
+          </div>
+          <div class="hero__art">
+            <img src="landing/assets/$hero" alt="$heroAlt" width="960" height="960" fetchpriority="high">
           </div>
         </div>
-        <figure class="keyboard-previews">
-          <div class="keyboard-images">
-            $keyboard_previews
+      </div>
+    </section>
+
+    <section class="section" id="dictation" aria-labelledby="dictation-title">
+      <div class="wrap split">
+        <div class="split__text">
+          <h2 id="dictation-title">Dictation in every app</h2>
+          <p class="lead">Messages, Mail, Notes, a search box. If you can type there, you can talk there.</p>
+          <ul class="features">
+            <li>
+              <h3>Dictation lands at your cursor</h3>
+              <p>Switch to the $name keyboard, tap its key and say it. You never leave the app you are in.</p>
+            </li>
+            <li>
+              <h3>Speech recognition on your iPhone</h3>
+              <p>Your words are turned into text on the phone itself.</p>
+            </li>
+            <li>
+              <h3>Undo dictation in one tap</h3>
+              <p>Undo dictation removes what $name just typed.</p>
+            </li>
+            <li>
+              <h3>A full keyboard when you type</h3>
+              <p>Autocorrect, swipe typing and emoji are there when you would rather type.</p>
+            </li>
+          </ul>
+        </div>
+        <div class="shot">
+          <img src="landing/assets/$dictationShot" alt="$dictationShotAlt" width="1206" height="2622" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--ink" id="writing" aria-labelledby="writing-title">
+      <div class="wrap split">
+        <div class="split__text">
+          <h2 id="writing-title">Writing styles for your dictation</h2>
+          <p class="lead">You talk the way people talk. $name writes it down the way you write.</p>
+          <ul class="features">
+            <li>
+              <h3>Styles sit under the $name key</h3>
+              <p>Hold the key and pick one: Polished for full sentences, Casual for texts, Notes for lists, Verbatim for your exact words.</p>
+            </li>
+            <li>
+              <h3>My style keeps a dictation in your voice</h3>
+              <p>It follows a style guide and samples of your own writing, and you can edit both.</p>
+            </li>
+            <li>
+              <h3>Rewrite a dictation by voice</h3>
+              <p>Pick Rewrite and say “make it shorter”. $name rewrites what you just dictated.</p>
+            </li>
+            <li>
+              <h3>$name learns from your corrections</h3>
+              <p>When you fix a dictation, $name keeps the correction and My style uses it next time.</p>
+            </li>
+          </ul>
+        </div>
+        <div class="shot">
+          <img src="landing/assets/$stylesShot" alt="$stylesShotAlt" width="1206" height="2622" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="beta" aria-labelledby="beta-title">
+      <div class="wrap close">
+        <div class="close__offer">
+          <h2 id="beta-title">Free public beta on TestFlight</h2>
+          <p class="lead">$name needs iOS 18 or later. Dictating inside the keyboard needs iOS 26, and My style and Rewrite need Apple Intelligence.</p>
+          <div class="actions">
+            $beta_close
           </div>
-          <figcaption>iPhone Simulator previews.</figcaption>
-        </figure>
+          <p class="close__word" lang="kn" aria-hidden="true">$kannada</p>
+          <p class="close__meaning"><span lang="kn">$kannada</span> (gari) means a feather in Kannada. D. R. Bendre’s poem of that name is about a feather carried on the wind.</p>
+        </div>
+        <div class="close__art">
+          <img src="landing/assets/$closeArt" alt="$closeArtAlt" width="1024" height="1024" loading="lazy">
+        </div>
       </div>
-    </section>
-    <section class="motion frame" aria-labelledby="motion-title">
-      <h2 id="motion-title">Gari in motion</h2>
-      <div class="motion-previews">
-        $motion_previews
-      </div>
-    </section>
-    <section class="poem frame" aria-labelledby="poem-title">
-      <h2 class="label" id="poem-title">Feather <span lang="kn">ಗರಿ</span></h2>
-      <blockquote cite="https://darabendreinenglish.wordpress.com/2016/04/26/feather-%E0%B2%97%E0%B2%B0%E0%B2%BF/">
-        <p>Upon this cloth of stretching sky<br>
-        that has neither start nor end,<br>
-        is forever and forever flying<br>
-        the ever-moving bird of wind.</p>
-      </blockquote>
-      <p class="credit"><a href="https://darabendreinenglish.wordpress.com/2016/04/26/feather-%E0%B2%97%E0%B2%B0%E0%B2%BF/">D. R. Bendre, translated by Madhav K. Ajjampur</a></p>
     </section>
   </main>
 </body>

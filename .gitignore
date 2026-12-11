@@ -36,3 +36,6 @@ build-logs/
 
 # Derived / build scratch (don't track)
 tmp/
+
+# Design-check scratch from the landing page gate
+.taste-skill/
