@@ -3,6 +3,7 @@
   "titleName": "Ga·ri",
   "wordmark": "ga·ri",
   "pronunciation": "\\ ˈgə-ri \\",
+  "commandWord": "hashtag",
   "kannada": "ಗರಿ",
   "url": "https://gari.tejas.nyc/",
   "icon": "gari-curled-icon.png",
@@ -17,12 +18,12 @@
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
   "testFlightOpen": true,
-  "testFlightStatus": "Public beta on TestFlight. Free and open source under MIT.",
+  "testFlightStatus": "Public beta on TestFlight. Open source under MIT.",
   "stylesShot": "gari-keyboard-kannada-recording.png",
   "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar.",
   "sourceUrl": "https://github.com/tejasdc/jot-mobile/tree/jot-on-hex",
   "licenceUrl": "https://github.com/tejasdc/jot-mobile/blob/main/LICENSE",
   "hexUrl": "https://github.com/anomalyco/hex",
   "noticesUrl": "https://github.com/tejasdc/jot-mobile/blob/main/THIRD_PARTY_NOTICES.md",
-  "shareAlt": "Gari’s Kannada wordmark and a feather writing on a curled sheet. The headline reads: An iPhone keyboard you dictate to, edit by voice and teach your words."
+  "shareAlt": "Gari’s Kannada wordmark and a feather writing on a curled sheet. The headline reads: Write with your voice. Not just dictate."
 }

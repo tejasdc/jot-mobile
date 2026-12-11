@@ -30,7 +30,7 @@ def beta(status_id: str) -> str:
     The button is a link only while Apple is accepting testers on the public invite
     (`testFlightOpen`); the returning-visitor check compares that with Apple's own page.
     """
-    status = html.escape(testflight_status or "Public beta on TestFlight. Free and open source under MIT.")
+    status = html.escape(testflight_status or "Public beta on TestFlight. Open source under MIT.")
     if testflight_open:
         action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
     else:
@@ -109,6 +109,8 @@ for row in features.splitlines():
     if len(cells) == 6 and cells[0] in ("1", "2"):
         if not cells[5]:
             raise SystemExit(f"docs/FEATURES.md: the rank {cells[0]} feature “{cells[1]}” has no page text to look for.")
+        # The page text may name the spoken command word; it follows brand.json.
+        cells[5] = cells[5].replace("hashtag", brand["commandWord"])
         if cells[5].lower() not in seen:
             missing_features.append(f"{cells[1]} (looked for “{cells[5]}”)")
 if missing_features:
