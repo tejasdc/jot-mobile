@@ -73,6 +73,10 @@ the [TestFlight runbook](docs/testflight.md) to ship.
 
 Identifiers (bundle IDs, App Group, team) are in the TestFlight runbook.
 
+## Asking Tejas to do something on his phone
+
+Only after an agent has run that exact path on his iPhone (direct install, `devicectl`) or the nearest real stand-in. Give numbered steps starting from the Home Screen, with what he will see at each. Add no step he did not ask for unless it protects his data in a way he would choose. On 2026-12-11 a pairing step nobody had tried from the phone led to an unreachable page.
+
 ## Reporting problems outside Jot
 
 What Tejas asks for in a thread goes straight to the Inbox router as a work request, never as `report`: a report is a proposal he has to accept, and he dismissed one filed for something he had already asked for (2026-12-10). File a report only for a problem you found yourself and doubt he wants worked [decision: agent-found-work-waits-for-his-accept].
