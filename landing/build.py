@@ -14,6 +14,8 @@ output = Path(sys.argv[1]).resolve()
 brand = json.loads((source / "brand.json").read_text())
 
 testflight = brand.pop("testFlight")
+testflight_status = brand.pop("testFlightStatus")
+screenshots = brand.pop("screenshots")
 if testflight is None:
     beta = (
         '<button class="beta-button" disabled aria-describedby="beta-status">'
@@ -23,19 +25,27 @@ if testflight is None:
 else:
     if not re.fullmatch(r"https://testflight\.apple\.com/join/[A-Za-z0-9]+", testflight):
         raise SystemExit("Use the public Apple TestFlight join URL.")
-    beta = f'<a class="beta-button" href="{testflight}">Get it on TestFlight</a>'
+    description = ' aria-describedby="beta-status"' if testflight_status else ""
+    beta = f'<a class="beta-button" href="{testflight}"{description}>Get it on TestFlight</a>'
+    if testflight_status:
+        beta += f' <span class="beta-status" id="beta-status">{html.escape(testflight_status)}</span>'
 
-keys = "".join(
-    '<div class="key-row">' + "".join(f"<span>{key}</span>" for key in row) + "</div>"
-    for row in ("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
+keyboard_previews = "\n".join(
+    f'<img src="assets/{html.escape(shot["file"])}" alt="{html.escape(shot["alt"])}" loading="lazy">'
+    for shot in screenshots
 )
-keys += '<div class="key-row"><span class="space">space</span></div>'
 page = Template((source / "index.template.html").read_text()).substitute(
-    {**{key: html.escape(value) for key, value in brand.items()}, "beta": beta, "keys": keys}
+    {
+        **{key: html.escape(value) for key, value in brand.items()},
+        "beta": beta,
+        "keyboard_previews": keyboard_previews,
+    }
 )
 
 files = {"style.css"}
-for name in {brand["icon"], brand["hero"], "kannada.woff2", "OFL.txt"}:
+assets = {brand["icon"], brand["hero"], "kannada.woff2", "OFL.txt"}
+assets.update(shot["file"] for shot in screenshots)
+for name in assets:
     if Path(name).name != name or not (source / "assets" / name).is_file():
         raise SystemExit(f"Missing landing page asset: {name}")
     files.add(f"assets/{name}")

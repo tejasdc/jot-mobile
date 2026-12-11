@@ -10,5 +10,20 @@
   "accent": "#ffb81a",
   "serif": "Georgia, serif",
   "sans": "system-ui, sans-serif",
-  "testFlight": null
+  "testFlight": "https://testflight.apple.com/join/26kKxD21",
+  "testFlightStatus": "Public beta opens after Apple’s review.",
+  "screenshots": [
+    {
+      "file": "jot-dictation.png",
+      "alt": "Jot keyboard with the dictated message: Running 10 min late, should be home by 7:30. Start without me."
+    },
+    {
+      "file": "jot-menu-light.png",
+      "alt": "Jot keyboard in light mode with Polished, My style, Verbatim, Rewrite, and More in the hold menu."
+    },
+    {
+      "file": "jot-menu-dark.png",
+      "alt": "Jot keyboard with the hold menu open in dark mode."
+    }
+  ]
 }

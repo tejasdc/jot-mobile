@@ -11,7 +11,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 a { color: inherit; text-underline-offset: .24em; }
 a:hover { text-decoration-thickness: .14em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
-figure, blockquote, dl, dd { margin: 0; }
+figure, blockquote { margin: 0; }
 .frame { width: min(100% - 112px, 1280px); margin-inline: auto; }
 .hero { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
 .masthead, .footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: .86rem; }
@@ -38,25 +38,12 @@ h1 span { display: block; margin: .6em 0 .45em .08em; font-size: .25em; line-hei
 .quill img { display: block; width: 100%; height: auto; transition: scale .45s; }
 .quill:hover img { scale: 1.025; }
 .dictation { background: var(--ink); color: var(--paper); }
-.folio { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; padding-block: 72px; min-height: 100svh; }
+.folio { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding-block: 72px; min-height: 100svh; }
 .example .label { color: var(--accent); }
 .example h2 { margin: .2em 0; font-size: clamp(3rem, 6.5vw, 6rem); letter-spacing: -.06em; line-height: 1; }
-dl { max-width: 455px; margin-top: 32px; border-top: 1px solid #f8f5ed55; }
-dl div { display: grid; grid-template-columns: 62px 1fr; padding-block: 15px; border-bottom: 1px solid #f8f5ed55; }
-dt { font-size: .78rem; padding-top: .2em; }
-dd { font: 1.2rem/1.35 var(--serif); }
-.mockup { width: min(100%, 300px); justify-self: center; text-align: center; }
-.mockup figcaption { margin-top: 14px; }
-.phone { aspect-ratio: 9 / 16; text-align: left; display: flex; flex-direction: column; border: 5px solid #777066; border-radius: 38px; background: #141412; color: #f8f5ed; overflow: hidden; }
-.camera { width: 29%; height: 17px; margin: 9px auto 0; border-radius: 20px; background: #000; }
-.phone-title { margin: 30px 18px 14px; font-size: .8rem; color: #ddd4c4; }
-.message { margin: 0 18px; padding: 14px; border: 1px solid #6c665e; border-radius: 12px; font-size: .94rem; line-height: 1.5; }
-.keyboard { margin-top: auto; padding: 0 8px 26px; background: #292722; }
-.toolbar { display: flex; gap: 12px; align-items: center; padding: 10px 3px; font-size: .7rem; }
-.toolbar b { padding: 5px 8px; background: var(--accent); color: #25221c; border-radius: 5px; }
-.key-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 5px; }
-.key-row span { flex-basis: 10%; border-radius: 4px; padding: 7px 0; color: #fff; background: #44413a; text-align: center; font-size: .72rem; }
-.key-row .space { flex-basis: 65%; }
+.keyboard-images { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.keyboard-images img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: center bottom; border-radius: 8px; }
+.keyboard-previews figcaption { margin-top: 12px; font-size: .79rem; }
 .poem { display: grid; align-content: center; justify-items: center; min-height: 100svh; text-align: center; padding-block: 72px; }
 .poem h2 { display: flex; align-items: center; gap: 12px; }
 .poem h2 span { font-size: 1.45rem; }
@@ -78,4 +65,6 @@ blockquote p { margin: .65em 0 .5em; }
   .folio, .poem { padding-block: 60px; }
   h1 { font-size: clamp(4.5rem, 20vw, 7rem); }
   .masthead, .footer { padding-block: 16px; }
+  .keyboard-images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .keyboard-images img:first-child { grid-column: 1 / -1; }
 }
