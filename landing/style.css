@@ -238,11 +238,13 @@ main a { text-underline-offset: .22em; text-decoration-thickness: 1px; }
 .entry__senses li:last-child { padding-bottom: 0; }
 .entry__senses li::before { content: counter(sense); font-weight: 700; font-size: .62em; line-height: 2.2; font-variant-numeric: lining-nums; }
 .entry__note { font-style: italic; color: var(--soft); }
-.gift { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; margin-top: 72px; }
-.gift__title { grid-column: 1 / span 10; margin-bottom: 28px; }
+.gift { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; margin-top: 36px; }
+.gift__title { grid-column: 1 / span 10; margin-bottom: 20px; }
 .gift__words { grid-column: 1 / span 6; }
 .gift__get { grid-column: 7 / span 6; }
 .gift__title { color: var(--ink); font: 400 clamp(1.6rem, 2.9vw, 2.5rem)/1.15 var(--serif); letter-spacing: -.025em; text-wrap: balance; }
+/* The closing statement is one statement in two lines: his line about authorship, then the instrument. */
+.gift__first { display: block; margin-bottom: .28em; }
 .gift__words p {  font-size: 1.08rem; line-height: 1.55; color: var(--soft); }
 .gift .actions { margin-top: 0; }
 .gift .button { min-height: 56px; padding-inline: 32px; font-size: 1.06rem; }

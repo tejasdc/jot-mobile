@@ -1,0 +1,338 @@
+@font-face {
+  font-family: "Noto Serif Kannada";
+  src: url("kannada.30fc70d41cea.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 600;
+}
+
+:root {
+  /* One centred column, at most 1200 px wide, with gutters that grow smoothly with the window. */
+  --edge: clamp(20px, 5vw, 48px);
+  --gutter: 24px;
+  --nav: 72px;
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --soft: color-mix(in srgb, var(--ink) 84%, var(--paper));
+  --sheet: #f1eadb;
+  --key: #f7efdd;
+  /* Margin ink: the colour of a spoken note about the writing. */
+  --ink-note: #9a4a2c;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+/* The bar and the hero share the first screen: the bar takes the height its words need (it wraps at large
+   text), and the hero's words start below it. The hero is a subgrid of the page so it knows that height. */
+body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; margin: 0; overflow-wrap: break-word; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, video { display: block; max-width: 100%; }
+a { color: inherit; }
+[lang="kn"] { font-family: "Noto Serif Kannada", var(--serif); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+
+.wrap { width: min(100% - 2 * var(--edge), 1200px); margin-inline: auto; }
+
+main { display: contents; }
+.nav { grid-area: 1 / 1; z-index: 2; }
+.hero { grid-area: 1 / 1 / span 2; display: grid; grid-template-rows: subgrid; }
+.hero > .wrap { grid-row: 2; }
+/* An empty item spanning both rows holds the first screen's height; the hero itself, as a subgrid, cannot. */
+body::before { content: ""; grid-area: 1 / 1 / span 2; min-height: min(100svh, max(660px, 1800px - 100svh)); pointer-events: none; }
+@supports not (grid-template-rows: subgrid) { .hero { display: block; padding-top: 7rem !important; } }
+
+section[id] { scroll-margin-top: 8px; }
+a, button { touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The bar sits in the page's flow and wraps when the text is large or the window narrow. */
+.nav__bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; min-height: var(--nav); padding-block: 10px; }
+.nav__logo { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; }
+.nav__logo img { flex: none; border-radius: 9px; }
+.nav__links { display: flex; flex-wrap: wrap; gap: 0 26px; font-size: .94rem; }
+.nav__links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 10px) / 0 1px; transition: background-size .25s ease; }
+@media (hover: hover) and (pointer: fine) { .nav__links a:hover { background-size: 100% 1px; } }
+.skip-link { position: absolute; left: 0; top: 14px; z-index: 3; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--paper); text-decoration: none; translate: 0 -300%; }
+.skip-link:focus { translate: 0 0; outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* The wordmark: the Kannada word, with its Latin spelling and reading beside it as the reading aid. */
+.mark { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; }
+.mark__word { font-size: 1.5rem; line-height: 1.3; }
+.mark__latin { font: 400 1rem/1.3 var(--serif); color: var(--soft); white-space: nowrap; }
+.mark__pron { margin-left: .35em; }
+.mark--hero { margin-bottom: 14px; }
+.mark--hero .mark__word { font-size: 2.1rem; }
+.mark--hero .mark__latin { font-size: 1.05rem; }
+
+/* Sections take the height their words need. From a laptop up each is at least one screen, but never
+   more than 900 px however tall the window is, so a tall window shows the next section, not a blank field. */
+.hero { padding-block: 0 64px; }
+.hero > .wrap { padding-top: 48px; }
+/* On a 900 px tall window each section is one screen. On a taller window a section is only as tall as
+   its words, so more of the page is in view and no screen is half empty. */
+.section { padding-block: 104px 64px; min-height: min(100svh, max(0px, 1800px - 100svh)); }
+.section--close { min-height: 0; padding-bottom: 28px; }
+
+h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.03em; text-wrap: balance; }
+h1 { font-size: clamp(2.15rem, 4.1vw, 3.6rem); line-height: 1.07; }
+h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.12; }
+h3 { font: 600 1.08rem/1.35 var(--sans); }
+p { text-wrap: pretty; }
+.hero__lead, .lead { font-size: 1.15rem; line-height: 1.55; color: var(--soft); }
+.lead { font-size: 1.22rem; }
+.hero__second { margin-top: 4px; font: italic 400 clamp(1.5rem, 2.6vw, 2.2rem)/1.2 var(--serif); letter-spacing: -.02em; color: var(--ink-note); }
+.hero__lead { margin-top: 14px; }
+.lead { margin-top: 16px; }
+
+.actions { display: grid; justify-items: start; gap: 12px; margin-top: 24px; }
+.actions__row { display: flex; flex-wrap: wrap; gap: 12px; }
+.button { --ease-out: cubic-bezier(.23, 1, .32, 1); display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--accent); color: #25221c; font: 600 1rem/1.2 var(--sans); text-decoration: none; cursor: pointer; transition: translate 160ms var(--ease-out), scale 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+.button--quiet { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .button[href]:hover { translate: 0 -2px; box-shadow: 0 6px 0 -2px color-mix(in srgb, var(--ink) 22%, transparent); }
+  .button--quiet[href]:hover { box-shadow: inset 0 0 0 1.5px var(--ink), 0 6px 0 -2px color-mix(in srgb, var(--ink) 22%, transparent); }
+}
+.button[href]:active { translate: 0 0; scale: .97; }
+.button:disabled { background: #e9e1cf; color: #4d4436; cursor: default; }
+.beta-status { font-size: .95rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 18px; font-size: 1rem; line-height: 1.5; color: var(--soft); }
+.facts strong { color: var(--ink); font-weight: 600; }
+.needs { font-size: 1rem; line-height: 1.5; color: var(--soft); }
+
+/* Every two-column block shares one line: words from the left edge, the picture from the seventh column. */
+.hero-text, .proof { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
+.hero__copy, .proof__head, .proof__list { grid-column: 1 / span 5; }
+.shot, .entry { grid-column: 7 / span 6; grid-row: 1 / span 2; }
+.hero__art { grid-column: 7 / span 6; grid-row: 1; }
+.hero__copy, .proof__head { grid-row: 1; }
+/* The demonstration spans both rows; its extra height goes under the points, not between claim and points. */
+.proof { grid-template-rows: auto 1fr; }
+.proof__list { grid-row: 2; }
+
+/* The feather writing. The film and its first frame are drawn on white and multiplied onto the page,
+   so their ground is the page's own paper in every browser, with no frame and no patch. */
+.hero { background: var(--paper); }
+.hero__art { position: relative; }
+.hero__plate { position: relative; aspect-ratio: 1; mix-blend-mode: multiply; }
+.hero__still { width: 100%; height: 100%; object-fit: contain; }
+/* The film lies over its own first frame and shows only once it has a frame to show. */
+.hero__film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+/* WebKit decodes the film's white a shade under the picture's; lifting it keeps the ground the paper's. */
+.hero__film { filter: brightness(1.025); }
+.is-live .hero__film { visibility: visible; }
+.film-toggle { position: absolute; right: 8%; bottom: 8%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; transition: scale 160ms cubic-bezier(.23, 1, .32, 1), border-color 160ms ease; }
+.film-toggle[hidden] { display: none; }
+.film-toggle svg { fill: currentColor; }
+@media (hover: hover) and (pointer: fine) { .film-toggle:hover { border-color: var(--ink); } }
+.film-toggle:active { scale: .94; }
+.film-toggle__play, .film-toggle[data-state="paused"] .film-toggle__pause { display: none; }
+.film-toggle[data-state="paused"] .film-toggle__play { display: block; }
+
+/* Running prose: the passages the page is built on. */
+.prose > p { margin-top: 16px; font-size: 1.15rem; line-height: 1.6; color: var(--soft); }
+.prose > h2 + p { margin-top: 20px; }
+
+/* What you say, with the note in margin ink, and what Gari writes. One card per kind of change;
+   the grid takes another card whenever a new kind is ready. */
+.demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); grid-auto-rows: auto; gap: var(--gutter); margin-top: 32px; }
+.demos--stack { grid-column: 7 / span 6; grid-row: 1 / span 2; margin-top: 0; grid-template-columns: 1fr; gap: 36px; }
+.demo { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; align-content: start; }
+.demos--stack .demo { display: block; grid-row: auto; }
+.demo__title { font: 400 1.45rem/1.2 var(--serif); letter-spacing: -.015em; }
+.demo__label { margin-top: 16px; font: 600 .9rem/1.3 var(--sans); color: var(--soft); }
+.demo__said { margin-top: 6px; font: 400 1.25rem/1.5 var(--serif); }
+/* A spoken instruction, set apart like a note in the margin of a manuscript. */
+.ink { display: block; margin: 6px 0; padding-left: 14px; border-left: 1.5px solid var(--ink-note); color: var(--ink-note); font-style: italic; font-size: .94em; }
+.demo__typed { margin-top: 8px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: 400 1.25rem/1.45 var(--serif); align-self: start; }
+.lines--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lines--row.lines--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* A section that opens across the page: heading and lead in a reading measure. */
+.intro { max-width: 46rem; }
+#margin .intro { max-width: 58rem; }
+#margin { padding-top: 88px; }
+#margin .demos { margin-top: 22px; }
+#margin .lines { margin-top: 14px; }
+#margin .prose > p { margin-top: 12px; }
+#keyboard .lines { margin-top: 0; }
+.gift__words a, .prose a { padding-block: 4px; }
+
+/* What you say, and what Gari types: each example as a pair, side by side. */
+.pairs { margin-top: 28px; }
+.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px clamp(20px, 3vw, 40px); align-items: stretch; }
+.pair + .pair { margin-top: 14px; }
+.pair__label { font: 600 .9rem/1.3 var(--sans); color: var(--soft); }
+.pair__text { margin-top: 8px; font: 400 clamp(1.15rem, 1.7vw, 1.4rem)/1.45 var(--serif); letter-spacing: -.01em; }
+.pair__said .pair__text { color: var(--soft); }
+.pair__said { padding-block: 16px 18px; }
+.pair__typed { display: flex; flex-direction: column; padding: 16px 20px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.pair__typed .pair__text { font-family: var(--sans); }
+.cmd { padding: .08em .3em; border-radius: .3em; background: var(--accent); color: #25221c; font-weight: 400; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pair--when { grid-template-columns: 6.5rem minmax(0, 4fr) minmax(0, 5fr); gap: 12px 18px; align-items: center; }
+.pairs--learn .pair__text { font-size: 1.08rem; }
+.pairs--learn .pair__when { font-size: 1.1rem; }
+.pairs--learn { grid-column: 7 / span 6; grid-row: 1 / span 2; margin-top: 0; }
+.pair__when { font: 400 1.25rem/1.2 var(--serif); letter-spacing: -.01em; }
+.pair del { color: var(--soft); text-decoration-thickness: 1.5px; }
+.pair ins { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.pair__typed--done { outline: 2px solid var(--ink); }
+.pairs__key { max-width: 62ch; margin-top: 20px; font-size: 1rem; line-height: 1.5; color: var(--soft); }
+
+
+.kbd-wrap { grid-column: 7 / span 6; grid-row: 1 / span 2; }
+.kbd-wrap .kbd { margin: 10px 0 0; }
+.kbd__after { margin-top: 26px; }
+.kbd__field { margin-top: 10px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: 600 1.5rem/1.2 var(--sans); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+h2 .tag { vertical-align: .3em; margin-left: 10px; }
+.kbd-wrap .kbd { margin-top: 0; }
+
+/* Plain sentences set as a ruled list. */
+.lines { margin-top: 28px; }
+.lines li { padding-block: 24px; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.5; }
+.lines--row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--gutter); }
+.lines--row li { padding-block: 16px 0; font-size: 1.0625rem; }
+.lines--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+main a { text-underline-offset: .22em; text-decoration-thickness: 1px; }
+@media (hover: hover) { main a:not(.button):hover { text-decoration-thickness: 2px; } }
+
+/* Short points: a bold claim, then its sentence. */
+.points, .features { margin-top: 28px; }
+.points li { padding-block: 25px; border-top: 1px solid var(--line); font-size: 1.12rem; line-height: 1.5; color: var(--soft); }
+.points strong { color: var(--ink); font-weight: 600; }
+.preview { margin-top: 14px; font-size: .98rem; line-height: 1.5; }
+.preview + .lead { margin-top: 10px; }
+.tag { display: inline-block; font: 600 1.1rem/1.4 var(--sans); font-variant-caps: all-small-caps; letter-spacing: .08em; color: var(--ink); }
+
+/* An example shown as the thing itself: what you say and what is typed; a code above the keys. */
+
+/* A drawn Gari keyboard: the code offered above the keys, and the Kannada word on the space bar.
+   It is a picture made of type, so its letters are sized by the window, not by the reader's text size. */
+.kbd { --k: clamp(5px, 1.3vw, 8px); margin-top: 14px; padding: 14px 10px 16px; border-radius: 12px; background: #dfe0e5; font-size: clamp(16px, 2.1vw, 22px); }
+.kbd p { display: flex; justify-content: center; gap: var(--k); margin-top: var(--k); }
+.kbd__strip { margin-top: 0 !important; padding-bottom: 6px; }
+.chip { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 12px; max-width: 100%; padding: .5em 1.1em; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 var(--line); }
+.chip__code { font: 600 1.25em/1.2 var(--sans); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.chip__from { font-size: .8em; color: var(--soft); }
+.kbd__row span { display: grid; place-items: center; flex: 1 1 0; min-width: 0; aspect-ratio: 5 / 6; overflow: hidden; border-radius: .4em; background: var(--key); box-shadow: 0 1px 0 var(--line); line-height: 1; }
+.kbd__row--inset { padding-inline: 5%; }
+.kbd__row--third .kbd__wide { flex: 1.5 1 0; font-size: .8em; }
+.kbd__row--last span { flex: 0 0 15%; aspect-ratio: auto; height: 2.6em; font-size: .8em; }
+.kbd__row--last .kbd__space { flex: 1 1 auto; font-size: 1em; }
+.kbd__row--last .kbd__return { flex: 0 0 22%; background: var(--accent); font-size: 1.1em; }
+
+/* Features with the one keyboard picture beside the explanation of holding the key. */
+.features li { padding-block: 15px; border-top: 1px solid var(--line); }
+.features p, .also p { margin-top: 4px; font-size: 1.04rem; line-height: 1.5; color: var(--soft); }
+.shot { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #e0e1e6; }
+.shot img { width: 100%; height: auto; }
+.also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gutter); margin-top: 28px; }
+.also li { padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* The name: the Kannada context in words, and beside it the word set as a dictionary entry. */
+.entry { min-width: 0; }
+.entry__word { font-size: clamp(2.6rem, 4.4vw, 3.6rem); line-height: 1.25; }
+.entry__line { margin-top: 2px; font: 400 1.2rem/1.4 var(--serif); color: var(--soft); }
+.entry__line i { margin-left: .35em; }
+.entry__senses { margin-top: 22px; counter-reset: sense; font: 400 1.5rem/1.35 var(--serif); letter-spacing: -.01em; }
+.entry__senses li { display: grid; grid-template-columns: 1.4em 1fr; padding-block: 16px; border-top: 1px solid var(--line); counter-increment: sense; }
+.entry__senses li:last-child { padding-bottom: 0; }
+.entry__senses li::before { content: counter(sense); font-weight: 700; font-size: .62em; line-height: 2.2; font-variant-numeric: lining-nums; }
+.entry__note { font-style: italic; color: var(--soft); }
+.gift { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; margin-top: 36px; }
+.gift__title { grid-column: 1 / span 10; margin-bottom: 20px; }
+.gift__words { grid-column: 1 / span 6; }
+.gift__get { grid-column: 7 / span 6; }
+.gift__title { color: var(--ink); font: 400 clamp(1.6rem, 2.9vw, 2.5rem)/1.15 var(--serif); letter-spacing: -.025em; text-wrap: balance; }
+/* The closing statement is one statement in two lines: his line about authorship, then the instrument. */
+.gift__first { display: block; margin-bottom: .28em; }
+.gift__words p {  font-size: 1.08rem; line-height: 1.55; color: var(--soft); }
+.gift .actions { margin-top: 0; }
+.gift .button { min-height: 56px; padding-inline: 32px; font-size: 1.06rem; }
+
+/* The publisher's one credit line: readable, a full-size target, right after the close. */
+footer { padding: 0 16px 28px !important; opacity: 1 !important; color: var(--soft); font-size: .8rem !important; }
+.proof > footer { grid-column: 1 / -1; grid-row: auto; padding: 24px 16px 0 !important; }
+footer a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; text-underline-offset: .25em; }
+footer a:hover, footer a:focus-visible { text-decoration: underline !important; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* A very wide window: larger type and a wider column, so the page is not a thin strip in the middle. */
+@media (min-width: 1800px) {
+  html { font-size: 112.5%; }
+  .hero { padding-bottom: 32px; }
+  .wrap { width: min(100% - 2 * var(--edge), 1360px); }
+}
+
+/* Below this width two columns cannot both hold their words: each claim, then its demonstration, then its points. */
+@media (max-width: 959px) {
+  .lines--row, .lines--three, .lines--four { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+  .demos--stack, .pairs--learn { grid-column: 1 / -1; grid-row: auto; max-width: 40rem; margin-top: 28px; }
+  .gift__title { grid-column: 1 / -1; }
+  .section { padding-block: 72px 56px; min-height: 0; }
+  body::before { min-height: min(100svh, 1100px); }
+  .hero { padding-bottom: 48px; min-height: 0; }
+  .hero > .wrap { padding-top: 32px; }
+  .hero__copy { grid-column: 1 / span 7; }
+  .hero__art { grid-column: 8 / span 5; grid-row: auto; align-self: center; }
+  /* An upright tablet: the words, then the feather large beneath them, so the tall first screen is used. */
+  @media (max-width: 899px) and (min-width: 640px) {
+    .hero__copy { grid-column: 1 / -1; max-width: 40rem; }
+    .hero__art { grid-column: 1 / -1; width: min(100%, 30rem); margin-top: 16px; align-self: start; }
+  }
+  .proof__head, .proof__list, .shot, .entry, .kbd-wrap { grid-column: 1 / -1; grid-row: auto; max-width: 40rem; }
+  .shot, .entry, .kbd-wrap { margin-top: 28px; }
+      .gift__words, .gift__get { grid-column: 1 / -1; max-width: 40rem; }
+  .gift__get { margin-top: 24px; }
+  .also { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+}
+/* A phone: the headline, the feather, then the rest, so the art is on the first screen. */
+@media (max-width: 639px) {
+  .lines--row, .lines--three, .lines--four, .lines--two { grid-template-columns: 1fr; }
+  .nav__bar { padding-block: 8px 0; }
+  .nav__links { flex-basis: 100%; gap: 0 22px; font-size: .92rem; }
+  body::before { min-height: min(100svh, 900px); }
+  .hero { padding-bottom: 12px; }
+  .hero > .wrap { padding-top: 14px; }
+  .section { padding-block: 48px 36px; min-height: min(100lvh, 900px); }
+  #margin { padding-top: 48px; }
+  .demos { gap: 12px; margin-top: 16px; }
+  .demo__label { margin-top: 12px; }
+  .gift { margin-top: 44px; }
+  .entry__senses li { padding-block: 12px; }
+  .lines--row.lines--two { grid-template-columns: 1fr; }
+  h1 { font-size: 2.2rem; }
+    .hero-text { display: flex; flex-direction: column; }
+  .hero__copy { display: contents; }
+  .mark--hero { display: none; }
+  .hero__copy h1 { order: 1; }
+  .hero__second { order: 1; }
+  .hero__lead { order: 1; margin-top: 10px; font-size: 1.02rem; line-height: 1.45; }
+  .hero__art { width: 100%; height: 17rem; margin-top: 8px; }
+  .features li { padding-block: 11px; }
+  #styles .lead { margin-top: 12px; }
+  .hero__plate { height: 100%; aspect-ratio: auto; }
+  .actions { order: 2; margin-top: 16px; }
+  .needs { margin-top: 0; font-size: .95rem; }
+  .hero__art { order: 3; }
+  .lead { font-size: 1.05rem; }
+  .actions__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .actions__row .button { padding-inline: 8px; font-size: .95rem; }
+  .actions { justify-items: stretch; }
+  .button { width: 100%; }
+  .shot, .entry, .pairs { border-radius: 14px; }
+  .pair, .pair--when { grid-template-columns: 1fr; }
+    .points li { padding-block: 16px; font-size: 1.02rem; }
+  .also { grid-template-columns: 1fr; }
+  .entry__senses { font-size: 1.3rem; }
+}
+/* The smallest phones: a one-line row of links and a smaller feather, so the beta notice is on the first screen. */
+@media (max-width: 359px) {
+  .nav__bar { padding-top: 4px; }
+  .nav__links { justify-content: space-between; gap: 0 10px; font-size: .86rem; }
+  .hero > .wrap { padding-top: 4px; }
+  .hero__art { width: 42vw; margin-top: 4px; }
+  .hero__lead { margin-top: 4px; font-size: 1rem; line-height: 1.45; }
+  .actions { margin-top: 12px; gap: 8px; }
+  .button { min-height: 48px; }
+}
