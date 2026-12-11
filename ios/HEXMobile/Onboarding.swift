@@ -119,7 +119,7 @@ struct OnboardingView: View {
         let english = SpeechModelUnavailable.interfaceName("en-US")
         if fixture == .failed {
             var model = OnboardingModel(
-                stage: .failed(String(localized: "Jot couldn't download the speech model. Check your connection and try again.")),
+                stage: .failed(String(localized: "Gari couldn't download the speech model. Check your connection and try again.")),
                 language: english
             )
             // `--keyboard-dictates`: only Hex's own model failed, the keyboard has Apple's.
@@ -308,7 +308,7 @@ private struct OnboardingSetupPage: View {
                 HexMarkView(size: 56)
                     .padding(.bottom, 10)
                     .onboardingStagger(0)
-                OnboardingTitle("Setting up Jot")
+                OnboardingTitle("Setting up Gari")
                     .onboardingStagger(1)
                 HStack(spacing: 6) {
                     Text(model.isReady ? "Ready" : model.downloads ? "Downloading" : "Preparing")
@@ -368,8 +368,8 @@ private struct OnboardingDemoPage: View {
         VStack(spacing: 0) {
             OnboardingTopBar(model: model, onSkip: onNext)
             VStack(spacing: 10) {
-                OnboardingTitle("With Jot")
-                Text("Tap the Jot key and say it.")
+                OnboardingTitle("With Gari")
+                Text("Tap the Gari key and say it.")
                     .font(.body)
                     .foregroundStyle(HexTheme.textMuted)
             }
@@ -501,8 +501,8 @@ private struct OnboardingPermissionsPage: View {
             OnboardingTopBar(model: model, onSkip: nil)
             Spacer(minLength: 16)
             VStack(spacing: 10) {
-                OnboardingTitle("Let Jot hear you")
-                Text("Jot listens only after you tap the Jot key.")
+                OnboardingTitle("Let Gari hear you")
+                Text("Gari listens only after you tap the Gari key.")
                     .font(.body)
                     .foregroundStyle(HexTheme.textMuted)
                     .multilineTextAlignment(.center)
@@ -528,7 +528,7 @@ private struct OnboardingPermissionsPage: View {
                 Rectangle().fill(HexTheme.borderWeak).frame(height: 0.5)
                 OnboardingPermissionRow(
                     icon: "keyboard",
-                    title: "Jot Keyboard",
+                    title: "Gari Keyboard",
                     detail: "With Full Access",
                     done: keyboardDone,
                     actionTitle: "Open Settings"
@@ -541,7 +541,7 @@ private struct OnboardingPermissionsPage: View {
             .onboardingStagger(2)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Keyboards  ›  Jot Keyboard  ›  Allow Full Access")
+                Text("Keyboards  ›  Gari Keyboard  ›  Allow Full Access")
                 Button {
                     withAnimation(HexMotion.reducedFade) { showsKeyboardFallback.toggle() }
                 } label: {
@@ -550,7 +550,7 @@ private struct OnboardingPermissionsPage: View {
                 }
                 .buttonStyle(.plain)
                 if showsKeyboardFallback {
-                    Text("General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Jot")
+                    Text("General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Gari")
                         .transition(.opacity)
                 }
             }
@@ -660,7 +660,7 @@ struct OnboardingModelWait: View {
                 VStack(spacing: 6) {
                     OnboardingQuietButton(title: "Continue without a model", action: onWithoutModel)
                     Text(model.keyboardDictates
-                        ? "The Jot keyboard dictates with Apple's speech recognition until it downloads."
+                        ? "The Gari keyboard dictates with Apple's speech recognition until it downloads."
                         : model.downloads ? "Dictation won't work until the speech model downloads." : "Dictation won't work until speech recognition is ready.")
                         .font(.subheadline)
                         .foregroundStyle(HexTheme.textFaint)
@@ -743,7 +743,7 @@ private struct OnboardingPracticePage: View {
                                 .foregroundStyle(HexTheme.success)
                                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
                         }
-                        OnboardingTitle(complete ? "That's Jot" : "Your turn")
+                        OnboardingTitle(complete ? "That's Gari" : "Your turn")
                             .contentTransition(.opacity)
                     }
                     .onboardingStagger(1)
@@ -752,7 +752,7 @@ private struct OnboardingPracticePage: View {
                         if complete {
                             Text("It types wherever your cursor is, in any app.")
                         } else {
-                            Text("Switch to Jot with \(Image(systemName: "globe")), then tap the Jot key.")
+                            Text("Switch to Gari with \(Image(systemName: "globe")), then tap the Gari key.")
                         }
                     }
                     .font(.body)
@@ -772,18 +772,18 @@ private struct OnboardingPracticePage: View {
                         .onboardingStagger(3)
 
                     if heardNothing && !complete {
-                        practiceNote(icon: "waveform", Text("Jot didn't hear any words. Try speaking louder."))
+                        practiceNote(icon: "waveform", Text("Gari didn't hear any words. Try speaking louder."))
                     }
 
                     if otherInput && !complete && monitor.fullAccessOn {
                         practiceNote(
                             icon: "hand.raised",
-                            Text("That wasn't Jot. Tap the Jot key on the Jot keyboard.")
+                            Text("That wasn't Gari. Tap the Gari key on the Gari keyboard.")
                         )
                     } else if hexKeyboardMissing && !complete {
                         practiceNote(
                             icon: "keyboard",
-                            Text("Don't see the Jot key? Tap \(Image(systemName: "globe")) until the Jot keyboard appears.")
+                            Text("Don't see the Gari key? Tap \(Image(systemName: "globe")) until the Gari keyboard appears.")
                         )
                     }
 
@@ -1013,7 +1013,7 @@ private struct OnboardingReadyPage: View {
                             HexMarkView(size: 56)
                                 .padding(.bottom, 10)
                         }
-                        OnboardingTitle(left == .nothing ? "Jot is ready" : "Almost ready")
+                        OnboardingTitle(left == .nothing ? "Gari is ready" : "Almost ready")
                         subtitle
                             .font(.body)
                             .foregroundStyle(HexTheme.textMuted)
@@ -1034,7 +1034,7 @@ private struct OnboardingReadyPage: View {
                     .padding(.bottom, 8)
                     .onboardingStagger(2)
             }
-            OnboardingPrimaryButton(title: "Start using Jot", action: onStart)
+            OnboardingPrimaryButton(title: "Start using Gari", action: onStart)
                 .padding(.bottom, 12)
                 .onboardingStagger(3)
         }
@@ -1043,10 +1043,10 @@ private struct OnboardingReadyPage: View {
     @ViewBuilder
     private var subtitle: some View {
         switch left {
-        case .nothing, .model: Text("Tap the Jot key in any app to talk.")
+        case .nothing, .model: Text("Tap the Gari key in any app to talk.")
         case .microphone: Text("Allow the microphone in Settings.")
-        case .keyboard: Text("Add the Jot keyboard in Settings.")
-        case .fullAccess: Text("Use the Jot keyboard once to finish.")
+        case .keyboard: Text("Add the Gari keyboard in Settings.")
+        case .fullAccess: Text("Use the Gari keyboard once to finish.")
         }
     }
 }

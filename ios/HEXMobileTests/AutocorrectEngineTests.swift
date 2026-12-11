@@ -35,7 +35,7 @@ final class AutocorrectEngineTests: XCTestCase {
 
     func testSyncedVocabularyRefreshesCompletionsAndCanonicalSpelling() {
         let autocorrect = engine.autocorrect
-        autocorrect.setVocabulary(["Jot"])
+        autocorrect.setVocabulary(["Gari"])
         autocorrect.setSyncedVocabulary(["Imbue"])
         XCTAssertTrue(autocorrect.suggestions(
             beforeInput: "Ask Imb", field: .text, autocorrectionType: .yes
@@ -45,7 +45,7 @@ final class AutocorrectEngineTests: XCTestCase {
         )?.replacement, "Imbue")
         autocorrect.setSyncedVocabulary([])
         XCTAssertNil(autocorrect.vocabularyTerm(for: "imbue"))
-        XCTAssertEqual(autocorrect.vocabularyTerm(for: "jot"), "Jot")
+        XCTAssertEqual(autocorrect.vocabularyTerm(for: "jot"), "Gari")
     }
 
     private func tap(_ kind: KeyKind) {
@@ -1818,7 +1818,7 @@ final class AutocorrectEngineTests: XCTestCase {
         for word in ["maison", "Maison", "c'est", "c\u{2019}est", "abaissait"] {
             XCTAssertTrue(checker.isWordValid(word), word)
         }
-        XCTAssertFalse(checker.isWordValid("qzxjvkq"), "only Jot's words count")
+        XCTAssertFalse(checker.isWordValid("qzxjvkq"), "only Gari's words count")
         // fr.capitals, read in place too: a name the books nearly always capitalise is no word
         // typed lowercase, and is one with its capital.
         XCTAssertEqual(HexWordList.bundled("fr", "capitals")?.value(of: "paris"), 100)

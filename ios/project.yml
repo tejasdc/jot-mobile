@@ -40,7 +40,7 @@ targets:
     info:
       path: HEXMobile/Info.plist
       properties:
-        CFBundleDisplayName: Jot
+        CFBundleDisplayName: Gari
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
@@ -52,7 +52,7 @@ targets:
         # Hex words files (docs/specs/hex-words.md): AirDrop, Files and Open in Hex copy them
         # into Documents/Inbox, and the review sheet reads them (HexInbox).
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Jot words file
+          - CFBundleTypeName: Gari words file
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes:
@@ -60,7 +60,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: anomaly.hex.words
-            UTTypeDescription: Jot words file
+            UTTypeDescription: Gari words file
             UTTypeConformsTo:
               - public.json
             UTTypeTagSpecification:
@@ -68,8 +68,8 @@ targets:
                 - hexwords
               public.mime-type:
                 - application/vnd.anomaly.hex-words+json
-        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there.
-        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text.
+        NSMicrophoneUsageDescription: Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.
+        NSSpeechRecognitionUsageDescription: Gari uses Apple's on-device speech recognition to turn what you say into text.
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes:
@@ -123,9 +123,9 @@ targets:
     info:
       path: HEXKeyboard/Info.plist
       properties:
-        CFBundleDisplayName: Jot Keyboard
-        NSMicrophoneUsageDescription: Jot turns what you say into text on this iPhone. Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there.
-        NSSpeechRecognitionUsageDescription: Jot uses Apple's on-device speech recognition to turn what you say into text.
+        CFBundleDisplayName: Gari Keyboard
+        NSMicrophoneUsageDescription: Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.
+        NSSpeechRecognitionUsageDescription: Gari uses Apple's on-device speech recognition to turn what you say into text.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -160,10 +160,11 @@ targets:
       - HEXActivity
       - HEXShared/HexTheme.swift
       - HEXShared/Jot/Ledger.swift
+      - HEXShared/Jot/Art/JotArt.xcassets
     info:
       path: HEXWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Jot
+        CFBundleDisplayName: Gari
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

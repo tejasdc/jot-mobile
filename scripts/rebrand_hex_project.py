@@ -124,12 +124,17 @@ def app_sources(text, upstream):
 
 
 def widget_sources(text):
-    theme = one(text, r"^      - HEXShared/HexTheme\.swift\n", "project.yml: HEXWidgets sources / HexTheme.swift")
-    ledger = r"^      - HEXShared/Jot/Ledger\.swift$"
-    if re.search(ledger, text, re.MULTILINE):
-        one(text, ledger, "project.yml: HEXWidgets sources / Ledger.swift")
-        return text
-    return text[:theme.end()] + "      - HEXShared/Jot/Ledger.swift\n" + text[theme.end():]
+    """Ledger's values and the mark's picture, which the Live Activity draws."""
+    anchor = "HEXShared/HexTheme.swift"
+    for source in ("HEXShared/Jot/Ledger.swift", "HEXShared/Jot/Art/JotArt.xcassets"):
+        entry = rf"^      - {re.escape(source)}$"
+        if re.search(entry, text, re.MULTILINE):
+            one(text, entry, f"project.yml: HEXWidgets sources / {source}")
+        else:
+            before = one(text, rf"^      - {re.escape(anchor)}\n", f"project.yml: HEXWidgets sources / {anchor}")
+            text = text[:before.end()] + f"      - {source}\n" + text[before.end():]
+        anchor = source
+    return text
 
 
 def test_sources(text):
@@ -204,6 +209,7 @@ def normalize_project(path):
     for keys, value in (
         (("options", "bundleIdPrefix"), "com.jot.mobile"),
         ((*BASE, "DEVELOPMENT_TEAM"), "6966SNKBNF"),
+        # The bundle on disk stays Jot.app; people read CFBundleDisplayName.
         ((*APP, *BASE, "PRODUCT_NAME"), "Jot"),
         ((*APP, *BASE, "ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME"), "AccentColor"),
         ((*APP, *BASE, "ASSETCATALOG_COMPILER_APPICON_NAME"), "AppIcon"),
@@ -213,7 +219,7 @@ def normalize_project(path):
         project.set(keys, value)
     for target, suffix in ((APP, ""), (KEYBOARD, ".Keyboard"), (WIDGETS, ".Widget"), (TESTS, ".Tests")):
         project.set((*target, *BASE, "PRODUCT_BUNDLE_IDENTIFIER"), f"com.jot.mobile.Jot{suffix}")
-    for target, display in ((APP, "Jot"), (KEYBOARD, "Jot Keyboard"), (WIDGETS, "Jot")):
+    for target, display in ((APP, "Gari"), (KEYBOARD, "Gari Keyboard"), (WIDGETS, "Gari")):
         project.set((*target, *PROPERTIES, "CFBundleDisplayName"), display)
         for key in ("CURRENT_PROJECT_VERSION", "MARKETING_VERSION"):
             keys = (*target, *BASE, key)
@@ -222,10 +228,10 @@ def normalize_project(path):
     for target in (APP, KEYBOARD):
         for key in ("NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"):
             keys = (*target, *PROPERTIES, key)
-            project.set(keys, re.sub(r"\bHex\b", "Jot", project.value(keys)))
+            project.set(keys, re.sub(r"\b(?:Hex|Jot)\b", "Gari", project.value(keys)))
     for section, key, value in (
-        ("CFBundleDocumentTypes", "CFBundleTypeName", "Jot words file"),
-        ("UTExportedTypeDeclarations", "UTTypeDescription", "Jot words file"),
+        ("CFBundleDocumentTypes", "CFBundleTypeName", "Gari words file"),
+        ("UTExportedTypeDeclarations", "UTTypeDescription", "Gari words file"),
         ("CFBundleURLTypes", "CFBundleURLName", "com.jot.mobile.Jot.Keyboard-session"),
     ):
         project.set((*APP, *PROPERTIES, section, key), value, nested=True)

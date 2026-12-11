@@ -215,9 +215,9 @@ final class DictationEditInferenceTests: XCTestCase {
     func testRecognitionHintsPutCustomVocabularyFirstWithoutDuplicates() {
         let hints = DictationCorrections.recognitionHints(
             vocabulary: ["OpenCode", "Claude"],
-            corrections: [DictationCorrection(heard: "cloud", meant: "Claude"), DictationCorrection(heard: "hacks", meant: "Jot")]
+            corrections: [DictationCorrection(heard: "cloud", meant: "Claude"), DictationCorrection(heard: "hacks", meant: "Gari")]
         )
-        XCTAssertEqual(hints, ["OpenCode", "Claude", "Jot"])
+        XCTAssertEqual(hints, ["OpenCode", "Claude", "Gari"])
         XCTAssertEqual(DictationCorrections.spellings([
             DictationCorrection(heard: "cloud", meant: "Claude"), DictationCorrection(heard: "their", meant: "there"),
         ]), ["Claude"])
@@ -318,7 +318,7 @@ final class DictationEditTrackerTests: XCTestCase {
     func testDeletingAndDictatingAgainIsARedictation() {
         tracker.willInsert(heard: "meet at cloud nine", inserted: "Meet at cloud nine.", context: context(""))
         tracker.observe(context("Meet at cloud nine."), fromKeys: true)
-        tracker.observe(context(""), fromKeys: true) // Jot's delete key emptied it
+        tracker.observe(context(""), fromKeys: true) // Gari's delete key emptied it
         now += 5
         tracker.willInsert(heard: "meet at claude nine", inserted: "Meet at Claude nine.", context: context(""))
         XCTAssertEqual(results.map(\.outcome), [.redictated])

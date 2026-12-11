@@ -28,7 +28,7 @@ private extension DictationBarAutoStart {
     var detail: String {
         switch self {
         case .never: String(localized: "Tap Dictate to start")
-        case .whenSwitching: String(localized: "When you switch to Jot")
+        case .whenSwitching: String(localized: "When you switch to Gari")
         case .always: String(localized: "Each time the dictation bar opens")
         }
     }
@@ -195,7 +195,7 @@ struct KeyboardSettingsPage: View {
                     SettingsDivider()
 
                     let hexOnLeft = { _ = revision; return settings.hexKeyOnLeft }()
-                    SettingsAdaptiveRow(title: String(localized: "Jot key")) {
+                    SettingsAdaptiveRow(title: String(localized: "Gari key")) {
                         SettingsSegments(
                             items: HexKeySide.allCases,
                             selected: hexOnLeft ? .left : .right,

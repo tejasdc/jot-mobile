@@ -367,7 +367,7 @@ extension FullKeyboardEngineTests {
             XCTAssertFalse(engine.layout.isSplit)
             XCTAssertNil(engine.layout.key(.space))
             XCTAssertNil(engine.layout.key(.shift))
-            XCTAssertNotNil(engine.layout.key(.hex), "the strip keeps the Jot key")
+            XCTAssertNotNil(engine.layout.key(.hex), "the strip keeps the Gari key")
             let five = point(.character("5"))
             engine.touchBegan(id: 1, at: five)
             XCTAssertNil(engine.previewKey, "Apple's pad shows no pop-up")

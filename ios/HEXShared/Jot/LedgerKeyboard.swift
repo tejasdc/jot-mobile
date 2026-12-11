@@ -21,11 +21,11 @@ extension FullKeyboardPalette {
         paragraph.lineBreakMode = .byTruncatingTail
         let markFont = JotLedger.serifFont(size: min(18, frame.height * 0.44))
         let mark = NSMutableAttributedString(
-            string: "Jot.",
+            string: "Gari.",
             attributes: [.font: markFont, .foregroundColor: keyText, .paragraphStyle: paragraph]
         )
         mark.addAttribute(.foregroundColor, value: JotLedger.spacePeriod(isDark: isDark),
-                          range: NSRange(location: 3, length: 1))
+                          range: NSRange(location: 4, length: 1))
         let languageFont = UIFont.systemFont(ofSize: min(12, frame.height * 0.30), weight: .medium)
         let captionHeight = language == nil ? 0 : languageFont.lineHeight
         let markFrame = CGRect(
@@ -52,7 +52,7 @@ struct LedgerBarSpaceLabel: View {
     let isDark: Bool
 
     var body: some View {
-        (Text("Jot").foregroundColor(ink) + Text(".").foregroundColor(Color(uiColor: JotLedger.spacePeriod(isDark: isDark))))
+        (Text("Gari").foregroundColor(ink) + Text(".").foregroundColor(Color(uiColor: JotLedger.spacePeriod(isDark: isDark))))
             .font(.system(size: 17, weight: .bold, design: .serif))
             .accessibilityLabel("Space")
     }

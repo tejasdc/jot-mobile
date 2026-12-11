@@ -75,7 +75,7 @@ struct DictationHistoryView: View {
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     // The corrections Jot has learned from, for tuning its prompt on a computer.
-                    ShareLink(item: LearningLedger().exportLines(), subject: Text("Jot learning data")) {
+                    ShareLink(item: LearningLedger().exportLines(), subject: Text("Gari learning data")) {
                         Text("Share learning data")
                     }
                 }
@@ -218,7 +218,7 @@ struct DictationHistoryView: View {
 
 
 /// The fallback to the keyboard noticing his edits by itself: paste the text as he finally
-/// had it and Jot learns from the difference.
+/// had it and Gari learns from the difference.
 struct CorrectionView: View {
     @Environment(\.dismiss) private var dismiss
     let entry: DictationHistoryEntry
@@ -232,7 +232,7 @@ struct CorrectionView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Change this to the text as you finally had it. Jot learns from the difference.")
+                Text("Change this to the text as you finally had it. Gari learns from the difference.")
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.6))
                 TextEditor(text: $corrected)
@@ -252,7 +252,7 @@ struct CorrectionView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Teach Jot") {
+                    Button("Teach Gari") {
                         JotLearning.shared.addPasted(entry: entry, corrected: corrected, style: KeyboardBridge().style.rawValue)
                         dismiss()
                     }

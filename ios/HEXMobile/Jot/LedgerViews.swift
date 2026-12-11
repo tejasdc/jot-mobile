@@ -24,7 +24,7 @@ struct LedgerOnboardingDemoKey: View {
     let isActive: Bool
 
     var body: some View {
-        JotSprite(sheet: isActive ? .keyListening : nil, still: JotKeyArt.idle)
+        JotWriting(motion: isActive ? .listening : nil, still: JotKeyArt.idle)
             .frame(width: 30, height: 30)
             .frame(width: 34, height: 30)
             .background(Color.white.opacity(isActive ? 0.18 : 0.09), in: Capsule())

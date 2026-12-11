@@ -171,7 +171,7 @@ struct SetupStatusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(stepsLeft == 0 ? Text("Jot is ready") : Text("Finish setup, \(stepsLeft) left"))
+        .accessibilityLabel(stepsLeft == 0 ? Text("Gari is ready") : Text("Finish setup, \(stepsLeft) left"))
     }
 }
 
@@ -238,13 +238,13 @@ struct SetupSheet: View {
         guard needsKeyboardCheck else { return nil }
         return monitor.fullAccess == .off
             ? String(localized: "Turn on Allow Full Access in Settings for dictation, haptics and copy and paste in the keyboard.")
-            : String(localized: "Switch to Jot below to confirm.")
+            : String(localized: "Switch to Gari below to confirm.")
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Jot is ready") : Text("Finish setup"))
+                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Gari is ready") : Text("Finish setup"))
                     .font(.headline)
                     .tracking(-0.2)
                     .foregroundStyle(HexTheme.textBase)
@@ -267,7 +267,7 @@ struct SetupSheet: View {
 
             VStack(spacing: 0) {
                 row(
-                    title: "Jot Keyboard",
+                    title: "Gari Keyboard",
                     status: keyboardStatus,
                     icon: monitor.keyboardAdded == true ? .done : .todo
                 )
@@ -327,8 +327,8 @@ struct SetupSheet: View {
                     "",
                     text: $checkText,
                     prompt: (checkFocused
-                        ? Text("Switch to Jot with \(Image(systemName: "globe"))")
-                        : Text("Tap here, then switch to Jot with \(Image(systemName: "globe"))"))
+                        ? Text("Switch to Gari with \(Image(systemName: "globe"))")
+                        : Text("Tap here, then switch to Gari with \(Image(systemName: "globe"))"))
                         .foregroundStyle(HexTheme.textMuted)
                 )
                 .font(.body)

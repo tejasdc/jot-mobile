@@ -26,6 +26,23 @@ if [[ -n "$publish_prepared" && ( -z "${JOT_RELEASE_DIR:-}" || -z "${JOT_BUILD_N
   echo "Supply the prepared release directory and build number." >&2
   exit 2
 fi
+# Every release says whether it changed the landing page (docs/testflight.md, "Landing page").
+# Small fixes leave it alone; something important enough is added there first, by hand.
+if [[ -z "$publish_prepared" ]]; then
+  case "${JOT_LANDING_DECISION:-}" in
+    "unchanged: "?*) ;;
+    "updated: "?*)
+      page_commit="${JOT_LANDING_DECISION#updated: }"
+      git -C "$repo" fetch -q origin main
+      git -C "$repo" merge-base --is-ancestor "$page_commit" origin/main 2>/dev/null \
+        && [[ -n "$(git -C "$repo" diff --name-only "$page_commit^" "$page_commit" -- landing)" ]] \
+        || { echo "JOT_LANDING_DECISION names $page_commit, which is not a landing page commit on origin/main." >&2; exit 1; } ;;
+    *)
+      echo "Set JOT_LANDING_DECISION to 'unchanged: <why this release is not for the page>' or" >&2
+      echo "'updated: <origin/main commit that added it to the page>'. See docs/testflight.md." >&2
+      exit 1 ;;
+  esac
+fi
 if [[ -z "$public$prepare_only$publish_prepared" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
   pair_dir="$(mktemp -d)"
   public_out="$pair_dir/public"
@@ -157,4 +174,5 @@ if [[ -n "$prepare_only" ]]; then exit 0; fi
 if [[ -n "$public" ]]; then
   "$python" "$repo/scripts/testflight-public.py" "$manifest" "$ipa" "$private_release"
 fi
-echo "Released build $build with verified notes. Logs in $out."
+printf '%s\n' "${JOT_LANDING_DECISION:-}" > "$out/landing-decision.txt"
+echo "Released build $build with verified notes. Landing page: ${JOT_LANDING_DECISION:-}. Logs in $out."

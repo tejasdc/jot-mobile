@@ -157,8 +157,8 @@ enum ExportedDictations {
         let manager = FileManager.default
         let work = manager.temporaryDirectory.appendingPathComponent("dictation-export", isDirectory: true)
         try? manager.removeItem(at: work)
-        let folder = work.appendingPathComponent("jot-dictations", isDirectory: true)
-        let zip = work.appendingPathComponent("jot-dictations.zip")
+        let folder = work.appendingPathComponent("gari-dictations", isDirectory: true)
+        let zip = work.appendingPathComponent("gari-dictations.zip")
         do {
             DictationRecords.flush()
             try DictationRecords().export(to: folder)
