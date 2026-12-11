@@ -87,6 +87,8 @@ h3 { font: 600 1.08rem/1.35 var(--sans); }
 .shot, .demo, .beta { grid-column: 7 / span 6; grid-row: 1 / span 2; }
 .hero__art { grid-column: 7 / span 6; grid-row: 1; }
 .hero__copy, .proof__head { grid-row: 1; }
+/* The demonstration spans both rows; its extra height goes under the points, not between claim and points. */
+.proof { grid-template-rows: auto 1fr; }
 .proof__list { grid-row: 2; }
 
 /* The feather writing. The film and its first frame are drawn on white and multiplied onto the page,
