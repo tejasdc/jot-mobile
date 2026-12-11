@@ -9,17 +9,29 @@ nonisolated enum JotClipboardText {
     static let flatRTFD = "com.apple.flat-rtfd"
     static let rtf = "public.rtf"
 
-    /// The one representation to read, from the first item's type names: nil when there is
-    /// plain text or a link (read as before), or an image (a picture's markup holds no words).
+    /// The one representation to read, from the first item's type names in iOS's order: nil
+    /// when the copy has plain text of its own or starts with a link (read as before), or has
+    /// an image (a picture's markup holds no words).
+    ///
+    /// iOS adds plain text to an HTML or web archive copy, and reading it runs the system's
+    /// HTML importer (Simulator, iOS 27.2: over 100 s, or an empty string). It lists what it
+    /// adds after the RTF it also adds; an app's own plain text, Safari's too, comes before.
     static func formattedOnlyType(_ types: [String]) -> String? {
-        let readOtherwise: Set<String> = [
-            "public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text",
-            "public.plain-text", "public.text", "public.url", "public.file-url",
-            "public.image", "public.png", "public.jpeg", "public.tiff", "public.heic", "public.heif",
-            "com.compuserve.gif", "org.webmproject.webp", "com.apple.uikit.image",
+        let formatted = [html, webArchive, flatRTFD, rtf]
+        let pictures: Set<String> = [
+            "public.file-url", "public.image", "public.png", "public.jpeg", "public.tiff", "public.heic",
+            "public.heif", "com.compuserve.gif", "org.webmproject.webp", "com.apple.uikit.image",
         ]
-        guard readOtherwise.isDisjoint(with: types) else { return nil }
-        return [html, webArchive, flatRTFD, rtf].first(where: types.contains)
+        let plain: Set<String> = [
+            "public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text",
+            "public.plain-text", "public.text",
+        ]
+        guard pictures.isDisjoint(with: types), let wanted = formatted.first(where: types.contains) else { return nil }
+        if let own = types.firstIndex(where: plain.contains),
+           !types[..<own].contains(where: { $0 == rtf || $0 == flatRTFD }) { return nil }
+        if let link = types.firstIndex(of: "public.url"),
+           let first = types.firstIndex(where: formatted.contains), link < first { return nil }
+        return wanted
     }
 
     static func text(fromHTML data: Data, encoding name: String? = nil) -> String {

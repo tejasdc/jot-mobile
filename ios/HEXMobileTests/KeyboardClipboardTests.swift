@@ -83,6 +83,9 @@ final class KeyboardClipboardTests: XCTestCase {
             XCTAssertEqual(KeyboardClipboardTracker.read(pasteboard), expected, type)
             XCTAssertTrue(JotClipboard.evidence(pasteboard: pasteboard, tracker: tracker).types.contains(type), type)
         }
+        // A copy with its own plain text keeps it, beside the formatted one.
+        pasteboard.items = [["public.html": markup, "public.utf8-plain-text": "as written"]]
+        XCTAssertEqual(KeyboardClipboardTracker.read(pasteboard), "as written")
     }
 
     func testAPasteThatAskedPointsToTheSettingAFewTimes() {

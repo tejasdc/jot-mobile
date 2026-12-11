@@ -34,6 +34,20 @@ final class JotClipboardTextTests: XCTestCase {
         XCTAssertNil(JotClipboardText.formattedOnlyType(["public.html", "public.utf8-plain-text"]))
         XCTAssertNil(JotClipboardText.formattedOnlyType(["public.png", "public.html"]))
         XCTAssertNil(JotClipboardText.formattedOnlyType(["public.file-url", "public.rtf"]))
+        // As iOS 27.2 lists them: what it adds to HTML and web archive copies, and Safari's own.
+        XCTAssertEqual(
+            JotClipboardText.formattedOnlyType(["public.html", "com.apple.flat-rtfd", "public.rtf", "public.utf8-plain-text"]),
+            "public.html"
+        )
+        XCTAssertEqual(
+            JotClipboardText.formattedOnlyType(["com.apple.webarchive", "com.apple.flat-rtfd", "public.rtf", "public.utf8-plain-text"]),
+            "com.apple.webarchive"
+        )
+        XCTAssertNil(JotClipboardText.formattedOnlyType([
+            "iOS rich content paste pasteboard type", "Apple Web Archive pasteboard type", "com.apple.webarchive",
+            "public.html", "public.utf8-plain-text", "com.apple.WebKit.custom-pasteboard-data",
+            "com.apple.flat-rtfd", "public.rtf",
+        ]))
         XCTAssertEqual(JotClipboardText.tidied(richText: "A\n\t•\tone\u{2028}two"), "A\n• one\ntwo")
     }
 }
