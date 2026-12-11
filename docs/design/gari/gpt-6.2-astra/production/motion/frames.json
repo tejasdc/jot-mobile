@@ -1,0 +1,51 @@
+{
+  "app-listening.png": {
+    "frameSize": 256,
+    "columns": 6,
+    "frameCount": 30,
+    "fps": 15,
+    "playback": "loop"
+  },
+  "app-processing.png": {
+    "frameSize": 256,
+    "columns": 6,
+    "frameCount": 30,
+    "fps": 15,
+    "playback": "loop"
+  },
+  "app-loading.png": {
+    "frameSize": 256,
+    "columns": 6,
+    "frameCount": 30,
+    "fps": 15,
+    "playback": "loop"
+  },
+  "key-idle.png": {
+    "frameSize": 120,
+    "columns": 1,
+    "frameCount": 1,
+    "fps": 15,
+    "playback": "hold"
+  },
+  "key-listening.png": {
+    "frameSize": 120,
+    "columns": 6,
+    "frameCount": 24,
+    "fps": 15,
+    "playback": "loop"
+  },
+  "key-writing.png": {
+    "frameSize": 120,
+    "columns": 6,
+    "frameCount": 24,
+    "fps": 15,
+    "playback": "loop"
+  },
+  "key-done.png": {
+    "frameSize": 120,
+    "columns": 6,
+    "frameCount": 12,
+    "fps": 15,
+    "playback": "once-hold"
+  }
+}
