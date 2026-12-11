@@ -9,11 +9,27 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Every release is two builds: first the public one, which carries nothing of the owner's and
 # goes to the public TestFlight link, then his own with a higher build number, so his phone is
 # always offered his. `--public` builds only the first.
-public=; [[ "${1:-}" == --public ]] && public=1
+public= prepare_only= publish_prepared=
+for option in "$@"; do
+  case "$option" in
+    --public) public=1 ;;
+    --prepare-only) prepare_only=1 ;;
+    --publish-prepared) publish_prepared=1 ;;
+    *) echo "Unknown option: $option" >&2; exit 2 ;;
+  esac
+done
+if [[ -n "$prepare_only" && -n "$publish_prepared" ]]; then
+  echo "Choose either --prepare-only or --publish-prepared." >&2
+  exit 2
+fi
+if [[ -n "$publish_prepared" && ( -z "${JOT_RELEASE_DIR:-}" || -z "${JOT_BUILD_NUMBER:-}" ) ]]; then
+  echo "Supply the prepared release directory and build number." >&2
+  exit 2
+fi
 public_failed=
-if [[ -z "$public" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
+if [[ -z "$public$prepare_only$publish_prepared" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
   public_out="$(mktemp -d)/public"
-  JOT_RELEASE_DIR="$public_out" bash "${BASH_SOURCE[0]}" --public || public_failed=1
+  env -u JOT_BUILD_NUMBER JOT_RELEASE_DIR="$public_out" bash "${BASH_SOURCE[0]}" --public || public_failed=1
   # The public upload becomes the last release, so his build carries the same notes.
   if [[ -z "${TESTFLIGHT_NOTES_FILE:-}" && -z "$public_failed" ]]; then
     export TESTFLIGHT_NOTES_FILE="$public_out/notes.txt"
@@ -21,6 +37,7 @@ if [[ -z "$public" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
       "$public_out" > "$TESTFLIGHT_NOTES_FILE"
   fi
   sleep 61 # the next build number
+  unset JOT_BUILD_NUMBER
 fi
 python3 "$repo/scripts/hex-footprint.py" check
 team="${JOT_DEVELOPMENT_TEAM:-6966SNKBNF}"
@@ -40,6 +57,7 @@ manifest="$out/testflight/$build.json"
   exit 1
 }
 export ASC_KEY_ID="$key_id" ASC_ISSUER_ID="$issuer" ASC_KEY_PATH="$key"
+if [[ -z "$publish_prepared" ]]; then
 note_args=()
 if [[ -n "${TESTFLIGHT_BASE_REVISION:-}" ]]; then
   note_args+=(--base "$TESTFLIGHT_BASE_REVISION")
@@ -59,8 +77,15 @@ auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
 
 # Nothing of the owner's may sit in a checkout between builds.
 provisioned=("$repo/ios/HEXKeyboard/Jot/Provisioned" "$repo/ios/HEXMobile/Jot/Provisioned")
-rm -rf "${provisioned[@]}"
-trap 'rm -rf "${provisioned[@]}"' EXIT
+clear_provisioned() {
+  for folder in "${provisioned[@]}"; do
+    for name in jot-vocabulary.token jot-dictation.token jot-vocabulary.token.new jot-dictation.token.new my-style-guide.txt my-style-samples.txt; do
+      if [[ -f "$folder/$name" ]]; then unlink "$folder/$name"; fi
+    done
+  done
+}
+clear_provisioned
+trap clear_provisioned EXIT
 if [[ -z "$public" ]]; then
   # Two credentials come from the server into his build only and are never committed: the
   # keyboard's for his vocabulary, and the app's for sending dictation records, which can only
@@ -102,15 +127,11 @@ echo "== export"
 xcodebuild -exportArchive -archivePath "$out/Jot.xcarchive" -exportPath "$out/export" \
   -exportOptionsPlist "$out/ExportOptions.plist" "${auth[@]}" > "$out/export.log" 2>&1 \
   || { grep -E "error|ERROR" "$out/export.log" | sort -u | head -30; exit 1; }
+fi
 ipa="$(find "$out/export" -maxdepth 1 -name '*.ipa' -print -quit)"
 [[ -n "$ipa" ]] || { echo "Export returned no IPA." >&2; exit 1; }
-carried="$(unzip -Z1 "$ipa" | grep -E '\.token$|my-style-[a-z]+\.txt$' || true)"
-if [[ -n "$public" && -n "$carried" ]]; then
-  echo "error: the public build carries the owner's files, not uploading: $carried" >&2; exit 1
-fi
-if [[ -z "$public" && -z "$carried" ]]; then
-  echo "error: his build is missing its credentials" >&2; exit 1
-fi
+"$python" "$repo/scripts/testflight-verify-ipa.py" "$manifest" "$ipa" "$public"
+if [[ -n "$prepare_only" ]]; then exit 0; fi
 (cd "$repo" && "$python" "$release_tool" upload "$manifest" "$ipa")
 if [[ -n "$public" ]]; then
   "$python" "$repo/scripts/testflight-public.py" "$build"
