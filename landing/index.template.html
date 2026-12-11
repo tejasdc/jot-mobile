@@ -6,7 +6,7 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <title>$titleName: a dictation keyboard for iPhone</title>
-  <meta name="description" content="$name is an iPhone keyboard you dictate to. Say hashtag and what to change, and it rewrites what you just said. Sign-in codes appear above the keys.">
+  <meta name="description" content="$name is an iPhone keyboard you dictate to. Say hashtag and what to change, and it rewrites what you just said. In preview: sign-in codes from an inbox you connect yourself, offered above the keys.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="$titleName: a dictation keyboard for iPhone">
   <meta property="og:description" content="Dictate in the apps where you type, and say hashtag to change what you just said.">
@@ -88,8 +88,8 @@
       <div class="wrap proof">
         <div class="proof__head">
           <h2 id="codes-title">Sign-in codes on the keyboard</h2>
-          <p class="preview"><span class="tag">Preview</span> It works after you approve your iPhone to receive your codes.</p>
-          <p class="lead">A sign-in code arrives in Gmail or Messages. It appears above the keys, and one tap types it. You never leave the app to copy it.</p>
+          <p class="preview"><span class="tag">Preview</span> It works after you connect your inbox yourself and approve your iPhone.</p>
+          <p class="lead">A sign-in code arrives in Gmail or Messages. It appears above the keys, and one tap types it. Each code travels sealed to a key only your iPhone holds, so Apple can’t read it, and it never shows on the lock screen.</p>
         </div>
         <div class="demo demo--keys" data-ui role="img" aria-label="An example: a code from Google, 482913, offered above the keys of the $name keyboard. The space bar carries the Kannada word for $name.">
           <p class="demo__label">Above the keys</p>
@@ -104,7 +104,7 @@
         <ul class="points proof__list">
           <li><strong>Sealed for your iPhone.</strong> Each code is locked to a key only your phone holds, so Apple can’t read it on the way.</li>
           <li><strong>Never on the lock screen.</strong> The notification says a code is ready. It does not show the code.</li>
-          <li><strong>Your approval first.</strong> No code is sent to an iPhone until you approve that iPhone yourself.</li>
+          <li><strong>Connected by you.</strong> You connect your inbox yourself, and no code is sent to an iPhone until you approve that iPhone.</li>
           <li><strong>Gone after ten minutes.</strong> A code is offered for ten minutes, or until you tap it.</li>
         </ul>
       </div>
@@ -149,8 +149,8 @@
             <p>One tap takes back what $name just typed.</p>
           </li>
           <li>
-            <h3>$name learns a repeated fix</h3>
-            <p>Correct the same word twice with the $name keyboard, soon after dictating, and $name makes that fix in later dictations.</p>
+            <h3>$name learns fixes you repeat</h3>
+            <p>Correct a word the same way more than once with the $name keyboard, soon after dictating, and $name can carry that fix into later dictations.</p>
           </li>
         </ul>
       </div>
@@ -184,11 +184,12 @@
       const art = document.getElementById('hero-art'), film = document.getElementById('hero-film'), toggle = document.getElementById('film-toggle');
       if (!art || !film || !toggle) return;
       const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      let dead = false;
       const show = (playing) => {
+        if (dead) return;
         const text = playing ? 'Pause the feather animation' : 'Play the feather animation';
         toggle.setAttribute('aria-label', text); toggle.title = text; toggle.dataset.state = playing ? 'playing' : 'paused'; toggle.hidden = false;
       };
-      let dead = false;
       // No film (it failed to load, or this browser cannot play it): the still stays and the button goes.
       const failed = () => { dead = true; art.classList.remove('is-live'); toggle.hidden = true; };
       const play = () => {
@@ -202,10 +203,17 @@
       film.addEventListener('error', failed);
       toggle.addEventListener('click', () => { film.paused ? play() : film.pause(); });
       // People who ask for less motion keep the still frame; the film is fetched only if they press Play.
-      const settle = () => { if (calm.matches) { film.pause(); show(false); } };
+      // Once the film has failed, the still is the only state: nothing brings the button back.
+      const settle = () => { if (dead) return; if (calm.matches) { film.pause(); show(false); } };
       calm.addEventListener('change', settle);
       if (calm.matches) show(false); else play();
     })();
+    // The publisher adds its one credit line at the very end of the page. Set it inside the closing
+    // section, right under the beta, so it reads as the page's last line and not as a section of its own.
+    document.addEventListener('DOMContentLoaded', () => {
+      const credit = document.querySelector('body > footer'), close = document.querySelector('#name > .wrap');
+      if (credit && close) close.append(credit);
+    });
   </script>
 </body>
 </html>

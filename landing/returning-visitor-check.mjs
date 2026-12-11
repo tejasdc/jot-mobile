@@ -87,8 +87,9 @@ for (const visitor of visitors) {
       }
       const sheet = [...document.styleSheets].some((s) => s.href && s.cssRules.length > 20);
       if (!sheet) out.push('the stylesheet did not apply');
-      const last = box([...document.querySelectorAll('main > section')].pop()), foot = document.querySelector('body > footer');
-      if (foot && box(foot).top < last.bottom - 1) out.push('the "made by tejas.nyc" line overlaps the page');
+      const last = box([...document.querySelectorAll('main > section')].pop()), foot = document.querySelector('footer');
+      const lastWords = Math.max(...[...document.querySelectorAll('#name .entry, #name .beta')].map((e) => box(e).bottom));
+      if (!foot) out.push('the "made by tejas.nyc" line is missing'); else if (box(foot).top < lastWords - 1) out.push('the "made by tejas.nyc" line overlaps the page');
       const film = document.querySelector('video');
       const toggle = document.getElementById('film-toggle');
       if (film && (film.paused || film.readyState < 2 || getComputedStyle(film).visibility !== 'visible')) out.push('the hero animation is not playing');
