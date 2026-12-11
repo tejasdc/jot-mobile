@@ -44,9 +44,12 @@ Nothing on the page may wait for a scroll or a script before it shows: sections 
 ```bash
 node landing/returning-visitor-check.mjs before tmp/returning   # before the deploy: visit the live page as a desktop and a phone visitor
 # ... assemble and deploy as above ...
+node landing/purge-published.mjs                                 # clear Cloudflare's copy of every published file's address
 node landing/returning-visitor-check.mjs after tmp/returning    # after: reload normally in the same profiles; exits 1 on a fault
 python3 landing/build.py --record-publish                        # remember this publish's files, then commit and push
 ```
+
+The purge matters: if anything asks for a new file’s address before the deploy, Cloudflare answers with the page itself and keeps that answer under the file’s name for a year (this broke the film on 2026-12-11). Never request a not-yet-published file on the live address. The check asks for every published file, old and new, through a cold edge and fails if any comes back as HTML, or if a missing file is not a 404.
 
 It keeps two Chrome profiles (a 2350 px wide Retina window and a phone), so their caches hold what a real visitor’s would. After the deploy it reloads without a hard refresh, screenshots both, and fails if any file is loaded under an unhashed name or without the immutable header, the stylesheet did not apply, a column of words is squeezed, anything is hidden, a picture is missing, the page scrolls sideways, the footer overlaps, the hero animation is not playing or its Play/Pause button does not say so, or the TestFlight button disagrees with what Apple’s invite page says. Look at the two `after-*.png` screenshots before reporting the publish done. `--pin landing/style.css=<old file>` replays the 2026-12-11 failure by answering that address from an old stylesheet, as a browser cache would.
 

@@ -100,6 +100,22 @@ for (const visitor of visitors) {
   await context.close();
 }
 
+// Every published file, this publish's and the earlier ones kept for open tabs, must come back as
+// itself from a cold edge (a fresh query string), never as the page; a missing address must be a 404.
+if (step === 'after') {
+  const here = resolve(new URL('.', import.meta.url).pathname, '..');
+  const published = JSON.parse(readFileSync(resolve(here, '.publish.json'), 'utf8')).files.filter((f) => f.startsWith('landing/built/'));
+  const cold = `cold=${Date.now()}`;
+  for (const file of published) {
+    const reply = await fetch(`${new URL(file, url)}?${cold}`, { method: 'HEAD' });
+    const type = reply.headers.get('content-type') || '';
+    if (!reply.ok || /text\/html/.test(type)) faults.push(`${file} answers ${reply.status} ${type} from a cold edge`);
+  }
+  const gone = await fetch(`${new URL('landing/built/not-a-file.000000000000.css', url)}?${cold}`, { method: 'HEAD' });
+  if (gone.status !== 404) faults.push(`a missing file answers ${gone.status}, not 404`);
+  else if (/immutable/.test(gone.headers.get('cache-control') || '')) console.log('note: the 404 for a missing file carries the immutable header');
+}
+
 // The TestFlight action must match what Apple shows a stranger on the public invite.
 if (step === 'after') {
   const html = await (await fetch(url, { cache: 'no-store' })).text();
