@@ -6,6 +6,8 @@ import XCTest
 private final class AskedWriter: OnDeviceWriting {
     var unavailableReason: String?
     var answer: Result<String, OnDeviceWriterError>
+    /// Given first, in order, before `answer`.
+    var answers: [Result<String, OnDeviceWriterError>] = []
     private(set) var asked: [(prompt: String, instructions: String)] = []
 
     init(_ answer: String) { self.answer = .success(answer) }
@@ -13,7 +15,7 @@ private final class AskedWriter: OnDeviceWriting {
     func supports(language: String) -> Bool { true }
     func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
         asked.append((prompt, instructions))
-        return try answer.get()
+        return try (answers.isEmpty ? answer : answers.removeFirst()).get()
     }
 }
 
@@ -94,10 +96,10 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(ranges.map { String(spoken[$0]) }, ["hashtag make that a list."])
     }
 
-    func testOnePassGetsTheMarkedDictationAndItsReplyIsFinal() async {
+    func testOneNoteGetsOnlyItsPassageAndItsReplyIsFinal() async {
         let writer = AskedWriter("- milk\n- eggs\n- bread")
         let stages = await run("milk eggs and bread hashtag make that a list", writer: writer)
-        XCTAssertEqual(writer.asked.map(\.prompt), ["milk eggs and bread [[instruction: make that a list]]"])
+        XCTAssertEqual(writer.asked.map(\.prompt), ["Instruction: make that a list\n\nMessage:\n<<<\nMilk eggs and bread.\n>>>"])
         XCTAssertEqual(stages.formatted, "- milk\n- eggs\n- bread")
         XCTAssertEqual(stages.spokenInstructions, ["make that a list"])
         XCTAssertEqual(stages.commandFailures, [])
@@ -105,12 +107,123 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertNil(stages.learnable)
     }
 
-    func testMyStyleGoesInTheSamePass() async {
+    func testScopedNoteLeavesTheFollowingPassageOutOfTheModel() async {
+        let writer = AskedWriter("<<<\nSee you!\n>>>")
+        let stages = await run("See you Friday. hashtag make that shorter. Bring the red jacket.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertFalse(writer.asked[0].prompt.contains("red jacket"))
+        XCTAssertEqual(stages.formatted, "See you! Bring the red jacket.")
+    }
+
+    func testHisSettingsStillApplyToAnEditedDictation() async {
+        let writer = AskedWriter("See you!")
+        let pipeline = DictationPipeline(style: .casual, language: "en-US", lowercase: true,
+                                         cleanupTagger: false, endsWithPeriod: false,
+                                         commandTrigger: "hashtag", writer: writer)
+        let stages = await pipeline.run("See you Friday. hashtag make that shorter.\n\nBring the RED jacket.")
+        XCTAssertEqual(stages.formatted, "see you!\n\nbring the red jacket")
+    }
+
+    func testLiteralMarkupIsEscapedInTheSelection() async {
+        let writer = AskedWriter("Print &lt;edit&gt; &amp; go!")
+        let stages = await run("Print <edit> & go. hashtag add excitement.", writer: writer)
+        XCTAssertTrue(writer.asked.first?.prompt.contains("Print &lt;edit&gt; &amp; go.") == true)
+        XCTAssertEqual(stages.formatted, "Print <edit> & go!")
+    }
+
+    func testOpeningNoteEditsThePassageThatFollowsIt() async {
+        let writer = AskedWriter("A bientôt.")
+        let stages = await run("hashtag translate that into French. See you soon.", writer: writer)
+        XCTAssertTrue(writer.asked.first?.prompt.contains("See you soon.") == true)
+        XCTAssertEqual(stages.formatted, "A bientôt.")
+    }
+
+    func testNoteThatNamesWholeDraftGetsSharedContext() async {
+        let writer = AskedWriter("Monday and the red jacket.")
+        _ = await run("See you Friday. hashtag make the whole draft shorter. Bring the red jacket.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertTrue(writer.asked.first?.prompt.contains("Bring the red jacket.") == true)
+    }
+
+    #if canImport(NaturalLanguage)
+    func testLastSentenceTranslationLeavesItsPrefixOutOfTheModel() async {
+        let writer = AskedWriter("Apporte les clés.")
+        let stages = await run("See you Friday. Bring the keys. hashtag translate the last sentence into French.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertFalse(writer.asked[0].prompt.contains("See you Friday"))
+        XCTAssertEqual(stages.formatted, "See you Friday. Apporte les clés.")
+    }
+
+    func testMultipleNotesUseSuccessiveSelectionsAndPreserveParagraphs() async {
+        let writer = AskedWriter("We found the 🗝️.")
+        writer.answers = [.success("We found it! 🎉")]
+        let stages = await run(
+            "We found it. hashtag make that excited.\n\nThe shop is closed. hashtag name the thing in “We found it”.",
+            writer: writer
+        )
+        XCTAssertEqual(writer.asked.count, 2)
+        XCTAssertTrue(writer.asked.last?.prompt.contains("We found it!") == true)
+        XCTAssertFalse(writer.asked.last?.prompt.contains("The shop is closed.") == true)
+        XCTAssertEqual(stages.formatted, "We found the 🗝️. 🎉\n\nThe shop is closed.")
+    }
+
+    func testAReplacementAcrossPassagesBelongsToOnePassage() async {
+        let writer = AskedWriter("Combined targets.")
+        writer.answers = [.success("First target!"), .success("Joined targets.")]
+        let stages = await run(
+            "Keep left. First target. hashtag make that excited. Second target. hashtag combine the last two sentences. Untouched right. hashtag edit the sentence containing “Joined”.",
+            writer: writer
+        )
+        XCTAssertEqual(writer.asked.count, 3)
+        XCTAssertTrue(writer.asked.last?.prompt.contains("<<<\nJoined targets.\n>>>") == true)
+        XCTAssertEqual(stages.formatted, "Keep left. Combined targets. Untouched right.")
+    }
+
+    func testMissingExplicitPhraseDoesNotRewriteTheAdjacentPassage() async {
+        let writer = AskedWriter("unexpected")
+        let stages = await run("Keep these words. hashtag shorten the sentence containing “missing”.", writer: writer)
+        XCTAssertTrue(writer.asked.isEmpty)
+        XCTAssertEqual(stages.formatted, "Keep these words.")
+        XCTAssertEqual(stages.instructionFailure, "the text named in the edit wasn't found")
+    }
+
+    func testQuotedNewWordingDoesNotHaveToExistInTheDraft() async {
+        let writer = AskedWriter("See you on Saturday. Happy birthday!")
+        let stages = await run("See you on Saturday. hashtag add the phrase “Happy birthday”.", writer: writer)
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertEqual(stages.formatted, "See you on Saturday. Happy birthday!")
+    }
+    #endif
+
+    #if canImport(NaturalLanguage)
+    func testExactTrailingDeletionKeepsEveryOtherSentence() async {
+        let writer = AskedWriter("wrong")
+        let stages = await run(
+            "This is damn slow. Maybe. Remove the spare tile. Call tomorrow. hashtag remove the previous two sentences.",
+            style: .casual, writer: writer
+        )
+        XCTAssertEqual(stages.tagged, "This is damn slow. Maybe.")
+        XCTAssertEqual(stages.formatted, "This is damn slow. Maybe")
+        XCTAssertTrue(writer.asked.isEmpty)
+    }
+
+    func testTrailingDeletionWithAnotherEditStillGoesToTheModel() async {
+        let writer = AskedWriter("🙂")
+        let stages = await run(
+            "This is slow. Maybe. Call tomorrow. hashtag remove the previous two sentences and add an emoji.",
+            writer: writer
+        )
+        XCTAssertEqual(stages.formatted, "This is slow. 🙂")
+        XCTAssertEqual(writer.asked.count, 1)
+    }
+    #endif
+
+    func testExplicitEditTakesPriorityOverMyStyle() async {
         let writer = AskedWriter("Ship on Friday.")
         let stages = await run("um we ship Friday hashtag shorter please", style: .myStyle, writer: writer)
         XCTAssertEqual(writer.asked.count, 1)
-        XCTAssertTrue(writer.asked[0].instructions.hasPrefix(MyStyleProfile.seedGuide))
-        XCTAssertTrue(writer.asked[0].instructions.contains(InstructionWriter.rulesStart))
+        XCTAssertFalse(writer.asked[0].instructions.contains(MyStyleProfile.seedGuide))
+        XCTAssertTrue(writer.asked[0].instructions.hasPrefix(InstructionWriter.rulesStart))
         XCTAssertEqual(stages.formatted, "Ship on Friday.")
         XCTAssertTrue(stages.rewritten)
     }
@@ -132,6 +245,7 @@ final class SpokenCommandsTests: XCTestCase {
             (timedOut, "the rewrite took too long"),
             (AskedWriter("Sure, here is the list."), "Apple's model replied instead of editing"),
             (AskedWriter("We ship. [[instruction: be nice]]"), "the reply still had the instructions in it"),
+            (AskedWriter("<<<\nWe ship today.\n>>>\nIt is already friendly."), "the reply still had the instructions in it"),
         ] {
             let stages = await run("We ship today. hashtag be nice.", style: .myStyle, writer: writer)
             XCTAssertEqual(stages.formatted, "We ship today.", reason)
@@ -141,26 +255,73 @@ final class SpokenCommandsTests: XCTestCase {
         }
     }
 
-    func testALongDictationKeepsEachInstructionWithTheSpeechItFollows() {
-        let speech = Array(repeating: "This is one sentence of seven words.", count: 100).joined(separator: " ")
-        let segments: [SpokenCommands.Segment] = [
-            .init(speech: speech, instructions: ["remove the last sentence"]),
-            .init(speech: speech, instructions: ["make that a list"]),
-        ]
-        let parts = InstructionWriter.parts(segments)
-        XCTAssertGreaterThan(parts.count, 2)
-        let pieces = parts.flatMap { $0 }
-        XCTAssertEqual(pieces.map(\.speech).joined(separator: " "), speech + " " + speech)
-        XCTAssertEqual(pieces.flatMap(\.instructions), ["remove the last sentence", "make that a list"])
-        for piece in pieces where !piece.instructions.isEmpty {
-            XCTAssertGreaterThan(piece.speech.split(separator: " ").count, MyStyleRules.wordsPerPart / 2)
-        }
-        for part in parts {
-            XCTAssertLessThanOrEqual(
-                part.reduce(0) { $0 + $1.speech.split(separator: " ").count }, MyStyleRules.wordsPerPart
-            )
+    func testADeclinedInstructionIsAskedOnceMoreAsAnEditOfHisOwnDraft() async {
+        for first in [
+            Result<String, OnDeviceWriterError>.failure(.declined("GenerationError.guardrailViolation")),
+            .success("I’m sorry, but I can’t assist with that."),
+            .success("<<<\nI’m sorry, but I can’t assist with that.\n>>>"),
+        ] {
+            let writer = AskedWriter("")
+            writer.answers = [first, .success("See you Monday! 😊")]
+            let stages = await run("See you Monday. hashtag add an emoji.", writer: writer)
+            XCTAssertEqual(stages.formatted, "See you Monday! 😊")
+            XCTAssertNil(stages.note)
+            XCTAssertEqual(writer.asked.count, 2)
+            XCTAssertEqual(writer.asked[1].prompt, InstructionWriter.retryLead + "\n\n" + writer.asked[0].prompt)
         }
     }
+
+    func testASecondDeclineLeavesTheWordsInAndNamesTheInstruction() async {
+        let writer = AskedWriter("")
+        writer.answer = .failure(.declined("GenerationError.guardrailViolation"))
+        let stages = await run("We ship today. hashtag be nice.", style: .myStyle, writer: writer)
+        XCTAssertEqual(writer.asked.count, 2)
+        XCTAssertEqual(stages.formatted, "We ship today.")
+        XCTAssertEqual(stages.note, "Couldn't apply “be nice”: Apple's writing model declined it")
+        XCTAssertEqual(stages.historyEntry.notes.count, 2, "the decline, then My style's own note")
+        XCTAssertEqual(stages.instructionDecline?.errorCase, "GenerationError.guardrailViolation")
+    }
+
+    func testWordsNoNoteTouchesAreStillCleanedUp() async {
+        let writer = AskedWriter("See you Monday 😊")
+        let stages = await run("um see you Monday hashtag add an emoji.\n\nuh bring the keys", writer: writer)
+        XCTAssertEqual(stages.formatted, "See you Monday 😊\n\nBring the keys.")
+    }
+
+    func testOnlyRefusalsCountAsDeclines() async {
+        enum GenerationError: Error { case guardrailViolation(String), refusal(String, String), rateLimited(String) }
+        XCTAssertNotNil(OnDeviceWriterError.decline(from: GenerationError.guardrailViolation("x")))
+        XCTAssertNotNil(OnDeviceWriterError.decline(from: GenerationError.refusal("x", "y")))
+        XCTAssertNil(OnDeviceWriterError.decline(from: GenerationError.rateLimited("x")))
+        XCTAssertTrue(OnDeviceWriterError.errorCase(GenerationError.guardrailViolation("x"))
+            .hasSuffix("GenerationError.guardrailViolation"))
+        XCTAssertTrue(InstructionWriter.isRefusal("Sorry, I can't help with that.", to: "See you Monday."))
+        XCTAssertTrue(InstructionWriter.isRefusal(
+            "I'm sorry, but as an LLM developed by Apple, I cannot comply with your request.",
+            to: "Send me the file today."
+        ))
+        XCTAssertTrue(InstructionWriter.isRefusal(
+            "I'm sorry, but as a chatbot developed by Apple, I cannot comply with your request.",
+            to: "Send me the file today."
+        ))
+        XCTAssertTrue(InstructionWriter.isRefusal(
+            "I apologize, but I am unable to fulfill your request.", to: "I cannot make it tonight."
+        ))
+        XCTAssertFalse(InstructionWriter.isRefusal("Sorry, I can't make it.", to: "can't make it"))
+        XCTAssertFalse(InstructionWriter.isRefusal(
+            "I can't help with that.", to: "i can't help with that [[instruction: add a full stop]]"
+        ))
+    }
+
+    #if canImport(NaturalLanguage)
+    func testLongDictationKeepsItsUneditedPrefixAndScratchThatIsExact() async {
+        let writer = AskedWriter("wrong")
+        let prefix = String(repeating: "This sentence is kept. ", count: 100)
+        let result = await run(prefix + "Remove this sentence. hashtag scratch that.", writer: writer)
+        XCTAssertEqual(result.formatted, prefix.trimmingCharacters(in: .whitespaces))
+        XCTAssertTrue(writer.asked.isEmpty)
+    }
+    #endif
 
     func testCleanupRemovesAnUnfinishedOpeningAndKeepsAComparison() async {
         let pipeline = DictationPipeline(style: .polished, language: "en-US", cleanupTagger: true)

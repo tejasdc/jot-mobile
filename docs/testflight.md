@@ -65,6 +65,16 @@ signing key from a bare SSH shell.
 
 The shared `testflight-release` command requires **What to Test** notes before uploading and verifies their exact text in App Store Connect. After the first verified release it collects `Update-note:` lines from the iOS changes since the previous release. For the first release, set `TESTFLIGHT_BASE_REVISION` to the verified revision of the previous beta. If the range includes older changes without notes, review the range and set `TESTFLIGHT_NOTES_FILE` to an absolute path on the Mac containing the complete text. The Mac job passes both settings to the uploader.
 
+### Writing model bench
+
+Run the bench before releasing any change to how Gari asks Apple's model to edit words. On the Mac:
+
+```sh
+python3 scripts/writer-bench.py
+```
+
+It compiles the app's own prompt code, runs every case in `ios/bench/writer/cases.json` three times on the Mac's on-device model, and records `ios/bench/writer/score.json` keyed to a hash of the prompt-building files. Commit that file. `scripts/testflight.sh` refuses to release when the score is missing, was recorded for other prompt code, or is below the threshold in `cases.json`. Scorecards: `docs/writer-bench.md`.
+
 ### Landing page
 
 Every release decides whether it belongs on https://gari.tejas.nyc/, and the release refuses to start until that is stated in `JOT_LANDING_DECISION`. Small fixes and minor changes never change the page. Tejas, 2026-12-11: "I don't want smaller bug fixes and smaller changes to reflect on the page. Just start a release step that says: is it important enough? Look through the landing page and add this in the right place."

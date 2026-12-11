@@ -1,0 +1,21 @@
+{
+  "promptHash": "e6e9eb05bad0110f",
+  "passRate": 0.882,
+  "refusals": 0,
+  "runs": 102,
+  "modelRuns": 69,
+  "modelPassRate": 0.826,
+  "modelPassesByCase": {
+    "add-emoji": 6,
+    "more-formal": 6,
+    "profanity-kept": 9,
+    "several-in-one-breath": 3,
+    "long-one-instruction": 6,
+    "translate": 6,
+    "shorter": 6,
+    "warmer": 6,
+    "question-stays-a-question": 9
+  },
+  "macOS": "26.7",
+  "date": "2026-12-11"
+}

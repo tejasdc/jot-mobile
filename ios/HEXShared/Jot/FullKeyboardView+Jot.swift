@@ -202,6 +202,9 @@ extension FullKeyboardView {
             }
             guard let output = result.output, result.refusal == nil else {
                 let reason = result.refusal ?? "there was no answer"
+                if let errorCase = result.declined {
+                    return refuse("\(reason) (\(errorCase))", note: InstructionWriter.declinedNote([instruction.text]))
+                }
                 return refuse(reason, note: "Not rewritten: \(reason)")
             }
             // Only over the text it was asked about, checked again after the model's seconds.

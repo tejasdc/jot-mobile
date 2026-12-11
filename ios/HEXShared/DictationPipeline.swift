@@ -311,6 +311,8 @@ nonisolated struct DictationPipeline: Sendable {
         var spokenInstructions: [String] = []
         /// Why the instructions were left out.
         var instructionFailure: String?
+        /// Set when that was Apple's model refusing.
+        var instructionDecline: MyStyleFallback.Decline?
         var usedCommands = false
         /// Why My style went in as Polished.
         var styleFallback: MyStyleFallback?
@@ -405,12 +407,14 @@ nonisolated struct DictationPipeline: Sendable {
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
         let finished = translated ?? cleaned
-        // The instruction pass already wrote in the style; without it, instructions that failed
-        // leave plain words, and My style isn't tried again.
+        // Spoken edits replace just the selected ranges. Don't apply a style pass across them.
+        // Instructions that fail leave plain words, and My style isn't tried again.
         let (rewrittenText, styleFallback) = instructed == nil
             ? await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
             : (nil, style == .myStyle ? instructed?.fallback : nil)
         let formatted = (edited != nil ? finished : rewrittenText)
+            // A Casual message ends without a full stop, edited or not.
+            .map { edited != nil && style == .casual ? TranscriptFormatter.droppingFinalFullStop($0) : $0 }
             .map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim) }
             ?? format(finished, language: formatLanguage)
         return Stages(
@@ -426,6 +430,7 @@ nonisolated struct DictationPipeline: Sendable {
                 + Array(repeating: commandTrigger, count: split.bareMarkers),
             spokenInstructions: split.instructions,
             instructionFailure: instructed?.fallback?.reason,
+            instructionDecline: instructed?.fallback?.decline,
             usedCommands: split.hasMarkers,
             styleFallback: styleFallback,
             rewritten: rewrittenText != nil || (edited != nil && style == .myStyle)
