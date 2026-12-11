@@ -126,7 +126,6 @@ final class JotPushDelegate: NSObject, UIApplicationDelegate {
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                _ = JotCodeStore().current() // deletes an expired code
                 if JotPush.keyID != nil { UIApplication.shared.registerForRemoteNotifications() }
             }
         }
@@ -215,8 +214,9 @@ struct JotCodesSettingsCard: View {
 
 #if DEBUG
 /// `--jot-test-code 482913`: seals that code to this install's own key, writes the push to
-/// Documents/jot-test-push.apns for `xcrun simctl push`, and takes it in as the extension would
-/// (a simulated push may not run the extension).
+/// Documents/jot-test-push.apns for `xcrun simctl push`, and (a simulated push may not run the
+/// extension) opens it as the extension would and hands the code to the keyboard in the App Group.
+/// The app has no part in the code's keychain group, so the keyboard puts it there itself.
 enum JotTestPush {
     static func runIfAsked() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -233,7 +233,9 @@ enum JotTestPush {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? JSONSerialization.data(withJSONObject: push)
             .write(to: documents.appendingPathComponent("jot-test-push.apns"))
-        JotCodeIntake.receive(push)
+        if let code = JotCodeSeal.open(userInfo: push, with: key), let data = try? JSONEncoder().encode(code) {
+            KeyboardBridge.sharedDefaults?.set(data, forKey: JotCodes.testCodeKey)
+        }
     }
 }
 #endif

@@ -2,8 +2,9 @@ import CryptoKit
 import Foundation
 import Security
 
-/// This iPhone's keys for pushed codes. Made when he pairs, kept in the shared keychain group
-/// (`JotCodeStore.keychainGroup`), readable while locked after the first unlock.
+/// This iPhone's keys for pushed codes. Made when he pairs, kept in the group only the app and
+/// the notification extension join (`JotKeychainGroup.codeKeys`), readable while locked after the
+/// first unlock.
 enum JotDeviceKey {
     private static let service = "com.jot.mobile.Jot.codes"
 
@@ -25,7 +26,7 @@ enum JotDeviceKey {
 
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrAccessGroup as String: JotCodeStore.keychainGroup,
+         kSecAttrAccessGroup as String: JotKeychainGroup.codeKeys,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account]
     }

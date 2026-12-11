@@ -52,9 +52,6 @@ struct JotCodeStore {
     static let lifetime: TimeInterval = 10 * 60
     /// The Darwin notification that tells a keyboard on screen to read again.
     static let arrived = "com.jot.mobile.Jot.codeArrived"
-    /// The keychain access group in the app's, keyboard's and extension's entitlements
-    /// (`$(AppIdentifierPrefix)` is the team).
-    static let keychainGroup = "6966SNKBNF.com.jot.mobile.Jot.codes"
 
     private let storage: any JotCodeStorage
 
@@ -98,11 +95,43 @@ struct JotCodeStore {
 #if canImport(Security)
 import Security
 
-/// One generic-password item in the shared group.
+/// The two keychain groups in the entitlements. The keyboard runs inside other apps with the
+/// network, so it joins only the code's group and can never read the pairing keys.
+enum JotKeychainGroup {
+    /// The pushed code: notification extension and keyboard.
+    static let codes = teamPrefix + "com.jot.mobile.Jot.codes"
+    /// This iPhone's private keys: app and notification extension.
+    static let codeKeys = teamPrefix + "com.jot.mobile.Jot.codekeys"
+
+    /// `TEAM.`, read from the group iOS gives an item saved without naming one (the first of
+    /// this target's `keychain-access-groups`). Empty if it can't be read: iOS then refuses
+    /// every query, rather than putting an item in the wrong group.
+    private static let teamPrefix: String = {
+        let probe: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.jot.mobile.Jot.teamPrefix",
+            kSecAttrAccount as String: "probe",
+        ]
+        var request = probe
+        request[kSecReturnAttributes as String] = true
+        var result: CFTypeRef?
+        var status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound {
+            request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            status = SecItemAdd(request as CFDictionary, &result)
+        }
+        guard status == errSecSuccess,
+              let group = (result as? [String: Any])?[kSecAttrAccessGroup as String] as? String,
+              let team = group.split(separator: ".").first else { return "" }
+        return team + "."
+    }()
+}
+
+/// One generic-password item in the code's group.
 struct JotCodeKeychain: JotCodeStorage {
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrAccessGroup as String: JotCodeStore.keychainGroup,
+         kSecAttrAccessGroup as String: JotKeychainGroup.codes,
          kSecAttrService as String: "com.jot.mobile.Jot.pushedCode",
          kSecAttrAccount as String: "newest"]
     }

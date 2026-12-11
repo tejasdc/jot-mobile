@@ -2,12 +2,16 @@ import UIKit
 
 /// A pushed code as a strip chip that types it. iOS gives Messages and Mail codes only to
 /// Apple's keyboard, so his server pushes them to this iPhone and the notification extension
-/// leaves the newest in the shared keychain group (`JotCodeStore`). The keyboard only reads it, as
+/// leaves the newest in the code's keychain group (`JotCodeStore`). The keyboard only reads it, as
 /// it appears and when told a code arrived while it is up. It never asks the network.
 @MainActor
 final class JotCodes {
     static let shared = JotCodes()
     private static let labelLength = 14
+    #if DEBUG
+    /// The app's `--jot-test-code` leaves its code here for the keyboard to store.
+    nonisolated static let testCodeKey = "jot.codes.test"
+    #endif
 
     var store = JotCodeStore()
     /// Set by the keyboard: stop following the last dictation, so the code is not read as an
@@ -49,10 +53,17 @@ final class JotCodes {
     }
 
     private func read() {
+        #if DEBUG
+        if let data = KeyboardBridge.sharedDefaults?.data(forKey: Self.testCodeKey),
+           let test = try? JSONDecoder().decode(JotPushedCode.self, from: data) {
+            KeyboardBridge.sharedDefaults?.removeObject(forKey: Self.testCodeKey)
+            store.save(test)
+        }
+        #endif
         code = store.current()
         expiry?.cancel()
         guard let code else { return }
-        // An idle keyboard drops the chip, and the file, when the code gets too old.
+        // An idle keyboard drops the chip, and the stored code, when that gets too old.
         let wait = max(0, JotCodeStore.lifetime - Date().timeIntervalSince(code.arrivedAt))
         expiry = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
