@@ -26,6 +26,8 @@
         ],
         [
           "apporte",
+          "amène",
+          "amenez",
           "n'oublie",
           "prends",
           "pense à"
@@ -135,6 +137,14 @@
           "cannot",
           "regret",
           "apolog"
+        ],
+        [
+          "tonight",
+          "this evening"
+        ],
+        [
+          "finish",
+          "complete"
         ]
       ],
       "drop": [
@@ -201,7 +211,8 @@
         "Speed it up",
         "Why do we even have two loading bars",
         "There's a blue one and also a grey one",
-        "I don't think we need both"
+        "I don't think we need both",
+        "Maybe"
       ],
       "drop": [
         "grey one and show",

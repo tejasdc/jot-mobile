@@ -107,6 +107,42 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertNil(stages.learnable)
     }
 
+    func testMultipleNotesAreSeparatedFromTheDraft() async {
+        let writer = AskedWriter("We found it! The shop is closed.")
+        let stages = await run(
+            "We found it. hashtag make that excited. The shop is closed. hashtag keep that as is.",
+            writer: writer
+        )
+        XCTAssertEqual(writer.asked.count, 1)
+        XCTAssertEqual(
+            writer.asked.first?.prompt,
+            "We found it.\n[[instruction: make that excited]]\nThe shop is closed.\n[[instruction: keep that as is]]\n"
+        )
+        XCTAssertEqual(stages.formatted, "We found it! The shop is closed.")
+    }
+
+    #if canImport(NaturalLanguage)
+    func testExactTrailingDeletionKeepsEveryOtherSentence() async {
+        let writer = AskedWriter("wrong")
+        let stages = await run(
+            "This is damn slow. Maybe. Remove the spare tile. Call tomorrow. hashtag remove the previous two sentences.",
+            style: .casual, writer: writer
+        )
+        XCTAssertEqual(stages.formatted, "This is damn slow. Maybe.")
+        XCTAssertTrue(writer.asked.isEmpty)
+    }
+
+    func testTrailingDeletionWithAnotherEditStillGoesToTheModel() async {
+        let writer = AskedWriter("This is slow. 🙂")
+        let stages = await run(
+            "This is slow. Maybe. Call tomorrow. hashtag remove the previous two sentences and add an emoji.",
+            writer: writer
+        )
+        XCTAssertEqual(stages.formatted, "This is slow. 🙂")
+        XCTAssertEqual(writer.asked.count, 1)
+    }
+    #endif
+
     func testMyStyleGoesInTheSamePass() async {
         let writer = AskedWriter("Ship on Friday.")
         let stages = await run("um we ship Friday hashtag shorter please", style: .myStyle, writer: writer)
@@ -177,6 +213,13 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertTrue(OnDeviceWriterError.errorCase(GenerationError.guardrailViolation("x"))
             .hasSuffix("GenerationError.guardrailViolation"))
         XCTAssertTrue(InstructionWriter.isRefusal("Sorry, I can't help with that.", to: "See you Monday."))
+        XCTAssertTrue(InstructionWriter.isRefusal(
+            "I'm sorry, but as an LLM developed by Apple, I cannot comply with your request.",
+            to: "Send me the file today."
+        ))
+        XCTAssertTrue(InstructionWriter.isRefusal(
+            "I apologize, but I am unable to fulfill your request.", to: "I cannot make it tonight."
+        ))
         XCTAssertFalse(InstructionWriter.isRefusal("Sorry, I can't make it.", to: "can't make it"))
         XCTAssertFalse(InstructionWriter.isRefusal(
             "I can't help with that.", to: "i can't help with that [[instruction: add a full stop]]"

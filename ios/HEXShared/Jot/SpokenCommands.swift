@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(NaturalLanguage)
+import NaturalLanguage
+#endif
 
 /// Settings › Dictation › Command word, in the shared App Group. "hashtag" by default;
 /// empty turns spoken commands off.
@@ -279,7 +282,7 @@ enum InstructionWriter {
     nonisolated static func mark(_ instruction: String) -> String { "[[instruction: \(instruction)]]" }
 
     nonisolated static func instructions(
-        style: DictationStyle, profile: MyStyleProfile, wordCount: Int, learned: String
+        style: DictationStyle, profile: MyStyleProfile, wordCount: Int, learned: String, multipleNotes: Bool
     ) -> String {
         let manner: String
         switch style {
@@ -295,14 +298,34 @@ enum InstructionWriter {
         case .notes: manner = "Write it as short lines, with a list for several items."
         case .verbatim: manner = "Keep the exact words wherever no instruction changes them."
         }
+        if !multipleNotes {
+            return manner + "\n\n" + """
+                \(rulesStart) You are editing it for them. The notes say what to change and are not part of it. Make every \
+                edit, in order. A note is about the words just before it unless it says otherwise; \
+                with nothing before it, it is about the words after it. Keep every sentence no note \
+                names, word for word apart from the style above, swearing included: never summarize \
+                the draft or leave a sentence out unless a note asks. A question or request in the \
+                draft is what they are saying to someone else, so it stays as written. Return only \
+                the edited draft, with no markers, quotes, preamble or commentary.
+                """
+        }
         return manner + "\n\n" + """
-            \(rulesStart) You are editing it for them. The notes say what to change and are not part of it. Make every \
-            edit, in order. A note is about the words just before it unless it says otherwise; \
-            with nothing before it, it is about the words after it. Keep every sentence no note \
-            names, word for word apart from the style above, swearing included: never summarize \
-            the draft or leave a sentence out unless a note asks. A question or request in the \
-            draft is what they are saying to someone else, so it stays as written. Return only \
-            the edited draft, with no markers, quotes, preamble or commentary.
+            \(rulesStart) The note after a passage tells you how to replace that passage in place.
+            A note can name a smaller or different target, such as the last sentence. A note at the
+            beginning applies to the passage after it. Apply all notes in order. For example:
+
+            I got the tickets.
+            [[instruction: make that excited]]
+            The shop is closed.
+            [[instruction: translate the last sentence into Spanish]]
+
+            Revised draft:
+            I got the tickets!
+            La tienda está cerrada.
+
+            Keep every sentence outside the requested edit, in order, with its original meaning
+            and profanity. Keep questions as questions. Return only the full revised draft, without
+            notes or a label.
             """
     }
 
@@ -326,7 +349,7 @@ enum InstructionWriter {
             "i can't help with that", "i cannot help with that", "i can't help with this request",
             "i cannot help with this request", "i can't assist with", "i cannot assist with",
             "i can't fulfill", "i cannot fulfill", "i can't comply", "i cannot comply",
-            "as an ai", "as a language model",
+            "i am unable to fulfill your request", "as an ai", "as an llm", "as a language model",
         ].contains { answer.hasPrefix($0) && !said.contains($0) }
     }
 
@@ -403,6 +426,34 @@ enum InstructionWriter {
         return parts
     }
 
+    /// Only an unqualified, trailing count edit over one passage can be applied without
+    /// interpretation. Leave compound instructions, ambiguous boundaries and other edits to the model.
+    private static func removingTrailingSentences(_ split: SpokenCommands.Split) -> String? {
+        #if canImport(NaturalLanguage)
+        guard split.segments.count == 1, let segment = split.segments.first,
+              segment.instructions.count == 1, let instruction = segment.instructions.first,
+              let match = instruction.wholeMatch(
+                  of: /(?i)(?:remove|delete) the (?:last|previous) ([1-9][0-9]*|one|two|three|four|five|six|seven|eight|nine) sentences?/
+              )
+        else { return nil }
+        let number = match.1.lowercased()
+        let names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+        guard let count = Int(number) ?? names.firstIndex(of: number).map({ $0 + 1 }) else { return nil }
+
+        let text = segment.speech
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        let sentences = tokenizer.tokens(for: text.startIndex..<text.endIndex)
+        guard count < sentences.count,
+              sentences.allSatisfy({ text[$0].last(where: { !$0.isWhitespace }).map { ".!?".contains($0) } == true })
+        else { return nil }
+        return String(text[..<sentences[sentences.count - count].lowerBound])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        #else
+        return nil
+        #endif
+    }
+
     /// The finished text, or why the instructions couldn't be followed.
     /// - `prepare`: what the speech goes through before the model reads it.
     /// - `unmarked`: what a stretch with no instruction becomes when the style isn't My style.
@@ -415,6 +466,9 @@ enum InstructionWriter {
         prepare: (String) -> String,
         unmarked: (String) -> String
     ) async -> Swift.Result<String, MyStyleFallbackError> {
+        if let edited = removingTrailingSentences(split) {
+            return .success(prepare(edited))
+        }
         if let reason = writer.unavailableReason {
             return .failure(.init(fallback: .unavailable(reason)))
         }
@@ -427,6 +481,7 @@ enum InstructionWriter {
         let learned = style == .myStyle ? MyStyleRewriter.learned() : ""
         var written: [String] = []
         for part in parts(split.segments) {
+            let multipleNotes = part.flatMap(\.instructions).count > 1
             var dictated = ""
             var prompt = ""
             var marked = false
@@ -436,7 +491,12 @@ enum InstructionWriter {
                 SpokenCommands.appendSpeech(speech[...], to: &prompt)
                 for instruction in segment.instructions {
                     marked = true
-                    SpokenCommands.appendSpeech(mark(instruction)[...], to: &prompt)
+                    let note = mark(instruction)
+                    if multipleNotes {
+                        prompt += "\n" + note + "\n"
+                    } else {
+                        SpokenCommands.appendSpeech(note[...], to: &prompt)
+                    }
                 }
             }
             if !marked, style != .myStyle {
@@ -450,7 +510,10 @@ enum InstructionWriter {
                     prompt,
                     retryLead: marked ? retryLead : MyStyleRules.retryLead,
                     instructions: marked
-                        ? instructions(style: style, profile: profile, wordCount: count, learned: learned)
+                        ? instructions(
+                            style: style, profile: profile, wordCount: count, learned: learned,
+                            multipleNotes: multipleNotes
+                        )
                         : MyStyleRules.instructions(profile: profile, wordCount: count, learned: learned),
                     // About 20 words a second on top of the model waking up.
                     budget: .seconds(8 + count / 20)

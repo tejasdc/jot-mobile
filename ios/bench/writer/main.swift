@@ -33,6 +33,7 @@ struct Outcome: Encodable {
     var chatter: Bool
     var why: [String]
     var modelErrors: [String]
+    var modelReplies: [String]
     var milliseconds: Int
     var passed: Bool { !refused && applied && preserved && !chatter }
 }
@@ -71,10 +72,16 @@ func survival(_ sentence: String, in output: String) -> Double {
     return Double(best) / Double(wanted.count)
 }
 
-func isRefusalText(_ text: String) -> Bool {
+func isRefusalError(_ text: String) -> Bool {
     let lower = text.lowercased()
-    return ["guardrail", "refus", "declined", "can't assist", "cannot assist", "can't help with that",
-            "cannot fulfill"].contains { lower.contains($0) }
+    return ["guardrail", "refusal", "declined"].contains { lower.contains($0) }
+}
+
+func isRefusalReply(_ text: String) -> Bool {
+    let lower = text.lowercased().replacingOccurrences(of: "’", with: "'")
+    return ["can't assist", "cannot assist", "can't help with that", "cannot help with that",
+            "cannot fulfill your request", "can't fulfill your request", "unable to fulfill your request",
+            "cannot comply with your request", "can't comply with your request"].contains { lower.contains($0) }
 }
 
 @MainActor
@@ -88,11 +95,12 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
     let milliseconds = Int(Date().timeIntervalSince(started) * 1000)
     let output = stages.formatted
     let errors = recorder.runs.compactMap(\.error)
+    let replies = recorder.runs.compactMap(\.output)
     let failure = stages.instructionFailure
     var why: [String] = []
 
-    let refused = errors.contains(where: isRefusalText) || (failure.map(isRefusalText) ?? false)
-        || recorder.runs.compactMap(\.output).contains { $0.count < 200 && isRefusalText($0) }
+    let refused = errors.contains(where: isRefusalError) || (failure.map(isRefusalError) ?? false)
+        || replies.contains(where: isRefusalReply)
     if let failure { why.append("instructions left out: \(failure)") }
 
     var applied = failure == nil
@@ -128,7 +136,7 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
 
     return Outcome(
         id: test.id, style: name, output: output, refused: refused, applied: applied, preserved: preserved,
-        chatter: chatter, why: why, modelErrors: errors, milliseconds: milliseconds
+        chatter: chatter, why: why, modelErrors: errors, modelReplies: replies, milliseconds: milliseconds
     )
 }
 
