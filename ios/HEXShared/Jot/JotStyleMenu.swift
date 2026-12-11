@@ -23,11 +23,29 @@ struct JotStyleMenu {
         let action: () -> Void
     }
 
-    func styleRows(showHistory: @escaping () -> Void) -> [Row] {
-        var rows: [Row] = []
-        if let onCycleDestination, let destinationTitle {
-            rows.append(Row(title: destinationTitle, showsTopDivider: true, action: onCycleDestination))
+    /// The first page holds only what is picked while dictating: Polished, My style, Verbatim
+    /// (and the chosen style, so its checkmark shows), Rewrite, the selection's rows, and More.
+    /// `rows` are Hex's: a row for every style, then language, translation and Open Jot.
+    func folded<View>(
+        _ rows: [View], selected: DictationStyle, onMorePage: Bool,
+        make: (Row) -> View, show: @escaping (HexStyleMenuView.Page) -> Void
+    ) -> [View] {
+        let styles = Array(zip(DictationStyle.allCases, rows))
+        let first: [DictationStyle] = [.polished, .myStyle, .verbatim]
+        if onMorePage {
+            return styles.filter { !first.contains($0.0) }.map(\.1)
+                + rarerRows(show: show).map(make)
+                + rows.dropFirst(styles.count)
         }
+        let shown = first + (first.contains(selected) ? [] : [selected])
+        let more = Row(title: String(localized: "More"), chevron: true, showsTopDivider: true) { show(.more) }
+        return shown.compactMap { style in styles.first { $0.0 == style }?.1 }
+            + dictationRows.map(make)
+            + [make(more)]
+    }
+
+    private var dictationRows: [Row] {
+        var rows: [Row] = []
         if let onRewrite {
             rows.append(Row(title: String(localized: "Rewrite"), showsTopDivider: true, action: onRewrite))
         }
@@ -37,27 +55,21 @@ struct JotStyleMenu {
         if let onListen, let listenTitle {
             rows.append(Row(title: listenTitle, action: onListen))
         }
-        if !recentDictations.isEmpty {
-            rows.append(Row(
-                title: String(localized: "History"),
-                chevron: true,
-                showsTopDivider: onRewrite == nil && onCycleDestination == nil,
-                action: showHistory
-            ))
-        }
         return rows
     }
 
-    /// The first page ends at the rows used while dictating (the styles and `styleRows`), then
-    /// More, which holds Passwords and Hex's language, translation and Open Jot rows.
-    func folded<View>(_ rows: [View], onMorePage: Bool, make: (Row) -> View, showMore: @escaping () -> Void) -> [View] {
-        let kept = DictationStyle.allCases.count + styleRows {}.count
-        let passwords = onUseApplePasswords.map { make(Row(title: String(localized: "Passwords"), action: $0)) }
-        let rarer = (passwords.map { [$0] } ?? []) + Array(rows.dropFirst(kept))
-        if onMorePage { return rarer }
-        guard !rarer.isEmpty else { return rows }
-        let more = Row(title: String(localized: "More"), chevron: true, showsTopDivider: true, action: showMore)
-        return Array(rows.prefix(kept)) + [make(more)]
+    private func rarerRows(show: @escaping (HexStyleMenuView.Page) -> Void) -> [Row] {
+        var rows: [Row] = []
+        if let onCycleDestination, let destinationTitle {
+            rows.append(Row(title: destinationTitle, showsTopDivider: true, action: onCycleDestination))
+        }
+        if !recentDictations.isEmpty {
+            rows.append(Row(title: String(localized: "History"), chevron: true, showsTopDivider: rows.isEmpty) { show(.history) })
+        }
+        if let onUseApplePasswords {
+            rows.append(Row(title: String(localized: "Passwords"), action: onUseApplePasswords))
+        }
+        return rows
     }
 
     /// Rows squeezed under (or over) the key take the keyboard's whole height instead, beside

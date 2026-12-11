@@ -59,8 +59,61 @@ final class HexKeyGestureTests: XCTestCase {
         XCTAssertEqual(gesture.cancel(), .ignored)
     }
 
-    /// In-keyboard dictation listens from touch-down: the key reports the press at once, and
-    /// abandons it only when the touch is cancelled before it is a tap or a hold.
+    func testJotKeyOpensTheMenuOnlyForAStillHold() {
+        var gesture = JotKeyGesture()
+        gesture.touchDown(at: .zero)
+        XCTAssertEqual(gesture.touchMoved(to: CGPoint(x: 3, y: 2)), .ignored)
+        XCTAssertEqual(gesture.holdElapsed(), .openMenu)
+        XCTAssertEqual(gesture.touchMoved(to: CGPoint(x: 0, y: 80)), .dragMenu)
+        XCTAssertEqual(gesture.touchUp(onKey: false), .releaseMenu)
+
+        gesture.touchDown(at: .zero)
+        XCTAssertEqual(gesture.touchMoved(to: CGPoint(x: 0, y: 40)), .ignored, "a drag opens nothing")
+        XCTAssertEqual(gesture.holdElapsed(), .ignored, "nor a hold after it")
+        XCTAssertEqual(gesture.touchUp(onKey: false), .abandon, "lifted off the key: nothing dictates")
+
+        gesture.touchDown(at: .zero)
+        XCTAssertEqual(gesture.touchUp(onKey: true), .tap)
+        gesture.touchDown(at: .zero)
+        XCTAssertEqual(gesture.cancel(), .abandon)
+    }
+
+    @MainActor
+    func testTheFirstPageIsShortAndShowsTheChosenStyle() {
+        let menu = HexStyleMenuView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        var jot = JotStyleMenu()
+        jot.onRewrite = {}
+        jot.recentDictations = ["Hi"]
+        menu.jotRows = jot
+        func labels() -> [String] {
+            func all(_ view: UIView) -> [UIView] { view.subviews + view.subviews.flatMap(all) }
+            return all(menu).compactMap { ($0 as? UIControl)?.accessibilityLabel }
+        }
+        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Rewrite", "More"])
+        menu.show(page: .more)
+        XCTAssertEqual(labels(), ["Casual", "Notes", "History"])
+        menu.style = .notes
+        menu.show(page: .styles)
+        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Notes", "Rewrite", "More"])
+    }
+
+    /// Lifting on the key closes the menu and picks nothing.
+    @MainActor
+    func testLiftingWhereTheMenuOpenedClosesIt() {
+        let menu = HexStyleMenuView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        menu.anchor = CGRect(x: 350, y: 4, width: 44, height: 40)
+        menu.layoutIfNeeded()
+        var dismissed = 0, picked = 0
+        menu.onDismiss = { dismissed += 1 }
+        menu.onStyle = { _ in picked += 1 }
+        menu.updateDrag(at: CGPoint(x: 372, y: 24))
+        menu.finishDrag(at: CGPoint(x: 373, y: 26))
+        XCTAssertEqual(dismissed, 1)
+        XCTAssertEqual(picked, 0)
+    }
+
+    /// In-keyboard dictation prepares from touch-down: the key reports the press at once, and
+    /// abandons it only when the touch is cancelled before it is a tap.
     @MainActor
     func testHexKeyReportsThePressAndAbandonsOnlyACancelledOne() {
         let key = HexKeyControl(frame: CGRect(x: 0, y: 0, width: 44, height: 44))

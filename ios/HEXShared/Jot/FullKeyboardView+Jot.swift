@@ -45,6 +45,12 @@ extension FullKeyboardView {
         )
     }
 
+    /// Starts a dictation as a tap on the J. key does, timed from now.
+    func dictate(from source: String) {
+        model.onHexKeyPress?(Date().timeIntervalSince1970)
+        hexKeyHeld(from: source)
+    }
+
     private func setListening(_ listening: Bool, for word: String) {
         let list = JotSpeechList()
         guard listening else {
@@ -141,6 +147,8 @@ extension FullKeyboardView {
         }
         let document = engine.target.documentIdentifier
         model.onHexKeyAbandon?()
+        // Timed from this pick, not from when the finger came down on the J. key.
+        model.onHexKeyPress?(Date().timeIntervalSince1970)
         showJotNote(nil)
         JotRewrite.shared.listen(start: record) { [weak self] instruction in
             self?.rewrite(selection: selection, last: last, following: instruction, in: document)

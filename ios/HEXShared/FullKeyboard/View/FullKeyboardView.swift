@@ -260,7 +260,6 @@ final class FullKeyboardView: UIView {
         hexKey.onPress = { [weak self] at in self?.model.onHexKeyPress?(at) }
         hexKey.onPressAbandoned = { [weak self] in self?.model.onHexKeyAbandon?() }
         hexKey.onHold = { [weak self] in self?.hexKeyHeld() }
-        hexKey.onHoldRelease = { [weak self] in self?.hexKeyReleased() }
         hexKey.onMenuOpen = { [weak self] point in
             guard let self else { return }
             // Styles and languages are for dictation, which needs Full Access.
@@ -1288,6 +1287,7 @@ final class FullKeyboardView: UIView {
             ])
             self?.model.onStyleSelected?(style)
             self?.dismissStyleMenu()
+            self?.dictate(from: "hex_menu_style")
         }
         menu.onDismiss = { [weak self] in self?.dismissStyleMenu() }
         addSubview(menu)

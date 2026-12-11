@@ -3,8 +3,7 @@ import UIKit
 /// The Hex key right of space. Warm session: an orange core, and a hold records here.
 /// Otherwise the plain mark: the keyboard dictates itself, says why it can't with Open Hex
 /// (iOS 26 and later), or before iOS 26 opens Hex to record.
-/// A tap dictates, a hold dictates until released (push to talk), and sliding opens the
-/// style menu (`HexKeyGesture`).
+/// A tap dictates, and a still hold opens the style menu to slide through (`JotKeyGesture`).
 @MainActor
 final class HexKeyControl: UIControl {
     var palette = FullKeyboardPalette(isDark: false) { didSet { if palette != oldValue { setNeedsDisplay() } } }
@@ -25,12 +24,10 @@ final class HexKeyControl: UIControl {
 
     /// The finger landed on the key, with when (wall clock, from the touch's own timestamp).
     var onPress: ((TimeInterval) -> Void)?
-    /// The press became a slide (the menu) or was cancelled before it was a tap or a hold.
+    /// The press became the menu, or was neither it nor a tap.
     var onPressAbandoned: (() -> Void)?
-    /// A tap or still hold: dictate, or open Hex.
+    /// A tap: dictate, or open Hex.
     var onHold: (() -> Void)?
-    /// The finger lifted after a still hold: push to talk's finish.
-    var onHoldRelease: (() -> Void)?
     /// Points are in this control's coordinates.
     var onMenuOpen: ((CGPoint) -> Void)?
     var onMenuDrag: ((CGPoint) -> Void)?
@@ -38,8 +35,9 @@ final class HexKeyControl: UIControl {
     /// Yields a new touch in the strip's bottom rim to row 1 while actively typing.
     var yieldsTouch: ((CGPoint) -> Bool)?
 
-    private var gesture = HexKeyGesture()
+    private var gesture = JotKeyGesture()
     private var holdWork: DispatchWorkItem?
+    private var touchPoint: CGPoint = .zero
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -68,7 +66,7 @@ final class HexKeyControl: UIControl {
     private func updateAccessibility() {
         let label = opensHexToDictate ? "Open Jot to dictate" : "Dictate with Jot"
         accessibilityLabel = translatingTo.map { "\(label), \(TranslationPasteChoice.translatingLabel(target: $0))" } ?? label
-        accessibilityHint = "Tap to dictate, hold to talk, slide for styles"
+        accessibilityHint = "Tap to dictate, touch and hold for styles"
     }
 
     override func accessibilityActivate() -> Bool {
@@ -92,42 +90,33 @@ final class HexKeyControl: UIControl {
     }
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        gesture.touchDown(at: touch.location(in: self))
+        touchPoint = touch.location(in: self)
+        gesture.touchDown(at: touchPoint)
         isHighlighted = true
         holdWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.holdElapsed() }
         holdWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + HexKeyGesture.holdDuration, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + JotKeyGesture.holdDuration, execute: work)
         onPress?(Date().timeIntervalSince1970 - max(0, ProcessInfo.processInfo.systemUptime - touch.timestamp))
         return true
     }
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        let point = touch.location(in: self)
-        switch gesture.touchMoved(to: point) {
-        case .openMenu:
-            stopTimer()
-            isHighlighted = false
-            onPressAbandoned?()
-            onMenuOpen?(point)
-        case .dragMenu:
-            onMenuDrag?(point)
-        default:
-            break
-        }
+        touchPoint = touch.location(in: self)
+        if gesture.touchMoved(to: touchPoint) == .dragMenu { onMenuDrag?(touchPoint) }
         return true
     }
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
         stopTimer()
         isHighlighted = false
-        switch gesture.touchUp() {
+        switch gesture.touchUp(onKey: touch.map { bounds.contains($0.location(in: self)) } ?? false) {
         case .releaseMenu:
             if let touch { onMenuRelease?(touch.location(in: self)) }
         case .tap:
             onHold?()
-        case .release:
-            onHoldRelease?()
+        case .abandon:
+            onPressAbandoned?()
         default:
             break
         }
@@ -143,9 +132,10 @@ final class HexKeyControl: UIControl {
 
     private func holdElapsed() {
         holdWork = nil
-        guard gesture.holdElapsed() == .hold else { return }
+        guard gesture.holdElapsed() == .openMenu else { return }
         isHighlighted = false
-        onHold?()
+        onPressAbandoned?()
+        onMenuOpen?(touchPoint)
     }
 
     private func stopTimer() {
@@ -640,6 +630,7 @@ final class HexStyleMenuView: UIView {
     private let scroller = MenuScrollView()
     private var rows: [MenuRow] = []
     private var hoveredIndex: Int?
+    private var jotSlide = JotMenuSlide()
     /// The language a long press offered to remove, with Remove on its row.
     private var removingLanguage: String?
     private static let rowHeight: CGFloat = 36
@@ -682,8 +673,12 @@ final class HexStyleMenuView: UIView {
 
     /// Updates row highlight while the user holds the Hex key and slides into the menu.
     func updateDrag(at point: CGPoint) {
-        let nextIndex = rows.firstIndex { $0.bounds.contains(convert(point, to: $0)) }
+        guard jotSlide.moved(to: point) else { return }
+        let nextIndex = rowIndex(at: point)
         guard nextIndex != hoveredIndex else { return }
+        jotSlide.hover(opening: nextIndex.map { rows[$0] }.flatMap { row in
+            row.chevron ? { [weak self] in self?.openUnderFinger(row) } : nil
+        })
         hoveredIndex = nextIndex
         for (idx, row) in rows.enumerated() {
             row.isSlideHovered = (idx == nextIndex)
@@ -693,15 +688,30 @@ final class HexStyleMenuView: UIView {
         }
     }
 
-    /// Commits a hovered row if the hold-and-slide ended inside the panel; otherwise leaves the menu open for a tap.
+    /// Lifting picks the row under the finger and closes the menu anywhere else. A page that
+    /// opened under a finger that then lifted without moving stays for a tap.
     func finishDrag(at point: CGPoint) {
-        if let idx = rows.firstIndex(where: { $0.bounds.contains(convert(point, to: $0)) }) {
-            hoveredIndex = nil
+        jotSlide.hover(opening: nil)
+        hoveredIndex = nil
+        rows.forEach { $0.isSlideHovered = false }
+        if !jotSlide.moved(to: point) {
+            if page == .styles { onDismiss?() }
+        } else if let idx = rowIndex(at: point) {
             rows[idx].trigger()
         } else {
-            hoveredIndex = nil
-            rows.forEach { $0.isSlideHovered = false }
+            onDismiss?()
         }
+    }
+
+    private func rowIndex(at point: CGPoint) -> Int? {
+        guard panel.bounds.contains(convert(point, to: panel)) else { return nil }
+        return rows.firstIndex { $0.bounds.contains(convert(point, to: $0)) }
+    }
+
+    private func openUnderFinger(_ row: MenuRow) {
+        row.trigger()
+        layoutIfNeeded()
+        jotSlide.pageAppeared()
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -728,7 +738,6 @@ final class HexStyleMenuView: UIView {
                     self?.onStyle?(option)
                 })
             }
-            rows += jotRows.styleRows { [weak self] in self?.show(page: .history) }.map(makeJotRow)
             if !languageChoices.isEmpty || !moreLanguages.isEmpty {
                 let current = (dictationLanguage ?? automaticLanguage).map {
                     DictationLanguageSwitch.nativeName(for: $0, supported: supported)
@@ -757,7 +766,7 @@ final class HexStyleMenuView: UIView {
                     self?.onOpenHex?()
                 })
             }
-            rows = jotRows.folded(rows, onMorePage: page == .more, make: makeJotRow) { [weak self] in self?.show(page: .more) }
+            rows = jotRows.folded(rows, selected: style, onMorePage: page == .more, make: makeJotRow) { [weak self] in self?.show(page: $0) }
         case .languages:
             let automatic = automaticLanguage.map {
                 DictationLanguageSwitch.nativeName(for: $0, supported: supported)
@@ -881,6 +890,7 @@ final class HexStyleMenuView: UIView {
             row.frame = CGRect(x: padding, y: padding + CGFloat(i) * rowH, width: width - 2 * padding, height: rowH)
         }
         if !scrolls, rowH < Self.rowHeight { JotStyleMenu.makeRoom(for: rows, in: panel, beside: anchor, of: bounds) }
+        jotSlide.clearKey(panel, of: bounds)
     }
 
     /// Lets a drag that starts on a row scroll the list, as a table does.
@@ -892,7 +902,7 @@ final class HexStyleMenuView: UIView {
         private let palette: FullKeyboardPalette
         private let title: String
         private let detail: String?
-        private let chevron: Bool
+        let chevron: Bool
         private let isChosen: Bool
         private let showsTopDivider: Bool
         private let onTrigger: () -> Void
