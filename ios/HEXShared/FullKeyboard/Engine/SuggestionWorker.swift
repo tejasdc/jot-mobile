@@ -119,9 +119,17 @@ nonisolated final class SuggestionWorker: @unchecked Sendable {
             guard isCurrent(ticket) else { return }
             let result = work()
             guard isCurrent(ticket) else { return }
-            Task { @MainActor [self] in
-                guard isCurrent(ticket) else { return }
-                completion(result)
+            // Gari: the completion reads the text proxy. UIKit replaces its state on an XPC
+            // thread that then waits for the main queue; read before that block has run and
+            // the keyboard crashes (SIGSEGV in _controllerState). Queue twice, to land behind
+            // a replacement that arrived while the main thread was busy.
+            DispatchQueue.main.async { [self] in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        guard isCurrent(ticket) else { return }
+                        completion(result)
+                    }
+                }
             }
         }
     }

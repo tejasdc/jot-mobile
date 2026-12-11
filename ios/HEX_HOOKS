@@ -18,6 +18,7 @@
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/LearnedWordsStore.swift": 1,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine.swift": 3,
+ "HEXShared/FullKeyboard/Engine/SuggestionWorker.swift": 1,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 32,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 5,
  "HEXShared/FullKeyboard/View/FullKeyboardView+FullAccess.swift": 1,
