@@ -8,7 +8,7 @@
   "icon": "gari-curled-icon.png",
   "heroFilm": "gari-dictating.mp4",
   "heroPoster": "gari-dictating.jpg",
-  "shareImage": "gari-curled-sheet-seamless.webp",
+  "shareImage": "gari-share.png",
   "heroAlt": "A barred brown feather writing on a sheet with two curled ends, new lines appearing under the nib as older ones fade",
   "paper": "#f8f5ed",
   "ink": "#25221c",
@@ -23,5 +23,6 @@
   "sourceUrl": "https://github.com/tejasdc/jot-mobile",
   "licenceUrl": "https://github.com/tejasdc/jot-mobile/blob/main/LICENSE",
   "hexUrl": "https://github.com/anomalyco/hex",
-  "noticesUrl": "https://github.com/tejasdc/jot-mobile/blob/main/THIRD_PARTY_NOTICES.md"
+  "noticesUrl": "https://github.com/tejasdc/jot-mobile/blob/main/THIRD_PARTY_NOTICES.md",
+  "shareAlt": "The Kannada word for Gari above the line: Think out loud on your iPhone. Gari writes it your way. A feather writes on a curled sheet beside it."
 }

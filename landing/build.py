@@ -35,7 +35,7 @@ def beta(status_id: str) -> str:
         action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
     else:
         action = f'<button class="button" type="button" disabled data-testflight="closed" data-invite="{testflight}" aria-describedby="{status_id}">Get it on TestFlight</button>'
-    return f'{action}<p class="beta-status" id="{status_id}">{status}</p>'
+    return action, f'<p class="beta-status" id="{status_id}">{status}</p>'
 
 
 # Every file the page loads is published under a name that carries a hash of its contents.
@@ -74,14 +74,17 @@ for reference in sorted(set(re.findall(r'url\("assets/([^"]+)"\)', css))):
 if "url(\"assets/" in css or re.search(r"url\((?!\")", css):
     raise SystemExit("style.css: write every url() as url(\"assets/<file>\") so the build can fingerprint it.")
 paths["stylesheet"] = publish("style.css", css.encode())
+paths["kannadaFont"] = asset("kannada.woff2")
 licence = publish("OFL.txt", (source / "assets" / "OFL.txt").read_bytes())
 
 page = Template((source / "index.template.html").read_text()).substitute(
     {
         **{key: html.escape(value) for key, value in brand.items() if key not in ASSET_KEYS},
         **paths,
-        "beta_hero": beta("beta-status-hero"),
-        "beta_close": beta("beta-status-close"),
+        "beta_button": beta("beta-status-hero")[0],
+        "beta_status": beta("beta-status-hero")[1],
+        # The close repeats the button and points at the same note, which the page states once.
+        "beta_close_button": beta("beta-status-hero")[0],
     }
 )
 

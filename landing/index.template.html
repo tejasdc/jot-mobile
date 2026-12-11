@@ -6,17 +6,20 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <title>$titleName: free, open-source dictation keyboard for iPhone</title>
-  <meta name="description" content="$name is a free, open-source dictation keyboard for iPhone. Speech is turned into text on the phone, and saying hashtag with an instruction edits what you just said. In preview: sign-in codes from an inbox you connect yourself.">
+  <meta name="description" content="$name is a free, open-source dictation keyboard for iPhone. Say hashtag to edit as you speak, and it learns your corrections. Your voice stays on the phone.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="$titleName: free, open-source dictation keyboard for iPhone">
-  <meta property="og:description" content="Dictate in any app. Your voice stays on your iPhone, and you edit by saying hashtag. Free and open source.">
+  <meta property="og:description" content="Think out loud and get it written your way. Free, open source, and all on your iPhone.">
   <meta property="og:image" content="${url}$shareImage">
+  <meta property="og:image:alt" content="$shareAlt">
+  <meta property="og:site_name" content="$name">
   <meta property="og:url" content="$url">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="$paper">
   <link rel="canonical" href="$url">
   <link rel="icon" href="$icon">
   <link rel="apple-touch-icon" href="$icon">
+  <link rel="preload" as="font" type="font/woff2" href="$kannadaFont" crossorigin>
   <link rel="stylesheet" href="$stylesheet">
   <style>:root { --paper: $paper; --ink: $ink; --accent: $accent; --serif: $serif; --sans: $sans; }</style>
 </head>
@@ -24,27 +27,37 @@
   <header class="nav">
     <div class="wrap nav__bar">
       <a class="skip-link" href="#top">Skip to content</a>
-      <a class="nav__logo" href="#top" aria-label="$name"><img src="$icon" alt="" width="36" height="36"><span class="mark"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron">$pronunciation</span></span></span></a>
+      <a class="nav__logo" href="#top" aria-label="$wordmark, home"><img src="$icon" alt="" width="36" height="36"><span class="mark"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron" aria-hidden="true">$pronunciation</span></span></span></a>
       <nav class="nav__links" aria-label="Main">
-        <a href="#open">Free and open</a>
         <a href="#commands">Spoken edits</a>
+        <a href="#learning">Learning</a>
         <a href="#styles">Keyboard</a>
         <a href="#name">Name</a>
       </nav>
     </div>
   </header>
-  <main id="top">
+  <main id="top" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-text">
           <div class="hero__copy">
-            <p class="mark mark--hero"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron">$pronunciation</span></span></p>
-            <h1 id="hero-title">Free, open-source dictation for iPhone</h1>
-            <p class="hero__lead">$name is a keyboard you talk to, in any app. Your voice is turned into text on your iPhone and stays there. Say “hashtag” and an instruction, and $name edits what you just said before typing it.</p>
+            <p class="mark mark--hero"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron" aria-hidden="true">$pronunciation</span></span></p>
+            <h1 id="hero-title">Think out loud on your iPhone. $name writes it your way.</h1>
+            <p class="hero__claim">Say “hashtag” to edit as you speak. Fix a mishearing twice and it stays fixed.</p>
+            <p class="proof-line"><span class="proof-line__said"><span class="proof-line__label">You say</span> See you Monday. <b class="cmd"><span class="sr-only">instruction: </span>hashtag add an emoji.</b></span> <span class="proof-line__typed"><span class="proof-line__label">$name types</span> See you Monday! 😊</span></p>
             <div class="actions">
-              $beta_hero
+              <div class="actions__row">
+                $beta_button
+                <a class="button button--quiet" href="$sourceUrl">Read the code</a>
+              </div>
+              $beta_status
             </div>
-            <p class="needs">Needs iOS 26 to dictate in the keyboard, and Apple Intelligence for spoken edits.</p>
+            <ul class="facts">
+              <li><strong>Free.</strong> No subscription, no account.</li>
+              <li><strong>Open source.</strong> <a href="$licenceUrl">MIT license</a>, built on <a href="$hexUrl">Hex</a>.</li>
+              <li><strong>On your iPhone.</strong> Your voice stays on your iPhone.</li>
+            </ul>
+            <p class="needs">Dictating in the keyboard needs iOS&nbsp;26.</p>
           </div>
           <div class="hero__art" id="hero-art">
             <div class="hero__plate">
@@ -59,50 +72,17 @@
       </div>
     </section>
 
-    <section class="section" id="open" aria-labelledby="open-title">
-      <div class="wrap proof">
-        <div class="proof__head">
-          <h2 id="open-title">Free, open, and all on your iPhone</h2>
-          <p class="lead">Most dictation apps rent you a server. $name does its work on the phone you already own, and gives the code away.</p>
-        </div>
-        <div class="demo flow" data-ui role="img" aria-label="A diagram of one dictation. Your voice, the speech recognition, the writing model and your text field are all inside your iPhone. Nothing leaves it.">
-          <p class="demo__label">One dictation, start to finish</p>
-          <ol class="flow__steps">
-            <li><span>Your voice</span></li>
-            <li><span>Speech recognition</span></li>
-            <li><span>Apple’s writing model</span></li>
-            <li><span>Your text field</span></li>
-          </ol>
-          <p class="flow__edge">All four are on your iPhone. Nothing is sent anywhere.</p>
-        </div>
-        <ul class="pillars proof__list">
-          <li>
-            <h3>$name is free</h3>
-            <p>No price, no subscription, no account to create.</p>
-          </li>
-          <li>
-            <h3>The code is open</h3>
-            <p>$name is open source under the <a href="$licenceUrl">MIT licence</a>. <a href="$sourceUrl">Read the code</a>, build it yourself, or change it. It stands on other open work: <a href="$hexUrl">Hex</a>, Anomaly’s dictation app, and NVIDIA’s Parakeet speech models, <a href="$noticesUrl">all credited here</a>.</p>
-          </li>
-          <li>
-            <h3>Dictation stays on your iPhone</h3>
-            <p>Speech is recognised on the phone, edits run on Apple’s on-device writing model, and the history of what you dictated is kept there too.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
     <section class="section" id="commands" aria-labelledby="commands-title">
       <div class="wrap">
         <div class="intro">
-          <h2 id="commands-title">Say “hashtag” to give $name an instruction</h2>
-          <p class="lead">You know hashtag as the # on a social post. In $name it is a word you say out loud, and it means that what comes next is an instruction, not text. $name applies it to the words just before it and types only the result.</p>
+          <h2 id="commands-title">Say “hashtag” to edit what you just said</h2>
+          <p class="lead">You know hashtag as the # on a social post. In $name it is a word you say out loud, and it means that what comes next is an instruction, not text. The instruction runs to the end of the sentence. $name applies it to the words just before it and types only the result.</p>
         </div>
-        <div class="pairs" data-ui role="img" aria-label="Two examples of what you say and what $name types. First: you say, I’m going to the store. Actually no. Hashtag remove the previous sentence. I’m staying home. $name types: I’m going to the store. I’m staying home. Second, two edits in one breath: you say, See you Monday. Hashtag make that sound warmer, and add an emoji. Bring the deck. Hashtag translate the deck bit into French. $name types: See you Monday, with a smiling emoji, then Apportez le deck.">
+        <div class="pairs" data-ui>
           <div class="pair">
             <div class="pair__said">
               <p class="pair__label">You say</p>
-              <p class="pair__text">I’m going to the store. Actually no. <b class="cmd">hashtag remove the previous sentence.</b> I’m staying home.</p>
+              <p class="pair__text">I’m going to the store. Actually no. <b class="cmd"><span class="sr-only">instruction: </span>hashtag remove the previous sentence.</b> I’m staying home.</p>
             </div>
             <div class="pair__typed">
               <p class="pair__label">$name types</p>
@@ -112,20 +92,68 @@
           <div class="pair">
             <div class="pair__said">
               <p class="pair__label">You say, two edits in one breath</p>
-              <p class="pair__text">See you Monday. <b class="cmd">hashtag make that sound warmer, and add an emoji.</b> Bring the deck. <b class="cmd">hashtag translate the deck bit into French.</b></p>
+              <p class="pair__text">See you Monday. <b class="cmd"><span class="sr-only">instruction: </span>hashtag make that sound warmer, and add an emoji.</b> Bring the deck. <b class="cmd"><span class="sr-only">instruction: </span>hashtag translate the deck bit into French.</b></p>
             </div>
             <div class="pair__typed">
               <p class="pair__label">$name types</p>
-              <p class="pair__text">See you Monday! 😊 Apportez le deck.</p>
+              <p class="pair__text">See you Monday! 😊 Apportez le&nbsp;deck.</p>
             </div>
           </div>
-          <p class="pairs__key">The <b class="cmd">highlighted</b> words are the instructions. The first reworked “See you Monday.” and the second touched only the sentence about the deck. Apple’s writing model picks the wording, so yours may read differently.</p>
         </div>
-        <ul class="lines lines--row">
-          <li>There are no fixed phrases to learn. Say it the way you would tell a person.</li>
-          <li>The editing happens on your phone, by Apple’s on-device writing model.</li>
-          <li>If an edit can’t be done, $name types what you said and tells you why.</li>
-          <li>If you don’t like “hashtag”, pick another command word in Settings.</li>
+        <p class="pairs__key">“Warmer” and “add an emoji” both landed on “See you Monday.” The French touched only the sentence about the deck. Apple’s on-device model chooses the wording, so yours may read differently.</p>
+        <ul class="lines lines--row lines--three">
+          <li>There are no fixed phrases. Say it the way you would tell a person.</li>
+          <li>The editing happens on your phone and needs Apple Intelligence. If an edit can’t be done, $name types what you said and tells you why.</li>
+          <li>Don’t like “hashtag”? Change the command word in Settings.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="learning" aria-labelledby="learning-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="learning-title">$name learns from your corrections</h2>
+          <p class="lead">Dictation mishears a name, then mishears it again tomorrow. Fix a word with the $name keyboard, fix it the same way a second time, and from then on $name types that word right.</p>
+        </div>
+        <div class="pairs pairs--learn" data-ui>
+          <div class="pair pair--when">
+            <p class="pair__when">The first time</p>
+            <div class="pair__said">
+              <p class="pair__label">You say</p>
+              <p class="pair__text">Send it to the Vercel team.</p>
+            </div>
+            <div class="pair__typed">
+              <p class="pair__label">$name types, and you fix it</p>
+              <p class="pair__text">Send it to the <del>Versal</del> <span class="sr-only">corrected to </span><ins>Vercel</ins> team.</p>
+            </div>
+          </div>
+          <div class="pair pair--when">
+            <p class="pair__when">The second time</p>
+            <div class="pair__said">
+              <p class="pair__label">You say</p>
+              <p class="pair__text">Ask the Vercel team.</p>
+            </div>
+            <div class="pair__typed">
+              <p class="pair__label">$name types, and you fix it again</p>
+              <p class="pair__text">Ask the <del>Versal</del> <span class="sr-only">corrected to </span><ins>Vercel</ins> team.</p>
+            </div>
+          </div>
+          <div class="pair pair--when">
+            <p class="pair__when">From then on</p>
+            <div class="pair__said">
+              <p class="pair__label">You say</p>
+              <p class="pair__text">The Vercel team replied.</p>
+            </div>
+            <div class="pair__typed pair__typed--done">
+              <p class="pair__label">$name types</p>
+              <p class="pair__text">The Vercel team replied.</p>
+            </div>
+          </div>
+        </div>
+        <ul class="lines lines--row lines--three">
+          <li>It counts fixes made with the $name keyboard, in a text box with autocorrect on, in the minute or so after you dictate. Deleting a phrase and dictating it again counts too.</li>
+          <li>Your other edits teach My style how you write.</li>
+          <li>What it learns is kept on your iPhone.</li>
         </ul>
       </div>
     </section>
@@ -134,8 +162,8 @@
       <div class="wrap">
         <div class="proof">
           <div class="proof__head">
-            <h2 id="styles-title">A full keyboard that listens</h2>
-            <p class="lead">Tap the $name key and talk. A bar shows that $name is listening. Tap the tick, and your words land at the cursor in whatever app you are in.</p>
+            <h2 id="styles-title">Tap the $name key and talk</h2>
+            <p class="lead">A bar shows that $name is listening. Tap the tick, and your words land at the cursor in whatever app you are in. Speech is recognized on your iPhone.</p>
           </div>
           <div class="shot">
             <img src="$stylesShot" alt="$stylesShotAlt" width="1206" height="1010">
@@ -146,28 +174,19 @@
               <p>Polished writes full sentences and Verbatim keeps your exact words. Casual, for texts, and Notes, for lists, are under More.</p>
             </li>
             <li>
-              <h3>My style keeps a dictation in your voice</h3>
+              <h3>My style rewrites a dictation in your voice</h3>
               <p>It follows a style guide and samples of your writing, and you can edit both.</p>
             </li>
             <li>
               <h3>Rewrite changes a dictation afterwards</h3>
-              <p>Pick Rewrite and say the change you want. $name applies it to the text you selected, or to your last dictation. Undo brings the original back.</p>
+              <p>Pick Rewrite and say the change you want. $name applies it to the text you selected, or to your last dictation.</p>
             </li>
           </ul>
         </div>
-        <ul class="also">
-          <li>
-            <h3>It is still a keyboard</h3>
-            <p>Autocorrect, swipe typing, emoji, and other languages and layouts, for when you would rather type.</p>
-          </li>
-          <li>
-            <h3>Undo dictation is one tap</h3>
-            <p>It takes back the whole dictation, not a word at a time.</p>
-          </li>
-          <li>
-            <h3>$name learns fixes you repeat</h3>
-            <p>Fix the same word the same way twice, within about a minute of dictating, and $name starts fixing it for you.</p>
-          </li>
+        <ul class="lines lines--row lines--three">
+          <li>It is still a keyboard: autocorrect, swipe typing, emoji and other languages, for when you would rather type.</li>
+          <li>Undo dictation removes everything it just typed, in one tap.</li>
+          <li>History keeps each dictation on your iPhone, with what you said beside what $name wrote.</li>
         </ul>
       </div>
     </section>
@@ -179,8 +198,8 @@
           <p class="preview"><span class="tag">Preview</span></p>
           <p class="lead">When a sign-in code arrives in Gmail or Messages, it appears above the keys and one tap types it. You connect your own inbox and approve your iPhone first. Each code is sealed to a key made on that iPhone before it is sent, so Apple’s push service can’t read it.</p>
         </div>
-        <div class="demo demo--keys" data-ui role="img" aria-label="An example: a code from Google, 482913, offered above the keys of the $name keyboard. The space bar carries the Kannada word for $name.">
-          <p class="demo__label">Above the keys</p>
+        <div class="kbd-wrap" data-ui role="img" aria-label="An example in two steps. A code from Google, 482913, is offered above the keys of the $name keyboard, whose space bar reads $kannada, $name in Kannada. After one tap, 482913 is typed in the box.">
+          <p class="pair__label">A code arrives, and $name offers it</p>
           <div class="kbd">
             <p class="kbd__strip"><span class="chip"><span class="chip__code">482913</span><span class="chip__from">Google</span></span></p>
             <p class="kbd__row"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p>
@@ -188,35 +207,43 @@
             <p class="kbd__row kbd__row--third"><span class="kbd__wide">⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span class="kbd__wide">⌫</span></p>
             <p class="kbd__row kbd__row--last"><span>123</span><span class="kbd__space" lang="kn">$kannada</span><span class="kbd__return">↵</span></p>
           </div>
+          <p class="pair__label kbd__after">One tap, and it is typed</p>
+          <p class="kbd__field">482913</p>
         </div>
         <ul class="lines proof__list">
           <li>Your lock screen says a code is ready, never what it is.</li>
-          <li>Nothing is sent until you connect your inbox and approve the iPhone.</li>
           <li>A code stays on the keyboard for ten minutes.</li>
         </ul>
       </div>
     </section>
 
-    <section class="section section--close" id="name" aria-labelledby="name-title">
-      <div class="wrap proof">
-        <div class="proof__head">
-          <h2 id="name-title">Why the keyboard is called <span lang="kn">$kannada</span></h2>
-          <p class="lead"><span lang="kn">$kannada</span> (gari) is a Kannada word for a feather, the kind a quill was made from. It is also the word for a palm leaf, which is what old manuscripts in Karnataka were written on, and for a sheet of paper. One word holds the pen, the old page and the new one, which is why it names a keyboard that writes.</p>
+    <section class="section" id="name" aria-labelledby="name-title">
+      <div class="wrap">
+        <div class="proof">
+          <div class="proof__head">
+            <h2 id="name-title">Why the keyboard is called <span lang="kn">$kannada</span></h2>
+            <p class="lead"><span lang="kn">$kannada</span> (gari) is a word in Kannada, the language of Karnataka, where old manuscripts were written on palm leaves. One word there means the feather, the palm leaf and the sheet of paper, so it names a keyboard that writes.</p>
+          </div>
+          <div class="entry" data-ui aria-label="Dictionary entry for $name">
+            <p class="entry__word" lang="kn">$kannada</p>
+            <p class="entry__line">$wordmark <span class="mark__pron" aria-hidden="true">$pronunciation</span> <i>noun</i></p>
+            <ol class="entry__senses">
+              <li><span>a feather: <span class="entry__note">the quill</span></span></li>
+              <li><span>a palm leaf: <span class="entry__note">what it once wrote on</span></span></li>
+              <li><span>a sheet of paper: <span class="entry__note">what it writes on&nbsp;now</span></span></li>
+            </ol>
+          </div>
         </div>
-        <div class="entry" aria-label="Dictionary entry for $name">
-          <p class="entry__word" lang="kn">$kannada</p>
-          <p class="entry__line">$wordmark <span class="mark__pron">$pronunciation</span> <i>noun, Kannada</i></p>
-          <ol class="entry__senses">
-            <li><span>a feather: <span class="entry__note">the quill</span></span></li>
-            <li><span>a palm leaf: <span class="entry__note">what it once wrote on</span></span></li>
-            <li><span>a sheet of paper: <span class="entry__note">what it writes on now</span></span></li>
-          </ol>
-        </div>
-        <div class="beta proof__list" id="beta">
-          <h3>Put $name on your iPhone</h3>
-          <p>$name is free and open source. It runs on iOS 18 or later; dictating inside the keyboard needs iOS 26, and spoken edits, My style and Rewrite need Apple Intelligence.</p>
-          <div class="actions">
-            $beta_close
+        <div class="gift" id="beta">
+          <div class="gift__words">
+            <p class="gift__title">I built $name for myself, and I’m giving it away</p>
+            <p>I think out loud, and dictation only ever wrote down what I said, not what I meant. $name is free and open source under the <a href="$licenceUrl">MIT license</a>, so you can <a href="$sourceUrl">read the code</a>, build it yourself or change it. It stands on other open work: <a href="$hexUrl">Hex</a>, Anomaly’s open-source dictation app, and NVIDIA’s Parakeet speech models (<a href="$noticesUrl">credits</a>).</p>
+          </div>
+          <div class="gift__get">
+            <div class="actions">
+              $beta_close_button
+            </div>
+            <p class="needs">$name runs on iOS&nbsp;18 or later. Dictating inside the keyboard needs iOS&nbsp;26, and spoken edits, My style and Rewrite need Apple Intelligence.</p>
           </div>
         </div>
       </div>
@@ -257,7 +284,7 @@
     // section, right under the beta, so it reads as the page's last line and not as a section of its own.
     document.addEventListener('DOMContentLoaded', () => {
       const credit = document.querySelector('body > footer'), close = document.querySelector('#name > .wrap');
-      if (credit && close) close.append(credit);
+      if (credit && close) { credit.setAttribute('role', 'contentinfo'); close.append(credit); }
     });
   </script>
 </body>
