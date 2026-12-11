@@ -16,9 +16,10 @@ import sys
 APP = "6763163205"
 GROUP = "public"
 DESCRIPTION = (
-    "Gari is a keyboard that turns what you say into text on your iPhone, in any app. Speech "
-    "is recognised on the device. Hold the Gari key to pick a writing style or to rewrite what "
-    "you just said. Built on the open-source Hex keyboard (MIT)."
+    "Gari is a keyboard for your iPhone that turns what you say into text, in any app. Speech "
+    "is recognised on the iPhone itself. Say “hashtag” and then a change, like “hashtag make "
+    "it shorter”, and Gari rewrites what you just said before it reaches the text box. Hold the "
+    "Gari key to pick a writing style, or to rewrite text you have selected."
 )
 REVIEW_NOTES = (
     "No account or sign-in. To try it: open Gari, follow the setup to add the Gari keyboard in "
@@ -117,7 +118,7 @@ def main():
         inspect = runpy.run_path(str(pathlib.Path(__file__).with_name("testflight-verify-ipa.py")))["inspect"]
         manifest = inspect(sys.argv[1], sys.argv[2], True, sys.argv[3])
         if manifest.get("app") != APP:
-            sys.exit("The public IPA was not uploaded for Jot.")
+            sys.exit("The public IPA was not uploaded for Gari.")
     store = apple()
     public = group(store)
     if manifest:
