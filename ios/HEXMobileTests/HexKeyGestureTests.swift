@@ -73,6 +73,10 @@ final class HexKeyGestureTests: XCTestCase {
         XCTAssertEqual(gesture.touchUp(onKey: false), .abandon, "lifted off the key: nothing dictates")
 
         gesture.touchDown(at: .zero)
+        XCTAssertEqual(gesture.touchMoved(to: CGPoint(x: 16, y: 0)), .ignored)
+        XCTAssertEqual(gesture.touchUp(onKey: true), .abandon, "a drag that ends on the key must not dictate")
+
+        gesture.touchDown(at: .zero)
         XCTAssertEqual(gesture.touchUp(onKey: true), .tap)
         gesture.touchDown(at: .zero)
         XCTAssertEqual(gesture.cancel(), .abandon)

@@ -47,12 +47,12 @@ nonisolated struct JotKeyGesture: Equatable, Sendable {
         return .openMenu
     }
 
-    /// `onKey`: a finger that wandered and lifted off the key is not a tap.
+    /// A tap ends on the key and never crossed the drag threshold.
     mutating func touchUp(onKey: Bool) -> Output {
         let output: Output = switch state {
         case .menu: .releaseMenu
-        case .pressing: .tap
-        case .moved: onKey ? .tap : .abandon
+        case .pressing: onKey ? .tap : .abandon
+        case .moved: .abandon
         case .idle: .ignored
         }
         state = .idle
