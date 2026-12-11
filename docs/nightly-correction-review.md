@@ -15,6 +15,9 @@ folder is still empty on 2026-12-14, find out why (credential missing from the b
 never running the task, or he has not updated) and ask the session "Rebuild Jot on Hex's
 iPhone app" to fix it.
 
+Start each run with `python3 scripts/jot-health.py` (`--text` to read the dictations): it counts
+engines, fallbacks, speech list, rewrites and corrections, and lists what is not working.
+
 ## Publishing
 
 Root-only socket `/run/thinkering/session-capabilities.sock`:
