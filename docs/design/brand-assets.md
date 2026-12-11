@@ -1,4 +1,4 @@
-# Jot — Brand Assets
+# Gari — Brand Assets (formerly Jot)
 
 **Status:** baseline brand system, v1.
 **Direction chosen:** Ledger (see [`visual-interface-mockups.md §1-2-6`](./visual-interface-mockups.md) and [`mockups/6_Ledger.swift`](./mockups/6_Ledger.swift)).
@@ -6,24 +6,30 @@
 
 ---
 
-## 0. Gari artwork (Dec 2026): icon, keyboard key, animations
+## 0. Gari (Dec 2026): name, icon, keyboard key, motion
 
-Tejas chose the curled sheet and feather, in colour. It replaces the `J.` as the app icon and as the key on both keyboards; the app is still named Jot, and Ledger's colours, wordmark and space-bar signature stay. Sections 1, 5 and 6 describe the retired `J.` icon (the `J.` mark still shows in onboarding and the Live Activity).
+The app is named Gari [decision: product-name-is-gari]. Tejas chose the curled sheet and feather, in colour. It is the app icon, the key on both keyboards and the mark in setup and the Live Activity; the wordmark and space-bar signature read `Gari.` in Ledger's serif with its amber period, and Ledger's colours stay. Sections 1, 5 and 6 describe the retired `J.` icon and mark.
 
-Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-astra/production/README.md). The app uses copies; re-copy when the source changes.
+Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-astra/production/README.md). `python3 scripts/gari-art.py` (needs Pillow) cuts the app's pictures from its `composer/` layers; run it again when they change. It also repairs a smear the scroll layer has where the quill covered it.
 
 | In the app | Files |
 |---|---|
 | App icon: light, dark, tinted (opaque RGB 1024) | `ios/HEXMobile/Assets.xcassets/AppIcon.appiconset/` |
 | Key at rest, 40 pt, original colour | `ios/HEXShared/Jot/Art/JotArt.xcassets/gari-key` |
-| Key listening, writing, done | `ios/HEXShared/Jot/Art/gari-key-*.png` |
-| App listening, processing, loading | `ios/HEXMobile/Jot/Art/gari-app-*.png` |
+| Mark in setup and the Live Activity (192 px) | `ios/HEXShared/Jot/Art/JotArt.xcassets/gari-mark` |
+| Sheet and quill for the keys (120 px) | `ios/HEXShared/Jot/Art/gari-key-*.png` |
+| Sheet and quill for the app (384 px) | `ios/HEXMobile/Jot/Art/gari-app-*.png` |
 
-`JotGariSheet` carries the values of `motion/frames.json`. Reduce Motion shows one still frame. Decoded in memory, at 4 bytes a pixel: key at rest 56 KB (3×), listening or writing 1.3 MB each, done 0.66 MB, each app sheet 7.5 MB. The keyboard never loads an app sheet.
+### Motion
 
-- The full keyboard hides the key while recording and puts ✓ in its spot, so listening and writing play there, with a small ✓ badge while it can be tapped to finish. While the mic starts, Hex's spinner stays.
-- The loading loop stays 1.2 s on a launch from the Home Screen, goes at a tap, and is skipped when the keyboard opens the app to record.
-- Not used yet: the Icon Composer layers in `composer/`.
+`JotWritingView` draws it: the sheet holds still, the quill travels along a line of the sheet rocking as it writes, ink appears behind the nib, three lines one after another, then the page clears and it starts again. Listening writes a line in 0.8 s; transcribing writes in 0.52 s with less rocking; done lifts the quill and settles it at rest in 0.8 s. Reduce Motion shows a still (one line while listening, a full page while transcribing). Core Animation runs it (keyframes on the quill's position and angle and on each line's stroke), with no timer and the pictures decoded off the main thread.
+
+It replaced the sprite sheets in `motion/`, which he could not see move: at the sizes shown, neighbouring frames differed in at most 1.2% of pixels. The `03-ink.png` layer is not used in the motion because its marks are invisible at 40 pt.
+
+Decoded in memory, at 4 bytes a pixel: key at rest 56 KB (3×), writing or done 115 KB (was 0.66–1.3 MB), the app's pictures 1.2 MB (was 7.5 MB a sheet). The keyboard never loads the app's pictures.
+
+- The full keyboard hides the key while recording, and Gari writes in the recording panel's Done button. The button draws no tick; its accessibility label stays Done. While the mic starts, Hex's spinner stays.
+- The launch picture stays 1.2 s on a launch from the Home Screen, goes at a tap, and is skipped when the keyboard opens the app to record.
 
 ---
 

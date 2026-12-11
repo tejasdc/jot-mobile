@@ -388,7 +388,7 @@ final class DictationControllerTests: XCTestCase {
             now += 2
             bridge.send(.stop, jobID: job, sentAt: now)
             try await settle()
-            XCTAssertEqual(controller.phase, .transcribing, "\(duration): Done reached Jot")
+            XCTAssertEqual(controller.phase, .transcribing, "\(duration): Done reached Gari")
 
             now += 4
             try await settle()
@@ -853,7 +853,7 @@ final class DictationControllerTests: XCTestCase {
         controller.handleKeyboardLaunch(.startRecording(jobID: "late", requestedAt: now - 30, style: .polished))
         try await settle()
         XCTAssertEqual(controller.handoffNotice, String(localized: "Timed out"))
-        XCTAssertEqual(record.handedToHex?.reason, .openedHex, "no record from the keyboard: Jot writes one")
+        XCTAssertEqual(record.handedToHex?.reason, .openedHex, "no record from the keyboard: Gari writes one")
         XCTAssertEqual(controller.warmDuration, .fifteenMinutes)
         XCTAssertTrue(controller.showsKeepMicWarm)
         XCTAssertTrue(controller.keyboardSessionEnabled, "a late handoff warms, as before 129")
@@ -1494,7 +1494,7 @@ final class DictationControllerTests: XCTestCase {
         controller.followDictationLanguageSetting()
         try await settle()
         XCTAssertEqual(preparations, 5, "no change, no preparation")
-        XCTAssertEqual(languages.recentDictationLanguages, ["de-DE", "nb-NO"], "picks in Jot are recents")
+        XCTAssertEqual(languages.recentDictationLanguages, ["de-DE", "nb-NO"], "picks in Gari are recents")
     }
 
     /// With English and Spanish on the keyboard, dictation on Automatic and Switch dictation too
@@ -1907,7 +1907,7 @@ final class DictationControllerTests: XCTestCase {
         loads.begin()
         let nextLaunch = ParakeetLoadGuard(defaults: defaults)
         nextLaunch.noteLaunch()
-        XCTAssertFalse(nextLaunch.lastLoadWasInterrupted, "Jot ended once mid-load: tried again")
+        XCTAssertFalse(nextLaunch.lastLoadWasInterrupted, "Gari ended once mid-load: tried again")
 
         // The same again: two in a row set it aside.
         nextLaunch.begin()
@@ -1955,7 +1955,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertNil(settings.language(set: "nl-NL", keyboard: nil, preferred: ["nl-NL"], physicalMemory: Self.sixGB))
         XCTAssertNil(
             ParakeetUltraTranscriber.chosenLanguage(language: settings.language(), availableMemory: 0, setAside: false),
-            "off, Jot keeps the engine it uses without it"
+            "off, Gari keeps the engine it uses without it"
         )
     }
 
@@ -1976,7 +1976,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(ParakeetUltraTranscriber.chosenLanguage(language: "nl-NL", availableMemory: 2_500 << 20, setAside: false), "nl-NL")
         XCTAssertEqual(ParakeetUltraTranscriber.chosenLanguage(language: "nl-NL", availableMemory: 0, setAside: false), "nl-NL", "no limit (simulator)")
         XCTAssertNil(ParakeetUltraTranscriber.chosenLanguage(language: "nl-NL", availableMemory: 900 << 20, setAside: false), "too little left")
-        XCTAssertNil(ParakeetUltraTranscriber.chosenLanguage(language: "nl-NL", availableMemory: 0, setAside: true), "a load ended Jot")
+        XCTAssertNil(ParakeetUltraTranscriber.chosenLanguage(language: "nl-NL", availableMemory: 0, setAside: true), "a load ended Gari")
     }
 
     func testAMultilingualParakeetLoadThatEndedHexIsKeptApartFromV2s() {
@@ -2016,7 +2016,7 @@ final class DictationControllerTests: XCTestCase {
         let keyboard = KeyboardSelfDictation(defaults: defaults)
         XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "off")
         settings.isEnabled = true
-        XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "on, only Jot has it loaded")
+        XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "on, only Gari has it loaded")
         KeyboardParakeetSettings(defaults: defaults).isEnabled = false
         XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "Speech model in keyboard off")
         XCTAssertEqual(keyboard.handoffReason(osMajorVersion: 18, includeRecentHandoff: false), .openedHex, "before iOS 26, as before")
@@ -2031,7 +2031,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertTrue(settings.isTurnedOff)
         XCTAssertFalse(
             MultilingualParakeetSettings(defaults: nil).isTurnedOff,
-            "an App Group Jot can't read says nothing about the switch"
+            "an App Group Gari can't read says nothing about the switch"
         )
     }
 
@@ -2077,7 +2077,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertTrue(KeyboardParakeetBudget.allowsTranscription(footprint: 60 * mb, available: 117 * mb))
         XCTAssertTrue(
             KeyboardParakeetBudget.allowsTranscription(footprint: 56 * mb, available: 121 * mb),
-            "Jot's keyboard recording on the iPhone 17 Pro"
+            "Gari's keyboard recording on the iPhone 17 Pro"
         )
         XCTAssertFalse(KeyboardParakeetBudget.allowsTranscription(footprint: 160 * mb, available: 17 * mb))
         XCTAssertTrue(
@@ -2155,7 +2155,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertFalse(network.mayDownload(.english), "only for that model")
         XCTAssertTrue(
             SpeechModelDownloadNetwork(defaults: defaults, watchesConnection: false).usesMobileData(for: .multilingual),
-            "kept for a download Jot picks up at the next launch"
+            "kept for a download Gari picks up at the next launch"
         )
         network.forgetMobileData(for: .english)
         XCTAssertTrue(network.usesMobileData(for: .multilingual), "English finishing leaves Multilingual's alone")
@@ -2262,7 +2262,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(
             SpeechModelStore.availableParakeetUltra(in: speechModels),
             legacyUltra,
-            "the keyboard still finds a complete 0.15.5 Ultra folder before Jot opens to rename it"
+            "the keyboard still finds a complete 0.15.5 Ultra folder before Gari opens to rename it"
         )
         try partial(in: currentUltra)
         XCTAssertFalse(ParakeetUltraModel.isDownloaded(in: currentUltra))
@@ -2690,7 +2690,7 @@ final class DictationControllerTests: XCTestCase {
         )
         try await settle()
 
-        let message = "Jot couldn't start the microphone. Try again."
+        let message = "Gari couldn't start the microphone. Try again."
         XCTAssertEqual(controller.phase, .failed(message))
         let failed = bridge.snapshot()
         XCTAssertEqual(failed.state, .failed)
@@ -2737,7 +2737,7 @@ final class DictationControllerTests: XCTestCase {
         audio.captureShouldThrow = true
         controller.performPrimaryAction()
         try await settle()
-        XCTAssertEqual(controller.phase, .failed("Jot couldn't start the microphone. Try again."))
+        XCTAssertEqual(controller.phase, .failed("Gari couldn't start the microphone. Try again."))
         XCTAssertTrue(controller.isModelReady)
         XCTAssertFalse(controller.primaryActionPreparesModel, "Dictate, not Set up")
 
@@ -2779,7 +2779,7 @@ final class DictationControllerTests: XCTestCase {
         audio.captureShouldThrow = true
         bridge.send(.start, jobID: "busy-mic", style: .polished, sentAt: now)
         try await settle()
-        let message = "Jot couldn't start the microphone. Try again."
+        let message = "Gari couldn't start the microphone. Try again."
         XCTAssertEqual(controller.phase, .failed(message))
         let failed = bridge.snapshot()
         XCTAssertEqual(failed.state, .failed)
@@ -2946,7 +2946,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(
             device(memory: 2_813 << 20).engine(for: "en-US", appleSpeechPicks: false),
             .onDeviceRecognizer,
-            "iPhone XR, 3 GB: iOS ended Jot while Parakeet loaded (build 56)"
+            "iPhone XR, 3 GB: iOS ended Gari while Parakeet loaded (build 56)"
         )
         XCTAssertEqual(device(memory: 3 * Self.gigabyte).engine(for: "en-US", appleSpeechPicks: false), .onDeviceRecognizer)
         XCTAssertEqual(
@@ -2983,7 +2983,7 @@ final class DictationControllerTests: XCTestCase {
         }
         XCTAssertTrue(device(system: 26, memory: 5_500 << 20).parakeetFitsBesideAppleSpeech)
         XCTAssertFalse(device(system: 26, memory: 3_700 << 20).parakeetFitsBesideAppleSpeech, "iPhone 11, as before")
-        XCTAssertFalse(device(system: 26, setAside: true).parakeetFitsBesideAppleSpeech, "Apple Speech after a load that ended Jot")
+        XCTAssertFalse(device(system: 26, setAside: true).parakeetFitsBesideAppleSpeech, "Apple Speech after a load that ended Gari")
         XCTAssertFalse(device(system: 26, available: 1 << 30).parakeetFitsBesideAppleSpeech)
         if #available(iOS 26.0, *) {
             // Only `OnDeviceSpeechTranscriber.prepare` asks for Speech Recognition; iOS 26's
@@ -3004,7 +3004,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(choice.engine(for: "en-US", appleSpeechPicks: false), .onDeviceRecognizer)
         XCTAssertEqual(
             choice.notice(for: "en-US"),
-            "Not enough memory for the speech model. Jot is using Apple's on-device speech recognition."
+            "Not enough memory for the speech model. Gari is using Apple's on-device speech recognition."
         )
         let transcriber = DictationController.transcriberBeforeAppleSpeech(choice: choice, suite: suiteName, resolve: { _ in "en-US" })
         XCTAssertTrue(transcriber is OnDeviceSpeechTranscriber)
@@ -3035,11 +3035,11 @@ final class DictationControllerTests: XCTestCase {
         )
         controller.prepareModel()
         try await settle()
-        XCTAssertEqual(made, 2, "prepared again with what Jot picks now")
+        XCTAssertEqual(made, 2, "prepared again with what Gari picks now")
         XCTAssertEqual(controller.phase, .ready)
         XCTAssertEqual(
             controller.languageNotice,
-            "Not enough memory for the speech model. Jot is using Apple's on-device speech recognition."
+            "Not enough memory for the speech model. Gari is using Apple's on-device speech recognition."
         )
     }
 
@@ -3061,7 +3061,7 @@ final class DictationControllerTests: XCTestCase {
             XCTAssertEqual(error as? OnDeviceSpeechTranscriber.TranscriberError, .notAllowed)
             XCTAssertEqual(
                 UserFacingError.message(for: error, context: .model),
-                "Allow Speech Recognition for Jot in Settings. It runs on this iPhone."
+                "Allow Speech Recognition for Gari in Settings. It runs on this iPhone."
             )
         }
         XCTAssertEqual(access.requests, 1)
@@ -3121,7 +3121,7 @@ final class DictationControllerTests: XCTestCase {
     func testBeforeIOS26ATranslationWithoutHexsWindowSaysSo() async {
         XCTAssertEqual(DictationTranslator.reason(for: TranslationEngine.NoSession()), .needsHexOpen)
         let failure = TranslationFailure(.needsHexOpen, source: Locale.Language(identifier: "zh"), target: Locale.Language(identifier: "en"))
-        XCTAssertEqual(failure.fix, "iOS 18 translates only with Jot open")
+        XCTAssertEqual(failure.fix, "iOS 18 translates only with Gari open")
         XCTAssertLessThanOrEqual(failure.fix.count, 40, "fits the keyboard's second line")
 
         let settings = DictationTranslationSettings(defaults: defaults)
@@ -3920,22 +3920,22 @@ final class SpeechModelInstallTests: XCTestCase {
             settings.clearKeyboardNeedsHex()
             // One failure is no evidence: the keyboard keeps dictating itself.
             let first = SpeechModelNeedsHex.keyboardError(for: error, language: "en-US", settings: settings)
-            XCTAssertEqual(UserFacingError.message(for: first, context: .transcription), "Jot couldn't transcribe that. Try again.")
+            XCTAssertEqual(UserFacingError.message(for: first, context: .transcription), "Gari couldn't transcribe that. Try again.")
             XCTAssertFalse(settings.keyboardNeedsHex(), "\(error)")
             // The second in a row hands its dictations to Hex.
             let shown = SpeechModelNeedsHex.keyboardError(for: error, language: "en-US", settings: settings)
             XCTAssertEqual(shown as? SpeechModelNeedsHex, SpeechModelNeedsHex(language: "en-US"), "\(error)")
-            XCTAssertEqual(UserFacingError.message(for: shown, context: .transcription), "Download English in Jot to dictate")
-            XCTAssertTrue(settings.keyboardNeedsHex(), "a dictation tap says so with Open Jot, and Jot downloads it")
+            XCTAssertEqual(UserFacingError.message(for: shown, context: .transcription), "Download English in Gari to dictate")
+            XCTAssertTrue(settings.keyboardNeedsHex(), "a dictation tap says so with Open Gari, and Gari downloads it")
         }
         // Hebrew picked by hand on an English iPhone: the keyboard's install failing names
         // English to try, but Hex set nothing aside, so Hex downloads Hebrew too.
         let hebrew = SpeechModelUnavailable(language: "he-IL", reason: .notOnThisIPhone, fallback: "en-US", automatic: false)
         settings.clearKeyboardNeedsHex()
         let first = SpeechModelNeedsHex.keyboardError(for: hebrew, language: "he-IL", settings: settings)
-        XCTAssertEqual(UserFacingError.message(for: first, context: .transcription), "Jot couldn't transcribe that. Try again.")
+        XCTAssertEqual(UserFacingError.message(for: first, context: .transcription), "Gari couldn't transcribe that. Try again.")
         let shown = SpeechModelNeedsHex.keyboardError(for: hebrew, language: "he-IL", settings: settings)
-        XCTAssertEqual(UserFacingError.message(for: shown, context: .transcription), "Download Hebrew in Jot to dictate")
+        XCTAssertEqual(UserFacingError.message(for: shown, context: .transcription), "Download Hebrew in Gari to dictate")
         XCTAssertTrue(settings.keyboardNeedsHex())
     }
 
@@ -3966,7 +3966,7 @@ final class SpeechModelInstallTests: XCTestCase {
         XCTAssertTrue(settings.isUnavailable("ru-RU"))
         for error in [switched, offer] {
             let shown = SpeechModelNeedsHex.keyboardError(for: error, language: "ru-RU", settings: settings)
-            XCTAssertEqual(shown as? SpeechModelUnavailable, error, "the next dictation works without Jot")
+            XCTAssertEqual(shown as? SpeechModelUnavailable, error, "the next dictation works without Gari")
         }
         XCTAssertTrue(SpeechModelNeedsHex.keyboardError(for: CancellationError(), language: "en-US", settings: settings) is CancellationError)
         XCTAssertFalse(settings.keyboardNeedsHex())
@@ -3980,7 +3980,7 @@ final class SpeechModelInstallTests: XCTestCase {
         XCTAssertTrue(settings.keyboardNeedsHex())
 
         _ = try await run(FakeAssets())
-        XCTAssertFalse(settings.keyboardNeedsHex(), "downloaded, by Jot or the keyboard")
+        XCTAssertFalse(settings.keyboardNeedsHex(), "downloaded, by Gari or the keyboard")
 
         settings.markKeyboardNeedsHex()
         let installed = FakeAssets()
@@ -4112,7 +4112,7 @@ final class AppleSpeechClipTests: XCTestCase {
     @MainActor
     func testJotCommandsAndCleanupFromAudio() async throws {
         guard let path = ProcessInfo.processInfo.environment["JOT_SPEECH_CLIPS"] else {
-            throw XCTSkip("Set JOT_SPEECH_CLIPS to the folder of Jot audio fixtures")
+            throw XCTSkip("Set JOT_SPEECH_CLIPS to the folder of Gari audio fixtures")
         }
         guard #available(iOS 26.0, *) else { throw XCTSkip("Apple Speech needs iOS 26") }
         let folder = URL(fileURLWithPath: path, isDirectory: true)
@@ -4151,7 +4151,7 @@ final class AppleSpeechClipTests: XCTestCase {
             print(joined)
             try? joined.write(to: reportURL, atomically: true, encoding: .utf8)
             let attachment = XCTAttachment(string: joined)
-            attachment.name = "Jot audio transcripts"
+            attachment.name = "Gari audio transcripts"
             attachment.lifetime = .keepAlways
             add(attachment)
         }

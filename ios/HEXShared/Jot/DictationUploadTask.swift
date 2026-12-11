@@ -30,7 +30,7 @@ nonisolated enum DictationUploadTask {
                 try ask(after: 30 * 60)
                 defaults?.set(now, forKey: askedKey)
             } catch {
-                NSLog("Jot: iOS did not take the keyboard's upload request: %@", error.localizedDescription)
+                NSLog("Gari: iOS did not take the keyboard's upload request: %@", error.localizedDescription)
             }
         }
     }

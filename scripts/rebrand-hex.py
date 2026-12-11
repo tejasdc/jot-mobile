@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Rename Hex to Jot in ios/: the names people see and the identifiers Apple signs.
+"""Rename Hex to Gari in ios/: the names people see and the identifiers Apple signs.
 
 Run it again after merging a newer Hex release; it is idempotent. Internal names
 (HEXMobile folders, HexTheme and other types) stay as Hex has them so that later
 Hex fixes keep merging cleanly.
+
+The product was called Jot until Dec 2026. Its identifiers (com.jot.mobile, the App
+Group, the URL scheme, Jot.app, Jot* types) stay, so updates install over it and its data
+survives; only the name people read changed.
 """
 import argparse
 import pathlib
@@ -32,20 +36,26 @@ IDENTIFIERS = [
     ("- hex-dictation\n", "- jot-dictation\n"),
 ]
 
-# Jot keeps keyboard recordings and sends them to his server, so Hex's privacy lines would be untrue.
+# Gari keeps keyboard recordings and sends them to his server, so Hex's privacy lines would be untrue.
 WORDING = [
     ("Audio never leaves it and is deleted once it's transcribed.",
-     "Jot keeps your recent keyboard recordings, and a build set up with your own server sends them there."),
+     "Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there."),
     ("音频绝不会离开这台 iPhone，转录完成后即被删除。",
-     "Jot 会保留键盘最近的录音；连接了你自己服务器的版本还会把它们发送过去。"),
+     "Gari 会保留键盘最近的录音；连接了你自己服务器的版本还会把它们发送过去。"),
     (" Nothing you say is sent to a server.", ""),
     ("你说的任何内容都不会发送到服务器。", ""),
     ("Your voice never leaves this iPhone.", "Your voice is turned into text on this iPhone."),
     ("Everything stays on this iPhone", "Typing stays on this iPhone"),
 ]
 
+PRODUCT = "Gari"
 # The product name as a word: not HexTheme, hexwords or HexTypingLM.
-NAME = re.compile(r"(?:(?<![A-Za-z])|(?<=\\n))Hex(?![A-Za-z])")
+WORD_START = r"(?:(?<![A-Za-z])|(?<=\\n))"
+HEX_NAME = r"Hex(?![A-Za-z])"
+# The product's former name, but not inside an identifier or path (com.jot.mobile.Jot, Jot.app).
+FORMER_NAME = r"(?<!\.)Jot(?![A-Za-z/]|\.app)"
+NAME = re.compile(rf"{WORD_START}(?:{HEX_NAME}|{FORMER_NAME})")
+FORMER = re.compile(WORD_START + FORMER_NAME)
 
 # Hex keeps its own name here: the licence notices credit it, and the keyboard's
 # capture page stays exactly as App Review approved it.
@@ -61,13 +71,14 @@ def rebrand(path):
     text = original = path.read_text(encoding="utf-8")
     for old, new in IDENTIFIERS + WORDING:
         text = text.replace(old, new)
-    if path.suffix in {".swift", ".xcstrings", ".strings", ".plist"} and path.name not in KEEP_NAME:
+    if path.suffix in {".swift", ".xcstrings", ".strings", ".plist"}:
+        name = FORMER if path.name in KEEP_NAME else NAME
         lines = text.split("\n")
         for index, line in enumerate(lines):
             # Comments are left alone so upstream changes to them don't conflict.
             if path.suffix == ".swift" and line.lstrip().startswith("//"):
                 continue
-            lines[index] = NAME.sub("Jot", line)
+            lines[index] = name.sub(PRODUCT, line)
         text = "\n".join(lines)
     if text != original:
         path.write_text(text, encoding="utf-8")

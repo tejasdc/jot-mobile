@@ -15,7 +15,7 @@ nonisolated final class TypingLMTokenizer: @unchecked Sendable {
         var errorDescription: String? {
             switch self {
             case .unreadable: "the typing model's tokenizer can't be read"
-            case .unsupported(let part): "the typing model's tokenizer has a \(part) Jot doesn't read"
+            case .unsupported(let part): "the typing model's tokenizer has a \(part) Gari doesn't read"
             }
         }
     }

@@ -199,7 +199,7 @@ nonisolated enum CleanupV3Archive {
                 throw ArchiveError.invalid("the archive is encrypted")
             }
             guard method == stored || method == deflated else {
-                throw ArchiveError.invalid("the archive is packed in a way Jot does not read")
+                throw ArchiveError.invalid("the archive is packed in a way Gari does not read")
             }
             guard !isDir || size == 0 else {
                 throw ArchiveError.invalid("the archive's directory is damaged")

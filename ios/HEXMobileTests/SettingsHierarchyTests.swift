@@ -254,7 +254,7 @@ final class SettingsHierarchyTests: XCTestCase {
         XCTAssertEqual(WhatsNew.shows(due, at: WhatsNewMoment()), due)
         XCTAssertNil(WhatsNew.shows(nil, at: WhatsNewMoment()))
         let blocked = [
-            WhatsNewMoment(openedByLink: true), // the keyboard's hand-off or Open Jot, a words file, setup
+            WhatsNewMoment(openedByLink: true), // the keyboard's hand-off or Open Gari, a words file, setup
             WhatsNewMoment(shownThisLaunch: true),
             WhatsNewMoment(setupSheet: true),
             WhatsNewMoment(settingsPage: true),

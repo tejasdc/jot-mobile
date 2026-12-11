@@ -1,15 +1,14 @@
 import SwiftUI
 
-/// The app's picture of a dictation: the quill lifts while it listens, the ink moves while the
-/// words are being written, nothing otherwise.
+/// The app's picture of a dictation: Gari writes while it listens and while the words are
+/// transcribed, nothing otherwise.
 struct JotDictationArt: View {
     let listening: Bool
     let processing: Bool
 
     var body: some View {
         if listening || processing {
-            // 256 px frames: sharp up to about this size.
-            JotSprite(sheet: listening ? .appListening : .appProcessing)
+            JotWriting(motion: listening ? .listening : .transcribing, art: .app)
                 .frame(width: 112, height: 112)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
@@ -17,7 +16,7 @@ struct JotDictationArt: View {
     }
 }
 
-/// The first thing drawn after the static launch screen: the loading loop on the same ink
+/// The first thing drawn after the static launch screen: Gari writing on the same ink
 /// ground. It stays 1.2 s, goes at a tap, and never shows when the keyboard opened the app to
 /// record, so it is never in a dictation's way.
 struct JotLaunchLoading: ViewModifier {
@@ -31,7 +30,7 @@ struct JotLaunchLoading: ViewModifier {
                 if loading && !openedFromKeyboard {
                     ZStack {
                         JotLedger.ink.ignoresSafeArea()
-                        JotSprite(sheet: .appLoading)
+                        JotWriting(motion: .transcribing, art: .app, still: UIImage(named: "gari-mark"))
                             .frame(width: 128, height: 128)
                     }
                     .onTapGesture { loading = false }

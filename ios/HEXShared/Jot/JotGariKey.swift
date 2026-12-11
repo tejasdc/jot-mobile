@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// The Jot key's art on both keyboards: idle at rest, listening and writing while a dictation
+/// The Gari key's art on both keyboards: idle at rest, listening and writing while a dictation
 /// runs, done once its words are in. Always in its own colours.
 @MainActor
 enum JotKeyArt {
     static let size: CGFloat = 40
-    /// How long done stays: its 0.8 s of frames, then a moment on the last.
+    /// How long done stays: the quill's 0.8 s settle, then a moment at rest.
     static let doneHold: TimeInterval = 1.4
     static let inserted = Notification.Name("JotDictationInserted")
 
@@ -23,7 +23,7 @@ enum JotKeyArt {
 }
 
 extension HexKeyControl {
-    private var jotDone: JotSpriteView? { subviews.compactMap { $0 as? JotSpriteView }.first }
+    private var jotDone: JotWritingView? { subviews.compactMap { $0 as? JotWritingView }.first }
 
     /// 40 pt, or what the keycap leaves; in the strip, centred on the suggestions' line.
     private var jotArtFrame: CGRect {
@@ -48,10 +48,11 @@ extension HexKeyControl {
 
     func jotPlayDone() {
         jotDone?.removeFromSuperview()
-        let done = JotSpriteView(frame: jotArtFrame)
+        let done = JotWritingView()
+        done.frame = jotArtFrame
         done.still = JotKeyArt.idle
         addSubview(done)
-        done.show(.keyDone)
+        done.show(.done)
         setNeedsDisplay()
         DispatchQueue.main.asyncAfter(deadline: .now() + JotKeyArt.doneHold) { [weak self, weak done] in
             done?.removeFromSuperview()
@@ -60,15 +61,11 @@ extension HexKeyControl {
     }
 }
 
-/// While a dictation records or is being written, the key's spot (the recording panel's ✓)
-/// shows the key's art. It is still the Done button underneath; the small ✓ says so.
+/// While a dictation records or is being transcribed, Gari writes in the key's spot (the
+/// recording panel's Done button, which stays the button underneath).
 @MainActor
 final class JotRecordingKey: UIView {
-    private let art = JotSpriteView()
-    private let badge = UIImageView(image: UIImage(
-        systemName: "checkmark.circle.fill",
-        withConfiguration: UIImage.SymbolConfiguration(paletteColors: [JotLedger.inkUI, JotLedger.amberUI])
-    ))
+    private let art = JotWritingView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -76,7 +73,6 @@ final class JotRecordingKey: UIView {
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         art.still = JotKeyArt.idle
         addSubview(art)
-        addSubview(badge)
     }
 
     @available(*, unavailable)
@@ -87,39 +83,41 @@ final class JotRecordingKey: UIView {
         layer.cornerRadius = bounds.height / 2
         art.bounds = CGRect(x: 0, y: 0, width: JotKeyArt.size, height: JotKeyArt.size)
         art.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        badge.frame = CGRect(x: bounds.maxX - 13, y: bounds.maxY - 13, width: 14, height: 14)
     }
 
-    /// Starting keeps Hex's spinner: nothing says "listening" before the mic is live.
-    static func show(_ phase: DotScopePhase, on button: UIView, spinner: UIView, palette: FullKeyboardPalette) {
-        let current = button.subviews.compactMap { $0 as? JotRecordingKey }.first
-        let sheet: JotGariSheet? = phase == .recording ? .keyListening : phase == .processing ? .keyWriting : nil
+    /// Starting keeps Hex's spinner: nothing says "listening" before the mic is live. The
+    /// button draws no tick in any phase, and Gari stays on it while the panel closes.
+    static func show(_ phase: DotScopePhase, on button: PanelKeyButton, spinner: UIView, palette: FullKeyboardPalette) {
+        button.symbol = nil
         spinner.isHidden = phase == .processing
-        guard let sheet else {
+        let current = button.subviews.compactMap { $0 as? JotRecordingKey }.first
+        switch phase {
+        case .starting:
             current?.removeFromSuperview()
-            return
+        case .recording, .processing, .failed:
+            let key = current ?? JotRecordingKey(frame: button.bounds)
+            if current == nil { button.addSubview(key) }
+            key.backgroundColor = palette.keyFill
+            key.art.show(phase == .recording ? .listening : phase == .processing ? .transcribing : nil)
+        case .hidden, .idle:
+            break
         }
-        let key = current ?? JotRecordingKey(frame: button.bounds)
-        if current == nil { button.addSubview(key) }
-        key.backgroundColor = palette.keyFill
-        key.badge.isHidden = phase != .recording
-        key.art.show(sheet)
     }
 }
 
-/// The voice-only keyboard's Jot key, in the 22 pt slot its mark had.
+/// The voice-only keyboard's Gari key, in the 22 pt slot its mark had.
 struct JotBarKey: View {
     @ObservedObject var model: KeyboardViewModel
     @State private var done = false
 
-    private var sheet: JotGariSheet? {
-        if model.stagePhase == .recording { return .keyListening }
-        if done { return .keyDone }
-        return model.stagePhase == .transcribing ? .keyWriting : nil
+    private var motion: JotWritingMotion? {
+        if model.stagePhase == .recording { return .listening }
+        if done { return .done }
+        return model.stagePhase == .transcribing ? .transcribing : nil
     }
 
     var body: some View {
-        JotSprite(sheet: sheet, still: JotKeyArt.idle)
+        JotWriting(motion: motion, still: JotKeyArt.idle)
             .frame(width: JotKeyArt.size, height: JotKeyArt.size)
             .frame(width: 22, height: 26)
             .accessibilityHidden(true)

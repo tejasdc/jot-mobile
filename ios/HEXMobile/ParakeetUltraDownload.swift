@@ -406,7 +406,7 @@ final class ParakeetUltraDownload {
         case .waiting(_, let seconds?):
             String(localized: "The multilingual model's download stopped. Trying again in \(seconds) s.")
         case .waiting(_, nil):
-            String(localized: "The multilingual model's download resumes when you open Jot.")
+            String(localized: "The multilingual model's download resumes when you open Gari.")
         case .loading:
             String(localized: "Getting the multilingual model ready")
         case .failed(let message):
@@ -477,7 +477,7 @@ struct MultilingualModelStatus: View {
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("multilingual-model-status")
-                        Text("Until then, Jot uses its usual model.")
+                        Text("Until then, Gari uses its usual model.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                             .fixedSize(horizontal: false, vertical: true)

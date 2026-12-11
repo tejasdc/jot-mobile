@@ -71,7 +71,7 @@ struct MyStyleEditorView: View {
                     Text("Used for shorter dictations.")
                 }
                 Section {
-                    Button("Reset to Jot's starting profile", role: .destructive) {
+                    Button("Reset to Gari's starting profile", role: .destructive) {
                         MyStyleProfile.reset()
                         profile = .seed
                     }

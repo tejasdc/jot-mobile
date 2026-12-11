@@ -1,6 +1,13 @@
 # jot-mobile
 
-Jot's iPhone app is Hex for iPhone (github.com/anomalyco/hex, MIT, Copyright 2026
+The app is named **Gari** everywhere he reads it [decision: product-name-is-gari]. It was
+called Jot, and the repository, bundle IDs, App Group, URL scheme, `Jot.app`, the App Store
+Connect record and the `Jot*` code names stay so that updates install over it and its data
+survives. Where this file says Jot it means that code and its history. New user-visible text
+says Gari; in Hex's files the name comes from [the rebrand](scripts/rebrand-hex.py), never
+from a hand edit.
+
+Gari's iPhone app is Hex for iPhone (github.com/anomalyco/hex, MIT, Copyright 2026
 Christopher Langton), rebranded, with Jot's own features inside its dictation pipeline.
 Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 
@@ -8,7 +15,7 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 
 - `./build.sh` generates `ios/HEXMobile.xcodeproj` from `ios/project.yml` (XcodeGen
   2.46+, Xcode 26+). The project, scheme and targets keep Hex's names; the app is
-  `Jot.app`, module `HEX`.
+  `Jot.app` (shown as Gari), module `HEX`.
 - Tests: [TESTING.md](TESTING.md). Without Xcode, `bash scripts/linux-check.sh`
   compiles the pipeline and runs the command and My style tests in Docker; it does not
   type-check the UI or the Apple model code.
@@ -36,12 +43,15 @@ the [TestFlight runbook](docs/testflight.md) to ship.
 
 ## What differs from Hex
 
-- [The rebrand](scripts/rebrand-hex.py) applies Jot's names and signing identifiers
+- [The rebrand](scripts/rebrand-hex.py) applies Gari's name and Jot's signing identifiers
   and removes Hex feedback, Anomaly links, What's New content, research targets, and release tooling.
 - [The brand assets](docs/design/brand-assets.md): Gari's curled sheet and feather, in colour, is
-  the app icon, the Jot (J.) key's picture on both keyboards and the dictation animations
-  (`JotGariArt`, `JotGariKey`, `JotGariViews`); the app is still named Jot. In the keyboard decode
-  only the sheet in use and nothing on the dictation path. [Ledger](docs/design/brand-assets.md)
+  the app icon, the key's picture on both keyboards, the mark in setup and the Live Activity, and
+  the writing motion shown while dictating and transcribing (`JotGariArt`, `JotGariKey`,
+  `JotGariViews`): a still sheet, a quill that crosses it and ink behind the nib, run by Core
+  Animation from two small pictures cut by `scripts/gari-art.py`. No sprite sheets or timers,
+  nothing on the dictation path, no tick on the key. Judge any change to the motion by rendered
+  frames at 40 pt: if neighbouring frames look the same it has failed. [Ledger](docs/design/brand-assets.md)
   still supplies the colors, wordmark and themes. Jot's
   additions live primarily in `ios/*/Jot/`, with small hooks into Hex. One shared dictation
   pipeline splits spoken instructions off at the command word (`SpokenCommands`; code only splits, there is no command list) and has Apple's on-device model apply them all in one pass over the whole dictation, My style included (`InstructionWriter`); if it can't, the words go in without the instructions and the keyboard says why. My style falls back to Polished when

@@ -257,11 +257,11 @@ final class TranslationPasteSwitchTests: XCTestCase {
         menu.translationTarget = "en"
         menu.translationTargets = ["en", "ja"]
         menu.show(page: .more)
-        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "no handler, no row")
+        XCTAssertFalse(labels(in: menu).contains("Open Gari"), "no handler, no row")
 
         var opened = 0
         menu.onOpenHex = { opened += 1 }
-        XCTAssertEqual(labels(in: menu).last, "Open Jot", "below Translation language")
+        XCTAssertEqual(labels(in: menu).last, "Open Gari", "below Translation language")
         XCTAssertEqual(opened, 0, "showing it opens nothing")
         let row = controls(in: menu).last
         XCTAssertEqual(row?.accessibilityTraits, .button)
@@ -269,13 +269,13 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(opened, 1)
 
         menu.show(page: .languages)
-        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "only on the More page")
+        XCTAssertFalse(labels(in: menu).contains("Open Gari"), "only on the More page")
         menu.show(page: .styles)
         XCTAssertEqual(labels(in: menu).last, "More")
-        XCTAssertFalse(labels(in: menu).contains("Open Jot"), "behind More")
+        XCTAssertFalse(labels(in: menu).contains("Open Gari"), "behind More")
         menu.show(page: .more)
         menu.translationTarget = nil
-        XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Jot"][...], "after the language row without translation")
+        XCTAssertEqual(labels(in: menu).suffix(2), ["Language, Automatic", "Open Gari"][...], "after the language row without translation")
     }
 
     func testTheSwitchIsSettingsSwitch() {
@@ -317,7 +317,7 @@ final class TranslationPasteSwitchTests: XCTestCase {
 
         XCTAssertNil(
             settings.keyboardSpokenLanguage(languages: languages, iPhoneLanguages: chineseIPhone),
-            "before Jot has listed Apple's languages or the keyboard has dictated: unknown, never a guess"
+            "before Gari has listed Apple's languages or the keyboard has dictated: unknown, never a guess"
         )
 
         languages.supportedDictationLanguages = ["en-US", "ja-JP", "zh-TW", "zh-CN"]
@@ -325,12 +325,12 @@ final class TranslationPasteSwitchTests: XCTestCase {
         XCTAssertEqual(
             settings.keyboardSpokenLanguage(languages: languages, iPhoneLanguages: chineseIPhone),
             "zh-CN",
-            "before the keyboard's first dictation: the iPhone's first language Jot dictates, as the keyboard's Automatic picks"
+            "before the keyboard's first dictation: the iPhone's first language Gari dictates, as the keyboard's Automatic picks"
         )
         XCTAssertEqual(
             settings.keyboardSpokenLanguage(languages: languages, iPhoneLanguages: ["ga-IE"]),
             "en-US",
-            "an iPhone in a language Jot doesn't dictate: US English, the keyboard's last resort"
+            "an iPhone in a language Gari doesn't dictate: US English, the keyboard's last resort"
         )
 
         settings.noteKeyboardDictation(in: "zh-TW", languages: languages, at: Date(timeIntervalSince1970: 100))
@@ -372,7 +372,7 @@ final class TranslationPasteSwitchTests: XCTestCase {
         let key = HexKeyControl()
         key.isWarm = true
         key.translatingTo = "en"
-        XCTAssertEqual(key.accessibilityLabel, "Dictate with Jot, Translating to English")
+        XCTAssertEqual(key.accessibilityLabel, "Dictate with Gari, Translating to English")
     }
 
     /// No language pack, or a pair Apple can't translate: the transcript goes in as spoken, and
@@ -508,14 +508,14 @@ final class TranslationPasteSwitchTests: XCTestCase {
             suggestions: [],
             showsUndo: true,
             statusText: nil,
-            notice: KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: "Open Jot")
+            notice: KeyboardStripNotice(title: TranslationFailure.note, detail: note.fix, button: "Open Gari")
         )
         strip.layoutIfNeeded()
         let shown = visibleLabels(in: strip)
         XCTAssertTrue(shown.contains("Couldn't translate, pasted as spoken"))
         XCTAssertTrue(shown.contains("Download Chinese in Settings"))
         XCTAssertFalse(visibleControls(in: strip).contains { $0.configuration?.title == "Undo dictation" }, "the note takes Undo's place")
-        visibleControls(in: strip).first { $0.configuration?.title == "Open Jot" }?.sendActions(for: .touchUpInside)
+        visibleControls(in: strip).first { $0.configuration?.title == "Open Gari" }?.sendActions(for: .touchUpInside)
         XCTAssertTrue(opened)
 
         strip.update(suggestions: [], showsUndo: true, statusText: nil, notice: nil)
@@ -546,14 +546,14 @@ final class TranslationPasteSwitchTests: XCTestCase {
             stride(from: 0.5, to: strip.frame.maxY, by: 4).map { CGPoint(x: x, y: $0) }
         }.filter { !view.plane.point(inside: view.convert($0, to: view.plane), with: nil) }
         XCTAssertGreaterThan(barPoints.count, 200)
-        XCTAssertEqual(hex.minX - strip.frame.maxX, 4, accuracy: 0.001, "4 pt dead buffer between strip and Jot")
+        XCTAssertEqual(hex.minX - strip.frame.maxX, 4, accuracy: 0.001, "4 pt dead buffer between strip and Gari")
 
         show(.paste)
         let paste = try chip("Paste")
         for point in barPoints { XCTAssertTrue(view.hitTest(point, with: nil) === paste, "\(point)") }
         XCTAssertTrue(view.hitTest(CGPoint(x: strip.frame.maxX - 0.5, y: strip.frame.midY), with: nil) === paste)
         let deadZone = CGPoint(x: (strip.frame.maxX + hex.minX) / 2, y: strip.frame.midY)
-        XCTAssertFalse(view.hitTest(deadZone, with: nil) === paste, "dead zone near Jot never pastes")
+        XCTAssertFalse(view.hitTest(deadZone, with: nil) === paste, "dead zone near Gari never pastes")
         XCTAssertFalse(view.hitTest(deadZone, with: nil) === view.hexKey, "dead zone near words never dictates")
         XCTAssertTrue(view.hitTest(CGPoint(x: hex.minX + 0.5, y: strip.frame.midY), with: nil) === view.hexKey)
         XCTAssertTrue(view.hitTest(CGPoint(x: hex.midX, y: strip.frame.midY), with: nil) === view.hexKey)

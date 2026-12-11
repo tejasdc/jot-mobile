@@ -30,7 +30,7 @@ nonisolated enum JotRewriteRefusal: Error, Equatable {
     var note: String {
         switch self {
         case .nothingToRewrite: "Select some text or dictate first"
-        case .changed: "The last dictation isn't here as Jot wrote it. Select the text instead"
+        case .changed: "The last dictation isn't here as Gari wrote it. Select the text instead"
         case .partlyHidden: "Couldn't check all of the last dictation. Select the text instead"
         }
     }
