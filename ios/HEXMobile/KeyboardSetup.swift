@@ -171,7 +171,7 @@ struct SetupStatusRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(stepsLeft == 0 ? Text("Gari is ready") : Text("Finish setup, \(stepsLeft) left"))
+        .accessibilityLabel(stepsLeft == 0 ? Text("Ga·ri is ready") : Text("Finish setup, \(stepsLeft) left"))
     }
 }
 
@@ -244,7 +244,7 @@ struct SetupSheet: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Gari is ready") : Text("Finish setup"))
+                (monitor.stepsLeft(modelReady: modelReady) == 0 ? Text("Ga·ri is ready") : Text("Finish setup"))
                     .font(.headline)
                     .tracking(-0.2)
                     .foregroundStyle(HexTheme.textBase)

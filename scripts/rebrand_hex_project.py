@@ -219,7 +219,7 @@ def normalize_project(path):
         project.set(keys, value)
     for target, suffix in ((APP, ""), (KEYBOARD, ".Keyboard"), (WIDGETS, ".Widget"), (TESTS, ".Tests")):
         project.set((*target, *BASE, "PRODUCT_BUNDLE_IDENTIFIER"), f"com.jot.mobile.Jot{suffix}")
-    for target, display in ((APP, "Gari"), (KEYBOARD, "Gari Keyboard"), (WIDGETS, "Gari")):
+    for target, display in ((APP, "Ga·ri"), (KEYBOARD, "Gari Keyboard"), (WIDGETS, "Ga·ri")):
         project.set((*target, *PROPERTIES, "CFBundleDisplayName"), display)
         for key in ("CURRENT_PROJECT_VERSION", "MARKETING_VERSION"):
             keys = (*target, *BASE, key)

@@ -8,7 +8,7 @@
 
 ## 0. Gari (Dec 2026): name, icon, keyboard key, motion
 
-The app is named Gari [decision: product-name-is-gari]. Tejas chose the curled sheet and feather, in colour. It is the app icon, the key on both keyboards and the mark in setup and the Live Activity; the wordmark and space-bar signature read `Gari.` in Ledger's serif with its amber period, and Ledger's colours stay. Sections 1, 5 and 6 describe the retired `J.` icon and mark.
+The app is named Gari [decision: product-name-is-gari]. Tejas chose the curled sheet and feather, in colour. It is the app icon, the key on both keyboards and the mark in setup and the Live Activity; the wordmark and space-bar signature read `Ga·ri` in Ledger's serif with the middle dot in its amber, and Ledger's colours stay. The old closing full stop is gone: with the middle dot it made two dots at two heights. The Home Screen name and setup headings use the same spelling so it is read "guh-ri"; sentences say Gari [decision: app-name-spelled-with-middle-dot]. Sections 1, 5 and 6 describe the retired `J.` icon and mark.
 
 Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-astra/production/README.md). `python3 scripts/gari-art.py` (needs Pillow) cuts the app's pictures from its `composer/` layers; run it again when they change. It also repairs a smear the scroll layer has where the quill covered it.
 

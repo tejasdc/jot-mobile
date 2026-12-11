@@ -53,12 +53,12 @@ enum JotLedger {
     }
 }
 
-/// "Gari." as the app signs it.
+/// "Ga·ri" as the app signs it: the middle dot, in amber, is its one dot.
 struct JotWordmark: View {
     var font: Font = .system(.title2, design: .serif).weight(.bold)
 
     var body: some View {
-        (Text("Gari").foregroundColor(.white) + Text(".").foregroundColor(JotLedger.amber))
+        (Text("Ga").foregroundColor(.white) + Text("·").foregroundColor(JotLedger.amber) + Text("ri").foregroundColor(.white))
             .font(font)
             .accessibilityLabel("Gari")
     }

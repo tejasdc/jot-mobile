@@ -1,6 +1,9 @@
 # jot-mobile
 
-The app is named **Gari** everywhere he reads it [decision: product-name-is-gari]. It was
+The app is named **Gari** everywhere he reads it [decision: product-name-is-gari]. As a name
+standing alone (Home Screen, space bar, header, setup headings) it is spelled **Ga·ri**; in
+sentences, permission strings and Settings paths it is Gari
+[decision: app-name-spelled-with-middle-dot]. It was
 called Jot, and the repository, bundle IDs, App Group, URL scheme, `Jot.app`, the App Store
 Connect record and the `Jot*` code names stay so that updates install over it and its data
 survives. Where this file says Jot it means that code and its history. New user-visible text
