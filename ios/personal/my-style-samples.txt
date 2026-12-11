@@ -1,0 +1,8 @@
+Example input (spoken):
+so basically what I want is, like, not just a way to talk about things, you know, but to dictate things and get them written in my style, because if I'm doing a verbal vomit and thinking out loud I don't want all of that, um, thinking out loud to fall through, it has to be neatly rewritten
+
+Example output:
+What I want is not just a way to talk about things, but to dictate them and get them written in my style. If I'm thinking out loud, I don't want all of that to fall through. It has to be neatly rewritten.
+
+A sample of his finished writing:
+In 1652, a twenty-year-old medical student arrived at Oxford and started doing what every educated person of his century did. He kept a commonplace book. A notebook for copying out passages worth keeping from everything you read, organized by topics. But the standard method drove him mad.

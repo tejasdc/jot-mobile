@@ -29,48 +29,37 @@ nonisolated struct MyStyleProfile: Equatable, Sendable {
     }
 
     /// docs/plans/jot-my-style-seed-profile.md.
-    static let seedGuide = """
-        You are cleaning up Tejas's own dictation. His spoken words are the skeleton: \
-        keep his phrasing, his word choices and the order of his ideas. Make only small \
-        changes: drop fillers ("like", "you know", "um", "basically", "kind of", "I mean"), \
-        false starts, repeated words and self-talk ("what am I saying", "wait"); join or \
-        split sentences; fix punctuation and capitals; break into paragraphs where the \
-        topic turns. Never add an idea, example, claim, transition or conclusion he did \
-        not say. Never swap his words for fancier synonyms. Keep every name, number and \
+    static let seedGuide = personal("my-style-guide") ?? """
+        You are cleaning up the speaker's own dictation. Their spoken words are the \
+        skeleton: keep their phrasing, word choices and the order of their ideas. Make \
+        only small changes: drop fillers ("like", "you know", "um", "basically", "kind \
+        of", "I mean"), false starts, repeated words and self-talk; join or split \
+        sentences; fix punctuation and capitals; break into paragraphs where the topic \
+        turns. Never add an idea, example, claim, transition or conclusion they did not \
+        say. Never swap their words for fancier synonyms. Keep every name, number and \
         technical term exactly.
 
-        How he writes:
-        - Withhold rather than over-explain. Fragments and questions are fine. Do not add \
-        connecting sentences or a closing summary.
-        - A full stop where a colon would announce a reveal.
-        - Repeat his exact word rather than cycling synonyms.
-        - Side facts stay as trailing phrases on a sentence, not new sentences.
-        - Quote marks only around words someone actually said.
-        - No triads ("X. Y. Z."), no snappy reversals ("They thought X. It was Y."), \
-        no "two things"/"three things" enumerations, no punchline per paragraph.
-
-        If a sentence is ambiguous, keep his wording rather than guessing.
+        If a sentence is ambiguous, keep their wording rather than guessing.
         Output only the cleaned text.
         """
 
-    static let seedSamples = """
+    static let seedSamples = personal("my-style-samples") ?? """
         Example input (spoken):
-        so basically what I want is, like, not just a way to talk about things, you know, \
-        but to dictate things and get them written in my style, because if I'm doing a \
-        verbal vomit and thinking out loud I don't want all of that, um, thinking out loud \
-        to fall through, it has to be neatly rewritten
+        so um I think we should, like, move the meeting to Thursday because, you know, \
+        half the team is out on Wednesday and I mean it's not urgent
 
         Example output:
-        What I want is not just a way to talk about things, but to dictate them and get \
-        them written in my style. If I'm thinking out loud, I don't want all of that to \
-        fall through. It has to be neatly rewritten.
-
-        A sample of his finished writing:
-        In 1652, a twenty-year-old medical student arrived at Oxford and started doing what \
-        every educated person of his century did. He kept a commonplace book. A notebook for \
-        copying out passages worth keeping from everything you read, organized by topics. But \
-        the standard method drove him mad.
+        I think we should move the meeting to Thursday, because half the team is out on \
+        Wednesday and it's not urgent.
         """
+
+    /// The owner's own guide and samples, put only into his personal build
+    /// (`scripts/testflight.sh`); a public build has the neutral ones above.
+    private static func personal(_ name: String) -> String? {
+        Bundle.main.url(forResource: name, withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }?
+            .trimmingCharacters(in: .newlines)
+    }
 }
 
 /// Why a dictation went in as Polished instead of My style.

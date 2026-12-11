@@ -11,6 +11,18 @@
 
 Only the main app has an App Store Connect record; the extensions ride inside it.
 
+## Public link
+
+Anyone can install Jot from the external group `public`'s TestFlight link. Every release
+uploads two builds: first a public one with none of the owner's files (no server
+credentials, no personal writing guide; `scripts/testflight.sh` refuses to upload it
+otherwise), which `scripts/testflight-public.py` adds to that group and submits to Beta App
+Review, then the owner's own with a higher build number, so his phone is always offered his.
+`python scripts/testflight-public.py` (no arguments, on the Mac) prints the link.
+His guide and samples are in `ios/personal/`; the app's built-in ones are neutral.
+
+Link: (record here once Apple issues it)
+
 ## Ship a build
 
 From any machine with the Mac SSH key, ship what is pushed on a branch:

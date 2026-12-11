@@ -6,6 +6,22 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Every release is two builds: first the public one, which carries nothing of the owner's and
+# goes to the public TestFlight link, then his own with a higher build number, so his phone is
+# always offered his. `--public` builds only the first.
+public=; [[ "${1:-}" == --public ]] && public=1
+public_failed=
+if [[ -z "$public" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
+  public_out="$(mktemp -d)/public"
+  JOT_RELEASE_DIR="$public_out" bash "${BASH_SOURCE[0]}" --public || public_failed=1
+  # The public upload becomes the last release, so his build carries the same notes.
+  if [[ -z "${TESTFLIGHT_NOTES_FILE:-}" && -z "$public_failed" ]]; then
+    export TESTFLIGHT_NOTES_FILE="$public_out/notes.txt"
+    python3 -c 'import json,sys,glob; print(json.load(open(glob.glob(sys.argv[1]+"/testflight/*.json")[0]))["notes"])' \
+      "$public_out" > "$TESTFLIGHT_NOTES_FILE"
+  fi
+  sleep 61 # the next build number
+fi
 python3 "$repo/scripts/hex-footprint.py" check
 team="${JOT_DEVELOPMENT_TEAM:-6966SNKBNF}"
 key_id="${ASC_KEY_ID:-385K95QB3F}"
@@ -31,29 +47,35 @@ fi
 if [[ -n "${TESTFLIGHT_NOTES_FILE:-}" ]]; then
   note_args+=(--notes-file "$TESTFLIGHT_NOTES_FILE")
 fi
+group_args=()
+[[ -n "$public" ]] || group_args=(--group internal)
 (cd "$repo" && "$python" "$release_tool" prepare "$manifest" --bundle com.jot.mobile.Jot \
-  --build "$build" --scope ios --scope scripts/testflight.sh --group internal ${note_args[@]+"${note_args[@]}"})
+  --build "$build" --scope ios --scope scripts/testflight.sh ${group_args[@]+"${group_args[@]}"} ${note_args[@]+"${note_args[@]}"})
 
 # Xcode's export runs rsync, and Homebrew's passes flags Apple's rejects.
 export PATH="/usr/bin:/bin:$PATH:/opt/homebrew/bin"
 auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
   -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer")
 
-# Two credentials come from the server into this build only and are never committed: the
-# keyboard's for his vocabulary, and the app's for sending dictation records, which can only
-# write them. A build without them would silently not sync. The second is removed once the
-# build is over, so no later build from this checkout carries it.
-fetch_credential() { # name, folder
-  local file="$repo/$2/Jot/Provisioned/$1"
-  mkdir -p "$(dirname "$file")"
-  (umask 077; ssh -o BatchMode=yes "${JOT_SERVER:-remote-box}" cat "/etc/thinkering/$1" > "$file.new")
-  [[ -s "$file.new" ]] || { echo "error: could not fetch $1 from the server" >&2; exit 1; }
-  mv "$file.new" "$file"
-}
-fetch_credential jot-vocabulary.token ios/HEXKeyboard
-dictation_token="$repo/ios/HEXMobile/Jot/Provisioned/jot-dictation.token"
-trap 'rm -f "$dictation_token" "$dictation_token.new"' EXIT
-fetch_credential jot-dictation.token ios/HEXMobile
+# Nothing of the owner's may sit in a checkout between builds.
+provisioned=("$repo/ios/HEXKeyboard/Jot/Provisioned" "$repo/ios/HEXMobile/Jot/Provisioned")
+rm -rf "${provisioned[@]}"
+trap 'rm -rf "${provisioned[@]}"' EXIT
+if [[ -z "$public" ]]; then
+  # Two credentials come from the server into his build only and are never committed: the
+  # keyboard's for his vocabulary, and the app's for sending dictation records, which can only
+  # write them. His writing guide goes with them. A build without them would silently not sync.
+  fetch_credential() { # name, folder
+    local file="$repo/$2/Jot/Provisioned/$1"
+    mkdir -p "$(dirname "$file")"
+    (umask 077; ssh -o BatchMode=yes "${JOT_SERVER:-remote-box}" cat "/etc/thinkering/$1" > "$file.new")
+    [[ -s "$file.new" ]] || { echo "error: could not fetch $1 from the server" >&2; exit 1; }
+    mv "$file.new" "$file"
+  }
+  fetch_credential jot-vocabulary.token ios/HEXKeyboard
+  fetch_credential jot-dictation.token ios/HEXMobile
+  for folder in "${provisioned[@]}"; do cp "$repo"/ios/personal/my-style-*.txt "$folder/"; done
+fi
 
 "$repo/build.sh"
 mkdir -p "$out"
@@ -82,5 +104,18 @@ xcodebuild -exportArchive -archivePath "$out/Jot.xcarchive" -exportPath "$out/ex
   || { grep -E "error|ERROR" "$out/export.log" | sort -u | head -30; exit 1; }
 ipa="$(find "$out/export" -maxdepth 1 -name '*.ipa' -print -quit)"
 [[ -n "$ipa" ]] || { echo "Export returned no IPA." >&2; exit 1; }
+carried="$(unzip -Z1 "$ipa" | grep -E '\.token$|my-style-[a-z]+\.txt$' || true)"
+if [[ -n "$public" && -n "$carried" ]]; then
+  echo "error: the public build carries the owner's files, not uploading: $carried" >&2; exit 1
+fi
+if [[ -z "$public" && -z "$carried" ]]; then
+  echo "error: his build is missing its credentials" >&2; exit 1
+fi
 (cd "$repo" && "$python" "$release_tool" upload "$manifest" "$ipa")
+if [[ -n "$public" ]]; then
+  "$python" "$repo/scripts/testflight-public.py" "$build"
+fi
 echo "Released build $build with verified notes. Logs in $out."
+if [[ -n "$public_failed" ]]; then
+  echo "error: his build is out, but the public build failed; run testflight.sh --public" >&2; exit 1
+fi
