@@ -49,6 +49,9 @@ nonisolated struct JotSeenField: Equatable, Sendable {
         guard let text, let others = other.text else { return true }
         return text == others
     }
+
+    /// No text on either side of the cursor.
+    var isBlank: Bool { text?.allSatisfy(\.isEmpty) == true }
 }
 
 #if canImport(UIKit)
