@@ -69,7 +69,7 @@ for (const visitor of visitors) {
       const address = new URL(response.url());
       if (address.origin !== origin || address.pathname === new URL(url).pathname) continue;
       if (!hashedName.test(address.pathname)) fault(`${address.pathname} is loaded under a name without a content hash`);
-      else if (!response.fromCache() && !/immutable/.test(response.headers()['cache-control'] || '')) fault(`${address.pathname} is not served as immutable`);
+      else if (!/immutable/.test(response.headers()['cache-control'] || '')) fault(`${address.pathname} is not served as immutable`);
     }
     const seen = await page.evaluate(() => {
       const box = (el) => el.getBoundingClientRect();
