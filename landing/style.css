@@ -14,7 +14,7 @@ a:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 figure, blockquote { margin: 0; }
 .frame { width: min(100% - 112px, 1280px); margin-inline: auto; }
 .hero { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
-.masthead, .footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: .86rem; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: .86rem; }
 .masthead { padding-block: 22px; border-bottom: 1px solid #25221c33; }
 .masthead a { text-decoration: none; }
 .masthead a:hover { text-decoration: underline; }
@@ -22,12 +22,12 @@ figure, blockquote { margin: 0; }
 .brand img { display: block; border-radius: 8px; }
 .opening { display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: clamp(32px, 6vw, 110px); padding-block: 45px 60px; }
 .label { font: 650 .71rem/1.5 var(--sans); letter-spacing: .15em; text-transform: uppercase; }
-h1, h2, .tagline, blockquote { font-family: var(--serif); font-weight: 400; }
+h1, h2, blockquote { font-family: var(--serif); font-weight: 400; }
 h1 { margin: .05em 0; font-size: clamp(4.5rem, 11vw, 10.5rem); line-height: .96; letter-spacing: -.08em; }
 [lang="kn"] { font-family: "Noto Serif Kannada", serif; font-weight: 600; }
 h1 span { display: block; margin: .6em 0 .45em .08em; font-size: .25em; line-height: 1.35; letter-spacing: normal; }
-.tagline { margin: .45em 0 .24em; font-size: clamp(2.15rem, 4vw, 4rem); letter-spacing: -.055em; }
 .lede, .example > p:not(.label) { max-width: 34ch; font-size: 1.075rem; line-height: 1.65; }
+.name-origin { max-width: 39ch; font: 1.06rem/1.58 var(--serif); }
 .beta { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: 1.9rem; }
 .beta-button { border: 0; border-radius: 3px; padding: 14px 18px; background: var(--accent); color: #25221c; font: 650 .9rem var(--sans); text-decoration: none; transition: translate .18s; }
 .beta-button[href]:hover { translate: 0 -2px; }
@@ -50,7 +50,6 @@ h1 span { display: block; margin: .6em 0 .45em .08em; font-size: .25em; line-hei
 blockquote { font-size: clamp(1.3rem, 4.65vw, 4.1rem); line-height: 1.22; letter-spacing: -.035em; }
 blockquote p { margin: .65em 0 .5em; }
 .credit { font-size: .82rem; line-height: 1.5; }
-.footer { padding-block: 22px; border-top: 1px solid #25221c33; }
 
 @keyframes enter { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: no-preference) { [data-enter] { animation: enter .55s ease-out both; } }
@@ -64,7 +63,7 @@ blockquote p { margin: .65em 0 .5em; }
   .opening { padding-block: 33px 40px; }
   .folio, .poem { padding-block: 60px; }
   h1 { font-size: clamp(4.5rem, 20vw, 7rem); }
-  .masthead, .footer { padding-block: 16px; }
+  .masthead { padding-block: 16px; }
   .keyboard-images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .keyboard-images img:first-child { grid-column: 1 / -1; }
 }

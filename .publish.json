@@ -1,0 +1,27 @@
+{
+  "slug": "jot",
+  "title": "Jot",
+  "desc": "An iPhone keyboard for dictating and revising by voice.",
+  "types": [
+    "project"
+  ],
+  "level": "sovereign",
+  "attribution": "flow",
+  "specimen": {
+    "kind": "image",
+    "source": "/specimens/jot.png",
+    "layout": "portrait",
+    "alt": "Jot’s dictation history, showing an English transcript revised into French and the microphone controls below."
+  },
+  "files": [
+    "index.html",
+    "landing/style.css",
+    "landing/assets/OFL.txt",
+    "landing/assets/brush.webp",
+    "landing/assets/jot-dictation.png",
+    "landing/assets/jot-menu-dark.png",
+    "landing/assets/jot-menu-light.png",
+    "landing/assets/kannada.woff2",
+    "landing/assets/quill.webp"
+  ]
+}

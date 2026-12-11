@@ -1,10 +1,10 @@
 # Jot
 
-Jot is an iPhone dictation app. Speak into its keyboard, then revise the draft with a spoken instruction like “make it shorter.” [Gari](https://gari.tejas.nyc/) is the working name for the public beta.
+Jot is an iPhone dictation app. Speak into its keyboard, then revise the draft with a spoken instruction like “make it shorter.” [Gari](https://tejas.nyc/jot/) is the working name for the public beta.
 
 ## Install the beta
 
-Open [gari.tejas.nyc](https://gari.tejas.nyc/) on your iPhone. When the public beta opens, tap **Get it on TestFlight**, accept the invitation, and install the app in [Apple TestFlight](https://testflight.apple.com/).
+Open [the Jot landing page](https://tejas.nyc/jot/) on your iPhone. When the public beta opens, tap **Get it on TestFlight**, accept the invitation, and install the app in [Apple TestFlight](https://testflight.apple.com/).
 
 ## Original Jot prototype
 

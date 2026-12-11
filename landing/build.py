@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Render the public landing page and copy its explicitly selected assets."""
+"""Render the public landing page and record its public files for ship-to-site."""
 
 import html
 import json
 from pathlib import Path
 import re
-import shutil
 from string import Template
-import sys
 
 source = Path(__file__).resolve().parent
-output = Path(sys.argv[1]).resolve()
+output = source.parent
 brand = json.loads((source / "brand.json").read_text())
 
 testflight = brand.pop("testFlight")
@@ -31,7 +29,7 @@ else:
         beta += f' <span class="beta-status" id="beta-status">{html.escape(testflight_status)}</span>'
 
 keyboard_previews = "\n".join(
-    f'<img src="assets/{html.escape(shot["file"])}" alt="{html.escape(shot["alt"])}" loading="lazy">'
+    f'<img src="landing/assets/{html.escape(shot["file"])}" alt="{html.escape(shot["alt"])}" loading="lazy">'
     for shot in screenshots
 )
 page = Template((source / "index.template.html").read_text()).substitute(
@@ -42,17 +40,16 @@ page = Template((source / "index.template.html").read_text()).substitute(
     }
 )
 
-files = {"style.css"}
+files = ["index.html", "landing/style.css"]
 assets = {brand["icon"], brand["hero"], "kannada.woff2", "OFL.txt"}
 assets.update(shot["file"] for shot in screenshots)
-for name in assets:
+for name in sorted(assets):
     if Path(name).name != name or not (source / "assets" / name).is_file():
         raise SystemExit(f"Missing landing page asset: {name}")
-    files.add(f"assets/{name}")
+    files.append(f"landing/assets/{name}")
 
-output.mkdir(parents=True, exist_ok=True)
-for name in sorted(files):
-    destination = output / name
-    destination.parent.mkdir(exist_ok=True)
-    shutil.copyfile(source / name, destination)
+descriptor_path = output / ".publish.json"
+descriptor = json.loads(descriptor_path.read_text())
+descriptor["files"] = files
+descriptor_path.write_text(json.dumps(descriptor, ensure_ascii=False, indent=2) + "\n")
 (output / "index.html").write_text(page)
