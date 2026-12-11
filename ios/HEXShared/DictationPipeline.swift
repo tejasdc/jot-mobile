@@ -309,6 +309,13 @@ nonisolated struct DictationPipeline: Sendable {
         /// Spoken instructions that couldn't be applied.
         var commandFailures: [String] = []
         var spokenInstructions: [String] = []
+        /// Instructions spoken with no words of this dictation before or after them: they
+        /// revise writing already in the field (the selection, else the last dictation), which
+        /// only the keyboard can reach. Nothing is inserted for them.
+        var unplaced: [String] = []
+        /// With spoken edits applied, the same words as they were before the edits, formatted
+        /// the same way: what "keep the original" puts back.
+        var beforeInstructions: String?
         /// Why the instructions were left out.
         var instructionFailure: String?
         /// Set when that was Apple's model refusing.
@@ -367,7 +374,8 @@ nonisolated struct DictationPipeline: Sendable {
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
         let split = SpokenCommands.split(spelled, trigger: commandTrigger)
-        let instructed = await followInstructions(split, protectedTerms: protectedTerms, writer: writer)
+        let unplaced = split.dictated.isEmpty ? split.instructions : []
+        let instructed = unplaced.isEmpty ? await followInstructions(split, protectedTerms: protectedTerms, writer: writer) : nil
         let edited = try? instructed?.get()
         func tidy(_ text: String) async -> String {
             guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -429,6 +437,8 @@ nonisolated struct DictationPipeline: Sendable {
             commandFailures: (edited == nil ? split.instructions : [])
                 + Array(repeating: commandTrigger, count: split.bareMarkers),
             spokenInstructions: split.instructions,
+            unplaced: unplaced,
+            beforeInstructions: edited == nil ? nil : format(split.dictated, language: formatLanguage),
             instructionFailure: instructed?.fallback?.reason,
             instructionDecline: instructed?.fallback?.decline,
             usedCommands: split.hasMarkers,

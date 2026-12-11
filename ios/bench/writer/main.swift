@@ -21,6 +21,13 @@ struct Case: Decodable {
     /// The output's word count as a share of the dictated words without instructions.
     var maxRatio: Double?
     var minRatio: Double?
+    /// "selection" or "lastDictation": `text` is already in the field and `spoken` (the mark and
+    /// an instruction, no words of their own) changes it, as the keyboard does.
+    var target: String?
+    var text: String?
+    /// With `text`: the instruction asks for the earlier version back, and this exact text
+    /// must come back, not one the model wrote.
+    var original: String?
 }
 
 struct Outcome: Encodable {
@@ -92,26 +99,47 @@ func isRefusalReply(_ text: String) -> Bool {
 func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
     let recorder = RecordingWriter(AppleOnDeviceWriter())
     let pipeline = DictationPipeline(
-        style: style, language: "en-US", cleanupTagger: false, commandTrigger: "hashtag", writer: recorder
+        style: style, language: "en-US", cleanupTagger: false, commandTrigger: SpokenMark.word, writer: recorder
     )
     let started = Date()
-    let stages = await pipeline.run(test.spoken)
+    // The cases write the spoken mark as {mark}, so the word he chooses (SpokenMark.word) is
+    // the only place it is defined.
+    let spoken = test.spoken.replacingOccurrences(of: "{mark}", with: SpokenMark.word)
+    let stages = await pipeline.run(spoken)
+    var output = stages.formatted
+    var failure = stages.instructionFailure
+    var heardInstruction = !stages.spokenInstructions.isEmpty
+    var reference = SpokenCommands.split(spoken, trigger: SpokenMark.word).dictated
+    var why: [String] = []
+    if let earlier = test.text {
+        // Words already in the field, revised by instructions with nothing before them.
+        reference = earlier
+        heardInstruction = !stages.unplaced.isEmpty
+        let instruction = stages.unplaced.joined(separator: "; then ")
+        if !stages.formatted.isEmpty { why.append("inserted \"\(stages.formatted)\" for an instruction") }
+        if let original = test.original {
+            let log = JotChangeLog(defaults: UserDefaults(suiteName: UUID().uuidString))
+            log.record(text: earlier, original: original)
+            output = SpokenCommands.split(spoken, trigger: SpokenMark.word).asksForOriginal ? (log.original(for: earlier) ?? "") : ""
+            if output != original { why.append("the original did not come back exactly") }
+        } else if heardInstruction {
+            let result = await recorder.revise(earlier, following: instruction, language: "en-US", style: style)
+            output = result.output ?? ""
+            failure = result.refusal
+        }
+    }
     let milliseconds = Int(Date().timeIntervalSince(started) * 1000)
-    let output = stages.formatted
     let errors = recorder.runs.compactMap(\.error)
     let replies = recorder.runs.compactMap(\.output)
-    let failure = stages.instructionFailure
-    var why: [String] = []
 
     let refused = errors.contains(where: isRefusalError) || (failure.map(isRefusalError) ?? false)
         || replies.contains(where: isRefusalReply)
     if let failure { why.append("instructions left out: \(failure)") }
-    let heardInstruction = !stages.spokenInstructions.isEmpty
     if !heardInstruction { why.append("no spoken instruction was detected") }
 
-    var applied = failure == nil && heardInstruction
+    var applied = failure == nil && heardInstruction && why.allSatisfy { !$0.hasPrefix("the original") && !$0.hasPrefix("inserted") }
     func miss(_ reason: String) { applied = false; why.append(reason) }
-    for word in test.drop ?? [] where words(output).joined(separator: " ").contains(words(word).joined(separator: " ")) {
+    for word in (test.drop ?? []).map({ $0.replacingOccurrences(of: "{mark}", with: SpokenMark.word) }) where words(output).joined(separator: " ").contains(words(word).joined(separator: " ")) {
         miss("still has “\(word)”")
     }
     let comparable = output.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -121,7 +149,7 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
     if test.emoji == true, !output.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || $0.value >= 0x1F300 }) {
         miss("no emoji")
     }
-    let said = Double(max(words(SpokenCommands.split(test.spoken, trigger: "hashtag").dictated).count, 1))
+    let said = Double(max(words(reference).count, 1))
     let ratio = Double(words(output).count) / said
     if let limit = test.maxRatio, ratio > limit { miss(String(format: "length ratio %.2f above %.2f", ratio, limit)) }
     if let limit = test.minRatio, ratio < limit { miss(String(format: "length ratio %.2f below %.2f", ratio, limit)) }

@@ -29,7 +29,7 @@ nonisolated enum JotRewriteRefusal: Error, Equatable {
 
     var note: String {
         switch self {
-        case .nothingToRewrite: "Select some text or dictate first"
+        case .nothingToRewrite: "Nothing to revise. Select some text or dictate first"
         case .changed: "The last dictation isn't here as Gari wrote it. Select the text instead"
         case .partlyHidden: "Couldn't check all of the last dictation. Select the text instead"
         }
@@ -66,6 +66,9 @@ final class JotRewrite {
     /// The dictation whose edits are being watched: as inserted, and as the copy of the field
     /// has it now. Set by the keyboard.
     var followedDictation: () -> (inserted: String, now: String)? = { nil }
+    /// Set by the keyboard: applies instructions spoken with no words of their own (the language
+    /// they were heard in, and their record) to writing already in the field.
+    var reviseField: (([String], String, UUID?) -> Void)?
     /// True while the cursor is walking through a long text; nothing else may change it then.
     private(set) var isReplacing = false
 
@@ -97,6 +100,14 @@ final class JotRewrite {
         guard waiting != nil, job == nil else { return }
         job = id
         defaults?.set(id, forKey: Self.instructionKey)
+    }
+
+    /// The marks' instructions go to the field's writing: the selection, else the last dictation,
+    /// else nothing is changed and he is told. False when no keyboard can take them.
+    func revise(_ instructions: [String], language: String, record: UUID?) -> Bool {
+        guard let reviseField else { return false }
+        reviseField(instructions, language, record)
+        return true
     }
 
     /// The recording is over, however it ended.
@@ -134,6 +145,12 @@ final class JotRewrite {
     /// A dictation went in: on its record, and kept as what Rewrite changes with no selection.
     func inserted(_ resultID: String, text: String, before: String, after: String, destination: String) {
         records.inserted(resultID, text: text, destination: destination)
+        // Spoken edits inside this dictation: History holds the words before them.
+        if let id = UUID(uuidString: resultID),
+           let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }),
+           let before = entry.beforeInstructions, !entry.text.isEmpty, text.contains(entry.text) {
+            JotChangeLog(defaults: defaults).record(text: text, original: text.replacingOccurrences(of: entry.text, with: before))
+        }
         remember(JotLastDictation(record: UUID(uuidString: resultID), text: text, before: before, after: after))
     }
 
@@ -163,6 +180,11 @@ final class JotRewrite {
         return await hidden.replace(with: text, willDelete: settleDictationEdits)
     }
 
+    /// What "keep the original" puts back for `text`, exactly as it was before the change.
+    func keptOriginal(of text: String) -> String? {
+        JotChangeLog(defaults: defaults).original(for: text)
+    }
+
     /// What Undo would put back for `text`, when it is the last rewrite.
     func original(of text: String) -> String? {
         written?.text == text ? written?.original : nil
@@ -178,6 +200,7 @@ final class JotRewrite {
     /// `text` replaced `original`; `rewrite` is how, for the record.
     func wrote(_ text: String, over original: String, last: JotLastDictation?, rewrite: DictationRecord.Rewrite, records ids: [UUID?]) {
         written = Written(text: text, original: original, records: ids, date: rewrite.date)
+        JotChangeLog(defaults: defaults).record(text: text, original: original)
         records.rewrote(ids, rewrite)
         if var last {
             last.text = text
@@ -193,6 +216,7 @@ final class JotRewrite {
     /// Undo took `text` out of the field: what goes back, when it was a rewrite.
     @discardableResult
     func undone(_ text: String) -> String? {
+        JotChangeLog(defaults: defaults).spend(text)
         guard let written, written.text == text else { return nil }
         self.written = nil
         records.rewriteUndone(written.records, date: written.date)
@@ -233,6 +257,24 @@ extension OnDeviceWriting {
             return (nil, "the rewrite took too long", nil)
         } catch {
             return (nil, error.localizedDescription, nil)
+        }
+    }
+}
+
+extension OnDeviceWriting {
+    /// `text` changed as `instruction` says, the way a mark spoken inside a dictation is read
+    /// (`InstructionWriter.revise`): so the selection, the last dictation and words just
+    /// dictated all answer one instruction the same way. Same answer shape as `rewrite`.
+    func revise(
+        _ text: String, following instruction: String, language: String, style: DictationStyle = .polished
+    ) async -> (output: String?, refusal: String?, declined: String?) {
+        guard !instruction.isEmpty else { return (nil, "no instruction was heard", nil) }
+        switch await InstructionWriter.revise(text, following: instruction, style: style, language: language, writer: self) {
+        case .success(let output):
+            return (output, Self.rewriteRejection(output, to: instruction, for: text), nil)
+        case .failure(let error):
+            if let decline = error.fallback.decline { return (nil, error.fallback.reason, decline.errorCase) }
+            return (nil, error.fallback.reason, nil)
         }
     }
 }

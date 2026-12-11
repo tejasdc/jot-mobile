@@ -7,7 +7,7 @@ import NaturalLanguage
 /// empty turns spoken commands off.
 nonisolated struct SpokenCommandSettings {
     static let triggerKey = "jot.spokenCommands.trigger"
-    static let defaultTrigger = "hashtag"
+    static let defaultTrigger = SpokenMark.word
 
     private let defaults: UserDefaults?
 
@@ -44,6 +44,8 @@ nonisolated enum SpokenCommands {
         var hasMarkers = false
 
         var instructions: [String] { segments.flatMap(\.instructions) }
+        /// Some instruction only asks for the earlier text back (`SpokenMark.keepOriginalPhrases`).
+        var asksForOriginal: Bool { instructions.contains(where: SpokenMark.isKeepOriginal) }
     }
 
     static func split(_ transcript: String, trigger: String) -> Split {
@@ -140,13 +142,13 @@ nonisolated enum SpokenCommands {
         guard !trigger.isEmpty else { return [] }
         let boundaryBefore = "(?<![\\p{L}\\p{N}_])"
         let boundaryAfter = "(?![\\p{L}\\p{N}_])"
-        let pattern: String
-        if trigger.caseInsensitiveCompare(SpokenCommandSettings.defaultTrigger) == .orderedSame {
-            // Speech engines write it as "hashtag", "hash tag" or "#"; "#1" is a number.
-            pattern = "\(boundaryBefore)hash[ -]?tag\(boundaryAfter)|(?<!\\S)#(?!\\d)"
-        } else {
-            pattern = boundaryBefore + NSRegularExpression.escapedPattern(for: trigger) + boundaryAfter
-        }
+        // Speech engines write "hashtag" as "hash tag" or "#" ("#1" is a number); a phrase
+        // comes with any space between its words.
+        let isHashtag = trigger.caseInsensitiveCompare("hashtag") == .orderedSame
+        let words = trigger.split(whereSeparator: \.isWhitespace)
+            .map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\s+")
+        let spoken = ([words] + SpokenMark.spellings(of: trigger)).joined(separator: "|")
+        let pattern = boundaryBefore + "(?:" + spoken + ")" + boundaryAfter + (isHashtag ? "|(?<!\\S)#(?!\\d)" : "")
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return [] }
         return regex.matches(in: transcript, range: NSRange(transcript.startIndex..., in: transcript))
             .compactMap { Range($0.range, in: transcript) }
@@ -218,9 +220,43 @@ nonisolated enum SpokenCommands {
             }
             index = next
         }
-        let text = transcript[begin..<end]
-            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",:;")))
+        let trimmed = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",:;"))
+        // The ending phrase closes the instruction early: what follows it in the sentence is
+        // writing again.
+        if let phrase = endingPhrase(in: transcript, from: begin, to: end) {
+            let text = transcript[begin..<phrase.lowerBound].trimmingCharacters(in: trimmed)
+            return Instruction(text: text, resume: skipping(after: phrase.upperBound, in: transcript, to: limit))
+        }
+        let text = transcript[begin..<end].trimmingCharacters(in: trimmed)
+        // Said after the sentence that ended the instruction, it is still the instruction's end.
+        let afterwards = transcript[resume..<limit].firstIndex { !$0.isWhitespace } ?? limit
+        if let phrase = endingPhrase(in: transcript, from: afterwards, to: limit), phrase.lowerBound == afterwards {
+            return Instruction(text: text, resume: skipping(after: phrase.upperBound, in: transcript, to: limit),
+                               existingSeparator: separator)
+        }
         return Instruction(text: text, resume: resume, existingSeparator: separator)
+    }
+
+    /// The first `SpokenMark.endingPhrase` in `transcript[from..<to]`, as a whole phrase.
+    private static func endingPhrase(
+        in transcript: String, from: String.Index, to: String.Index
+    ) -> Range<String.Index>? {
+        let words = SpokenMark.endingPhrase.split(whereSeparator: \.isWhitespace)
+            .map { NSRegularExpression.escapedPattern(for: String($0)) }
+        guard !words.isEmpty, from < to,
+              let regex = try? NSRegularExpression(
+                pattern: "(?<![\\p{L}\\p{N}_])" + words.joined(separator: "\\s+") + "(?![\\p{L}\\p{N}_])",
+                options: .caseInsensitive)
+        else { return nil }
+        return regex.firstMatch(in: transcript, range: NSRange(from..<to, in: transcript))
+            .flatMap { Range($0.range, in: transcript) }
+    }
+
+    /// Past the punctuation and spaces an engine puts after the ending phrase.
+    private static func skipping(after index: String.Index, in transcript: String, to limit: String.Index) -> String.Index {
+        var next = index
+        while next < limit, " \t,.;:".contains(transcript[next]) { next = transcript.index(after: next) }
+        return next
     }
 
     private static let attachedWordBoundary = try! NSRegularExpression(
@@ -423,7 +459,7 @@ enum InstructionWriter {
     }
 
     private static func selection(
-        in draft: Draft, note: String, passage index: Int
+        in draft: Draft, note: String, passage index: Int, thatMeansSentence: Bool = true
     ) -> (range: Range<String.Index>, delete: Bool)? {
         let passage = draft.range(for: index)
         let local = sentences(in: draft.text, over: passage)
@@ -475,22 +511,36 @@ enum InstructionWriter {
                 return (candidates[start].lowerBound..<candidates[start + wanted - 1].upperBound, false)
             }
         }
-        if note.range(of: #"(?i)\b(?:that|it)\b"#, options: .regularExpression) != nil,
+        if thatMeansSentence, note.range(of: #"(?i)\b(?:that|it)\b"#, options: .regularExpression) != nil,
            let sentence = local.last {
             return (sentence, false)
         }
         return (passage, false)
     }
 
+    /// One instruction applied to text written earlier (the selection, or the last dictation):
+    /// the same reading of the instruction as for words spoken in the same breath, except that
+    /// "that" and "it" are the whole text, not its last sentence.
+    static func revise(
+        _ text: String, following instruction: String, style: DictationStyle, language: String,
+        writer: any OnDeviceWriting
+    ) async -> Swift.Result<String, MyStyleFallbackError> {
+        let split = SpokenCommands.Split(
+            dictated: text, segments: [.init(speech: text, instructions: [instruction])], hasMarkers: true
+        )
+        return await write(split, style: style, language: language, writer: writer, thatMeansSentence: false)
+    }
+
     static func write(
-        _ split: SpokenCommands.Split, style: DictationStyle, language: String, writer: any OnDeviceWriting
+        _ split: SpokenCommands.Split, style: DictationStyle, language: String, writer: any OnDeviceWriting,
+        thatMeansSentence: Bool = true
     ) async -> Swift.Result<String, MyStyleFallbackError> {
         guard !split.dictated.isEmpty else {
             return .failure(.init(fallback: .failed("nothing was dictated to apply them to")))
         }
         var draft = Draft(split.segments)
         for (passage, note) in draft.notes {
-            guard let target = selection(in: draft, note: note, passage: passage) else {
+            guard let target = selection(in: draft, note: note, passage: passage, thatMeansSentence: thatMeansSentence) else {
                 return .failure(.init(fallback: .failed("the text named in the edit wasn't found")))
             }
             if target.delete {

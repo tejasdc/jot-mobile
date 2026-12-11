@@ -177,17 +177,61 @@ extension FullKeyboardView {
         return .failure(.changed)
     }
 
+    /// Instructions spoken after the mark with no words of their own to change. What they apply
+    /// to is fixed in this order: the selection, else the last dictation if the field still holds
+    /// it, else nothing is changed and he is told. "Keep the original" puts back what stood
+    /// there before the last change.
+    func reviseWriting(_ instructions: [String], language: String, record: UUID?) {
+        guard !JotRewrite.shared.isReplacing else { return }
+        engine.commitHangulComposition()
+        engine.clearPendingSelectionDictation()
+        let selected = engine.target.selectedText
+        let selection = selected.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        var last: JotLastDictation?
+        if selection == nil {
+            switch lastDictationSpot() {
+            case .success(let spot): last = spot.last
+            case .failure(let refusal): return showJotNote(refusal.note)
+            }
+        }
+        let restores = instructions.allSatisfy(SpokenMark.isKeepOriginal)
+        var original: String?
+        if restores {
+            guard let kept = JotRewrite.shared.keptOriginal(of: selection ?? last?.text ?? "") else {
+                return showJotNote("Nothing earlier to keep: this text hasn't been changed")
+            }
+            original = kept
+        } else if let reason = AppleOnDeviceWriter().unavailableReason {
+            return showJotNote("Can't revise: \(reason)")
+        }
+        rewrite(
+            selection: selection, last: last,
+            following: JotRewrite.Instruction(
+                text: instructions.joined(separator: "; then "), language: language, record: record
+            ),
+            in: engine.target.documentIdentifier, restoring: original
+        )
+    }
+
     private func rewrite(
-        selection: String?, last: JotLastDictation?, following instruction: JotRewrite.Instruction, in document: UUID?
+        selection: String?, last: JotLastDictation?, following instruction: JotRewrite.Instruction, in document: UUID?,
+        restoring original: String? = nil
     ) {
         guard let input = selection ?? last?.text else { return }
-        showJotNote("Rewriting…")
+        showJotNote(original == nil ? "Rewriting…" : "Putting the original back…")
         Task { [weak self] in
             let started = Date()
-            let result = await AppleOnDeviceWriter().rewrite(
-                input.trimmingCharacters(in: .whitespacesAndNewlines),
-                following: instruction.text, language: instruction.language
-            )
+            // The exact earlier text, never a regenerated one; otherwise the same reading of the
+            // instruction as for a mark spoken inside a dictation.
+            let result: (output: String?, refusal: String?, declined: String?)
+            if let original {
+                result = (original, nil, nil)
+            } else {
+                result = await AppleOnDeviceWriter().revise(
+                    input.trimmingCharacters(in: .whitespacesAndNewlines),
+                    following: instruction.text, language: instruction.language, style: .polished
+                )
+            }
             guard let self else { return }
             var entry = DictationRecord.Rewrite(
                 source: selection == nil ? .lastDictation : .selection,

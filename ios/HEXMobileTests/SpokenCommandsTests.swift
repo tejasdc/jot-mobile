@@ -338,4 +338,99 @@ final class SpokenCommandsTests: XCTestCase {
             .run("I'm so like I think we're related.")
         XCTAssertEqual(cleanupOff.formatted, "I'm so like I think we're related.")
     }
+
+    // MARK: - Writing with your voice: one mark, an ending phrase, targets, the original
+
+    func testTheEndingPhraseMakesTheWordsAfterItWritingAgain() {
+        let mid = split("Meet at noon. hashtag make that shorter back to text, then bring the deck.")
+        XCTAssertEqual(mid.instructions, ["make that shorter"])
+        XCTAssertEqual(mid.dictated, "Meet at noon. then bring the deck.")
+
+        let after = split("Meet at noon. hashtag make that shorter. Back to text. Bring the deck.")
+        XCTAssertEqual(after.instructions, ["make that shorter"])
+        XCTAssertEqual(after.dictated, "Meet at noon. Bring the deck.")
+
+        // Without the phrase an instruction still runs to the end of its sentence.
+        XCTAssertEqual(split("Meet at noon. hashtag make that shorter. Bring the deck.").dictated, "Meet at noon. Bring the deck.")
+        // Said alone, with no mark before it, it is only words.
+        XCTAssertFalse(split("Let's go back to text messages.").hasMarkers)
+        let ranges = SpokenCommands.commandRanges(in: "Meet. hashtag shorter back to text, then go.", trigger: "hashtag")
+        XCTAssertEqual(ranges.map { String("Meet. hashtag shorter back to text, then go."[$0]) }, ["hashtag shorter back to text, "])
+    }
+
+    func testAPhraseCanBeTheMarkAndItsWordsMayBeSpacedLoosely() {
+        for said in ["red pen", "Red  Pen,", "RED PEN"] {
+            let result = split("Meet at noon. \(said) make that shorter.", trigger: "red pen")
+            XCTAssertEqual(result.instructions, ["make that shorter"], said)
+        }
+        XCTAssertFalse(split("The red pencil is here. make that shorter.", trigger: "red pen").hasMarkers)
+        XCTAssertEqual(SpokenCommandSettings(defaults: nil).trigger, SpokenMark.word)
+    }
+
+    func testKeepTheOriginalIsRecognisedAsAnInstructionToRestore() {
+        for said in ["keep the original", "Keep the original.", "undo", "put it back"] {
+            XCTAssertTrue(split("hashtag \(said)").asksForOriginal, said)
+        }
+        XCTAssertFalse(split("hashtag make that shorter").asksForOriginal)
+    }
+
+    func testInstructionsWithNothingBeforeThemReviseTheFieldAndInsertNothing() async {
+        let writer = AskedWriter("unused")
+        let result = await run("hashtag scratch that", writer: writer)
+        XCTAssertEqual(result.unplaced, ["scratch that"])
+        XCTAssertEqual(result.formatted, "")
+        XCTAssertTrue(result.commandFailures.contains("scratch that"))
+        XCTAssertTrue(writer.asked.isEmpty)
+        let placed = await run("We meet at noon. hashtag scratch that", writer: writer)
+        XCTAssertTrue(placed.unplaced.isEmpty)
+    }
+
+    func testEditedDictationKeepsTheWordsFromBeforeTheEdits() async {
+        let writer = AskedWriter("Send me the file today, please.")
+        let result = await run("Send me the file today. hashtag make it warmer.", writer: writer)
+        XCTAssertEqual(result.formatted, "Send me the file today, please.")
+        XCTAssertEqual(result.beforeInstructions, "Send me the file today.")
+        let plain = await run("Send me the file today.", writer: writer)
+        XCTAssertNil(plain.beforeInstructions)
+    }
+
+    func testReviseReadsAnInstructionTheWayTheMarkDoes() async {
+        let writer = AskedWriter("It is gentler.")
+        let softer = await InstructionWriter.revise(
+            "I disagree. The plan costs too much.", following: "make that softer but keep the disagreement",
+            style: .polished, language: "en-US", writer: writer
+        )
+        // "that" is the whole earlier text, not its last sentence.
+        XCTAssertEqual(try? softer.get(), "It is gentler.")
+        XCTAssertTrue(writer.asked[0].prompt.contains("I disagree. The plan costs too much."))
+
+        #if canImport(NaturalLanguage)
+        let deleted = await InstructionWriter.revise(
+            "Keep this. Drop this.", following: "scratch that", style: .polished, language: "en-US", writer: writer
+        )
+        XCTAssertEqual(try? deleted.get(), "Keep this.")
+        XCTAssertEqual(writer.asked.count, 1)
+        let named = await InstructionWriter.revise(
+            "We meet Tuesday. Bring the deck.", following: "change Tuesday in the first sentence to Thursday",
+            style: .polished, language: "en-US", writer: writer
+        )
+        _ = named
+        XCTAssertTrue(writer.asked[1].prompt.contains("We meet Tuesday."))
+        XCTAssertFalse(writer.asked[1].prompt.contains("Bring the deck."))
+        #endif
+    }
+
+    func testTheOriginalComesBackExactlyAsItWas() {
+        let log = JotChangeLog(defaults: UserDefaults(suiteName: UUID().uuidString))
+        log.record(text: "We meet Thursday.", original: "We meet Tuesday,  ok?")
+        XCTAssertEqual(log.original(for: "We meet Thursday."), "We meet Tuesday,  ok?")
+        XCTAssertNil(log.original(for: "We meet Friday."))
+        log.record(text: "Same.", original: "Same.")
+        XCTAssertNil(log.original(for: "Same."))
+        log.spend("We meet Thursday.")
+        XCTAssertNil(log.original(for: "We meet Thursday."))
+        for index in 0..<(JotChangeLog.limit + 3) { log.record(text: "new \(index)", original: "old \(index)") }
+        XCTAssertEqual(log.changes.count, JotChangeLog.limit)
+        XCTAssertEqual(log.changes.first?.text, "new \(JotChangeLog.limit + 2)")
+    }
 }

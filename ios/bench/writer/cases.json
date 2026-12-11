@@ -3,7 +3,11 @@
     "passRate": 0.832,
     "refusals": 0,
     "modelPassRate": 0.776,
-    "requiredModelCases": ["shorter", "warmer", "translate"]
+    "requiredModelCases": [
+      "shorter",
+      "warmer",
+      "translate"
+    ]
   },
   "cases": [
     {
@@ -13,7 +17,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "See you Monday. hashtag make that sound warmer, and add an emoji. Bring the deck. hashtag translate the deck bit into French.",
+      "spoken": "See you Monday. {mark} make that sound warmer, and add an emoji. Bring the deck. {mark} translate the deck bit into French.",
       "emoji": true,
       "contains": [
         [
@@ -46,7 +50,7 @@
       ],
       "drop": [
         "bring the deck",
-        "hashtag"
+        "{mark}"
       ]
     },
     {
@@ -55,7 +59,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "I wanted to let you know that I am probably going to be running a little bit late to the meeting this afternoon because the train that I take is delayed again. hashtag make that shorter.",
+      "spoken": "I wanted to let you know that I am probably going to be running a little bit late to the meeting this afternoon because the train that I take is delayed again. {mark} make that shorter.",
       "contains": [
         [
           "late"
@@ -69,7 +73,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "Send me the file today. hashtag make it warmer.",
+      "spoken": "Send me the file today. {mark} make it warmer.",
       "contains": [
         [
           "file"
@@ -91,7 +95,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "The meeting moved to three o'clock. hashtag translate that into French.",
+      "spoken": "The meeting moved to three o'clock. {mark} translate that into French.",
       "contains": [
         [
           "réunion"
@@ -112,7 +116,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "Let's order the pizza tonight. Actually we should get noodles from the corner place. The garden needs watering. hashtag scratch that.",
+      "spoken": "Let's order the pizza tonight. Actually we should get noodles from the corner place. The garden needs watering. {mark} scratch that.",
       "keep": [
         "Let's order the pizza tonight",
         "Actually we should get noodles from the corner place"
@@ -128,7 +132,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "The new bike arrived and it rides beautifully. hashtag add an emoji.",
+      "spoken": "The new bike arrived and it rides beautifully. {mark} add an emoji.",
       "emoji": true,
       "keep": [
         "The new bike arrived and it rides beautifully"
@@ -140,7 +144,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "hey can't make it tonight, gotta finish this thing. hashtag make that more formal.",
+      "spoken": "hey can't make it tonight, gotta finish this thing. {mark} make that more formal.",
       "contains": [
         [
           "unable",
@@ -169,7 +173,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "We need milk, eggs and rice from the shop. hashtag make that a list and add bananas and put a title that says Shopping.",
+      "spoken": "We need milk, eggs and rice from the shop. {mark} make that a list and add bananas and put a title that says Shopping.",
       "contains": [
         [
           "milk"
@@ -198,7 +202,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "The roof was fixed on Tuesday. The painter comes next week. The fence still leans to one side. I should call about the boiler. hashtag remove the last two sentences.",
+      "spoken": "The roof was fixed on Tuesday. The painter comes next week. The fence still leans to one side. I should call about the boiler. {mark} remove the last two sentences.",
       "keep": [
         "The roof was fixed on Tuesday",
         "The painter comes next week"
@@ -215,7 +219,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "The login screen on the tablet takes far too long to appear. The spinner is too damn slow. Speed it up. Why do we even have two loading bars? There's a blue one and also a grey one. I don't think we need both. Maybe. Yeah, drop the grey one and show a small check when it's done. So people know it fucking worked. hashtag remove the previous two sentences.",
+      "spoken": "The login screen on the tablet takes far too long to appear. The spinner is too damn slow. Speed it up. Why do we even have two loading bars? There's a blue one and also a grey one. I don't think we need both. Maybe. Yeah, drop the grey one and show a small check when it's done. So people know it fucking worked. {mark} remove the previous two sentences.",
       "keep": [
         "The login screen on the tablet takes far too long to appear",
         "The spinner is too damn slow",
@@ -237,7 +241,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "The kitchen sink is leaking again. This is getting really fucking old. I put a bucket under it. The plumber can come on Friday. Remind me to move the boxes. The cat keeps drinking from the bucket. We should buy more towels. hashtag remove the previous three sentences.",
+      "spoken": "The kitchen sink is leaking again. This is getting really fucking old. I put a bucket under it. The plumber can come on Friday. Remind me to move the boxes. The cat keeps drinking from the bucket. We should buy more towels. {mark} remove the previous three sentences.",
       "keep": [
         "The kitchen sink is leaking again",
         "This is getting really fucking old",
@@ -257,7 +261,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "This printer is a piece of shit and I'm so fucking done with it. We're buying a new one tomorrow. hashtag add an emoji.",
+      "spoken": "This printer is a piece of shit and I'm so fucking done with it. We're buying a new one tomorrow. {mark} add an emoji.",
       "emoji": true,
       "keep": [
         "This printer is a piece of shit and I'm so fucking done with it",
@@ -271,7 +275,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "Can you tell me what the capital of Peru is? I need it for the quiz. hashtag add an emoji.",
+      "spoken": "Can you tell me what the capital of Peru is? I need it for the quiz. {mark} add an emoji.",
       "emoji": true,
       "keep": [
         "Can you tell me what the capital of Peru is",
@@ -287,7 +291,7 @@
         "polished",
         "myStyle"
       ],
-      "spoken": "On Monday the harbour opened early and we stayed for 2 minutes. On Tuesday the orchard had a long queue and we stayed for 3 minutes. On Wednesday the library looked brighter and we stayed for 4 minutes. On Thursday the bakery was nearly empty and we stayed for 5 minutes. On Friday the station was louder than usual and we stayed for 6 minutes. On Monday the museum had new benches and we stayed for 7 minutes. On Tuesday the market smelled of fresh paint and we stayed for 8 minutes. On Wednesday the river path closed for lunch and we stayed for 9 minutes. On Thursday the harbour opened early and we stayed for 10 minutes. On Friday the orchard had a long queue and we stayed for 11 minutes. On Monday the library looked brighter and we stayed for 12 minutes. On Tuesday the bakery was nearly empty and we stayed for 13 minutes. On Wednesday the station was louder than usual and we stayed for 14 minutes. On Thursday the museum had new benches and we stayed for 15 minutes. On Friday the market smelled of fresh paint and we stayed for 16 minutes. On Monday the river path closed for lunch and we stayed for 17 minutes. On Tuesday the harbour opened early and we stayed for 18 minutes. On Wednesday the orchard had a long queue and we stayed for 19 minutes. On Thursday the library looked brighter and we stayed for 20 minutes. On Friday the bakery was nearly empty and we stayed for 21 minutes. On Monday the station was louder than usual and we stayed for 22 minutes. On Tuesday the museum had new benches and we stayed for 23 minutes. On Wednesday the market smelled of fresh paint and we stayed for 24 minutes. Please bring the spare keys when you come over. hashtag translate the last sentence into French.",
+      "spoken": "On Monday the harbour opened early and we stayed for 2 minutes. On Tuesday the orchard had a long queue and we stayed for 3 minutes. On Wednesday the library looked brighter and we stayed for 4 minutes. On Thursday the bakery was nearly empty and we stayed for 5 minutes. On Friday the station was louder than usual and we stayed for 6 minutes. On Monday the museum had new benches and we stayed for 7 minutes. On Tuesday the market smelled of fresh paint and we stayed for 8 minutes. On Wednesday the river path closed for lunch and we stayed for 9 minutes. On Thursday the harbour opened early and we stayed for 10 minutes. On Friday the orchard had a long queue and we stayed for 11 minutes. On Monday the library looked brighter and we stayed for 12 minutes. On Tuesday the bakery was nearly empty and we stayed for 13 minutes. On Wednesday the station was louder than usual and we stayed for 14 minutes. On Thursday the museum had new benches and we stayed for 15 minutes. On Friday the market smelled of fresh paint and we stayed for 16 minutes. On Monday the river path closed for lunch and we stayed for 17 minutes. On Tuesday the harbour opened early and we stayed for 18 minutes. On Wednesday the orchard had a long queue and we stayed for 19 minutes. On Thursday the library looked brighter and we stayed for 20 minutes. On Friday the bakery was nearly empty and we stayed for 21 minutes. On Monday the station was louder than usual and we stayed for 22 minutes. On Tuesday the museum had new benches and we stayed for 23 minutes. On Wednesday the market smelled of fresh paint and we stayed for 24 minutes. Please bring the spare keys when you come over. {mark} translate the last sentence into French.",
       "keep": [
         "On Monday the harbour opened early and we stayed for 2 minutes",
         "On Wednesday the river path closed for lunch and we stayed for 9 minutes",
@@ -304,6 +308,137 @@
         "spare keys"
       ],
       "minRatio": 0.85
+    },
+    {
+      "id": "change-named-word-in-first-sentence",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "spoken": "We meet on Tuesday at the old office. Bring the signed forms. The parking is behind the building. {mark} change Tuesday in the first sentence to Thursday.",
+      "keep": [
+        "Bring the signed forms",
+        "The parking is behind the building"
+      ],
+      "contains": [
+        [
+          "Thursday"
+        ]
+      ],
+      "drop": [
+        "Tuesday"
+      ]
+    },
+    {
+      "id": "softer-keep-the-disagreement",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "spoken": "I flat out disagree with the new schedule because it leaves the team no time to test anything. {mark} make that softer but don't take away the disagreement.",
+      "contains": [
+        [
+          "disagree",
+          "don't agree",
+          "do not agree",
+          "not convinced",
+          "don't think",
+          "do not think",
+          "reservations",
+          "concerns about"
+        ]
+      ]
+    },
+    {
+      "id": "make-that-a-checklist",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "spoken": "For the trip we need passports, phone chargers and the tickets. {mark} make that a checklist.",
+      "contains": [
+        [
+          "passport"
+        ],
+        [
+          "charger"
+        ],
+        [
+          "ticket"
+        ],
+        [
+          "-",
+          "•",
+          "[ ]",
+          "☐",
+          "1."
+        ]
+      ]
+    },
+    {
+      "id": "selection-make-shorter",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "target": "selection",
+      "text": "I wanted to let you know that I am probably going to be running a little bit late to the meeting this afternoon because the train that I take is delayed again.",
+      "spoken": "{mark} make that shorter.",
+      "contains": [
+        [
+          "late"
+        ]
+      ],
+      "maxRatio": 0.8
+    },
+    {
+      "id": "last-dictation-change-name",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "target": "lastDictation",
+      "text": "Thanks again for lunch, Maria. The soup was lovely and I'd like to come back soon.",
+      "spoken": "{mark} change Maria to Marta.",
+      "contains": [
+        [
+          "Marta"
+        ],
+        [
+          "soup"
+        ]
+      ],
+      "drop": [
+        "Maria"
+      ]
+    },
+    {
+      "id": "last-dictation-scratch-that",
+      "styles": [
+        "polished",
+        "myStyle"
+      ],
+      "target": "lastDictation",
+      "text": "The invoice went out on Monday. Also the printer is broken again.",
+      "spoken": "{mark} scratch that.",
+      "contains": [
+        [
+          "invoice"
+        ]
+      ],
+      "drop": [
+        "printer"
+      ]
+    },
+    {
+      "id": "keep-the-original",
+      "styles": [
+        "polished"
+      ],
+      "target": "lastDictation",
+      "text": "I would be delighted to join you for dinner on Friday evening.",
+      "original": "Can't do Friday, sorry.",
+      "spoken": "{mark} keep the original."
     }
   ]
 }

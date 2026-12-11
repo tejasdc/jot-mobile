@@ -22,3 +22,5 @@ ios/HEXShared/Jot/JotWordDiff.swift
 ios/HEXShared/Jot/JotDictationCopy.swift
 ios/HEXShared/Jot/JotHiddenRecording.swift
 ios/HEXShared/Jot/JotCodeStore.swift
+ios/HEXShared/Jot/SpokenMark.swift
+ios/HEXShared/Jot/JotChangeLog.swift

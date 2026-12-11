@@ -9,6 +9,8 @@ nonisolated struct DictationHistoryEntry: Codable, Identifiable, Equatable, Send
     /// What the speech model heard, before commands, cleanup and style.
     var original: String
     var failedInstructions: [String] = []
+    /// When spoken edits changed it: the text as dictated, which "keep the original" restores.
+    var beforeInstructions: String?
     /// Why the spoken instructions were left out.
     var instructionNote: String?
     /// Why My style wasn't used, when it was asked for.
@@ -28,6 +30,7 @@ extension DictationPipeline.Stages {
             original: heard,
             // A declined instruction is already named in the note.
             failedInstructions: commandFailures.filter { instructionDecline?.instructions.contains($0) != true },
+            beforeInstructions: beforeInstructions,
             instructionNote: instructionDecline.map { InstructionWriter.declinedNote($0.instructions) }
                 ?? instructionFailure.map { "Instructions left out: \($0)" }
                 // An instruction such as "delete all that" may leave nothing; say so.

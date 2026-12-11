@@ -1201,6 +1201,16 @@ final class KeyboardLocalDictation {
                 // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)
                 let steps = await pipeline.runRecorded(heard, translationSource: language.locale.language, record: dictation)
+                // Only marks and instructions were spoken: they revise writing already in the field.
+                if !steps.unplaced.isEmpty, !job.interrupted, JotRewrite.shared.revise(steps.unplaced, language: locale, record: dictation) {
+                    var spoken = steps
+                    spoken.commandFailures = []
+                    DictationHistory().add(spoken.historyEntry(id: dictation))
+                    try? FileManager.default.removeItem(at: url)
+                    KeyboardInterruptedRecording.clear(jobID: job.id)
+                    if let self, self.session.job === job { self.setSession(.idle) }
+                    return
+                }
                 let translated = steps.translated
                 let text = steps.formatted
                 KeyboardProbeLog.shared.write("transcribed in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(text.count) chars \(KeyboardProbeLog.memory())")
