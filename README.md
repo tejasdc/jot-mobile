@@ -18,3 +18,7 @@ accept the invitation, and install Gari in [Apple TestFlight](https://testflight
 
 The repository, folders and bundle identifiers keep Gari's earlier name, Jot, so that
 updates install over the app and its data survives.
+
+## Free and open source
+
+Gari is free and open source under the [MIT licence](LICENSE), built on [Hex for iPhone](https://github.com/anomalyco/hex) (MIT). Every third-party licence is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
