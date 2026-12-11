@@ -673,7 +673,7 @@ final class AutocorrectEngine {
         partner?.beforeInput = beforeInput
         // Autocorrect off: your text replacements only.
         let unfinished = replaced == nil ? unfinishedWordStrip(for: token, model: predictionModel ?? contextModel) : [] // Gari: JotUnfinishedWord
-        let autoFix = replaced?.replacement ?? (allowAuto && isEnabled && unfinished.isEmpty ? cautiousReplacement(for: token) : nil)
+        let autoFix = replaced?.replacement ?? (allowAuto && isEnabled ? cautiousReplacement(for: token) : nil).flatMap { keepsFix($0, of: token, unfinished: unfinished) ? $0 : nil }
         var pool: [String] = autoFix.map { [$0] } ?? unfinished
 
         if let partner = workingPartner {
@@ -851,8 +851,8 @@ final class AutocorrectEngine {
               !learning.rejected.contains(lower),
               !learnedWords.contains(lower) else { return nil }
         guard isEnabled, hasWords, !Self.shorthandAllowlist.contains(lower) else { return nil }
-        guard unfinishedWordCompletions(for: token, model: decoder?.model ?? contextModel).isEmpty else { return nil } // Gari: JotUnfinishedWord
         guard let fix = cautiousReplacement(for: token) else { return nil }
+        guard keepsFix(fix, of: token, unfinished: unfinishedWordCompletions(for: token, model: decoder?.model ?? contextModel)) else { return nil } // Gari: JotUnfinishedWord
         return (token, fix)
     }
 

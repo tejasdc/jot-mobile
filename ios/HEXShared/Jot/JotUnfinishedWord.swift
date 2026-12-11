@@ -30,6 +30,14 @@ extension AutocorrectEngine {
             .map { Self.matchCase(of: token, onto: $0) }
     }
 
+    /// Whether autocorrect's `fix` for `token` stands: always for the same word with a capital
+    /// or accent added ("mary" -> "Mary", "aqui" -> "aquí", "gari" -> "Gari"), and otherwise
+    /// only when `token` isn't an unfinished word (`unfinished` empty).
+    func keepsFix(_ fix: String, of token: String, unfinished: [String]) -> Bool {
+        let fold: (String) -> String = { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        return unfinished.isEmpty || fold(fix) == fold(token)
+    }
+
     /// The strip for an unfinished word: its likeliest word, then a single word of your
     /// vocabulary that it starts, else the next likeliest. Empty when `token` isn't unfinished.
     func unfinishedWordStrip(for token: String, model: TypingDecoderModel?) -> [String] {
