@@ -98,6 +98,22 @@ for (const visitor of visitors) {
   await context.close();
 }
 
+// The TestFlight action must match what Apple shows a stranger on the public invite.
+if (step === 'after') {
+  const html = await (await fetch(url, { cache: 'no-store' })).text();
+  const invite = (html.match(/https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]+/) || [])[0];
+  const shownOpen = /data-testflight="open"/.test(html), shownClosed = /data-testflight="closed"/.test(html);
+  if (shownOpen === shownClosed) faults.push('the page shows both or neither TestFlight state');
+  if (shownOpen && !invite) faults.push('the page offers TestFlight without the invite link');
+  const inviteUrl = invite || option('--invite');
+  if (inviteUrl) {
+    const apple = await (await fetch(inviteUrl, { headers: { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } })).text();
+    const closed = /isn.t accepting any new testers|beta is full|no longer available/i.test(apple);
+    if (closed && shownOpen) faults.push('the page links to TestFlight, but Apple says the beta is not accepting testers');
+    if (!closed && shownClosed) faults.push('Apple is accepting testers on the public link, but the page still says the beta is not open: set testFlightOpen to true');
+  } else if (shownClosed) console.log('TestFlight: shown as not open; pass --invite <link> to compare with Apple.');
+}
+
 console.log(`${step}: screenshots in ${folder}`);
 if (faults.length) { console.error(`returning-visitor check FAILED:\n- ${faults.join('\n- ')}`); process.exit(1); }
 if (step === 'after') console.log('returning-visitor check passed: a normal reload shows the whole new page.');

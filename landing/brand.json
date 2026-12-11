@@ -16,7 +16,8 @@
   "serif": "Georgia, serif",
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
-  "testFlightStatus": "Public beta opens after Apple’s review.",
-  "stylesShot": "gari-keyboard-styles.png",
-  "stylesShotAlt": "The menu that opens when you hold the dictation key: Polished, My style, Verbatim, Rewrite and More."
+  "testFlightOpen": false,
+  "testFlightStatus": "Not open yet. The public beta opens after Apple’s review, and it will be free.",
+  "stylesShot": "gari-keyboard-hold-menu.png",
+  "stylesShotAlt": "The Gari keyboard with its feather key held down and the menu open: Polished, My style, Verbatim, Rewrite and More."
 }

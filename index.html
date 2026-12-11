@@ -2,14 +2,14 @@
 <html lang="en" data-type="software">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <title>Ga·ri: a dictation keyboard for iPhone</title>
-  <meta name="description" content="Talk in any app and Gari types it for you, cleaned up in your own writing style. Free public beta on TestFlight.">
+  <meta name="description" content="Gari is an iPhone keyboard you dictate to. Say hashtag and what to change, and it rewrites what you just said. Sign-in codes appear above the keys.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ga·ri: a dictation keyboard for iPhone">
-  <meta property="og:description" content="Talk in any app and Gari types it, cleaned up in your own writing style.">
+  <meta property="og:description" content="Dictate in the apps where you type, and say hashtag to change what you just said.">
   <meta property="og:image" content="https://gari.tejas.nyc/landing/built/gari-curled-sheet-seamless.2e9682f78e94.webp">
   <meta property="og:url" content="https://gari.tejas.nyc/">
   <meta name="twitter:card" content="summary_large_image">
@@ -17,9 +17,8 @@
   <link rel="canonical" href="https://gari.tejas.nyc/">
   <link rel="icon" href="landing/built/gari-curled-icon.6ee443cdf34f.png">
   <link rel="apple-touch-icon" href="landing/built/gari-curled-icon.6ee443cdf34f.png">
-  <link rel="stylesheet" href="landing/built/style.dc1fb424be0a.css">
+  <link rel="stylesheet" href="landing/built/style.12ab691f13aa.css">
   <style>:root { --paper: #f8f5ed; --ink: #25221c; --accent: #ffb81a; --serif: Georgia, serif; --sans: system-ui, sans-serif; }</style>
-  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <body>
   <header class="nav">
@@ -27,45 +26,108 @@
       <a class="skip-link" href="#top">Skip to content</a>
       <a class="nav__logo" href="#top" aria-label="Gari"><img src="landing/built/gari-curled-icon.6ee443cdf34f.png" alt="" width="36" height="36"><span class="mark"><span class="mark__word" lang="kn">ಗರಿ</span> <span class="mark__latin">ga·ri <span class="mark__pron">\ ˈgə-ri \</span></span></span></a>
       <nav class="nav__links" aria-label="Main">
-        <a href="#dictation">Dictation</a>
-        <a href="#writing">Writing styles</a>
+        <a href="#commands">Spoken edits</a>
+        <a href="#codes">Sign-in codes</a>
+        <a href="#styles">Writing styles</a>
         <a href="#name">The name</a>
-        <a href="#beta">Beta</a>
       </nav>
     </div>
   </header>
   <main id="top">
-    <section class="hero" aria-labelledby="hero-title" data-enter>
+    <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-text">
           <div class="hero__copy">
             <p class="mark mark--hero"><span class="mark__word" lang="kn">ಗರಿ</span> <span class="mark__latin">ga·ri <span class="mark__pron">\ ˈgə-ri \</span></span></p>
-            <h1 id="hero-title">The iPhone keyboard you dictate with</h1>
-            <p class="hero__lead">Tap the Gari key in any app and talk. Your speech becomes text on your iPhone, cleaned up in the writing style you chose and typed where your cursor is.</p>
+            <h1 id="hero-title">Dictate on iPhone. Say hashtag to change it.</h1>
+            <p class="hero__lead">Gari is a keyboard you talk to in the apps where you type. Say the word hashtag, then what you want changed, and Gari rewrites what you just said before it reaches your cursor.</p>
             <div class="actions">
-              <a class="button" href="https://testflight.apple.com/join/26kKxD21" aria-describedby="beta-status-hero">Get it on TestFlight</a><p class="beta-status" id="beta-status-hero">Free on iOS 18 or later. Public beta opens after Apple’s review.</p>
+              <button class="button" type="button" disabled data-testflight="closed" aria-describedby="beta-status-hero">Get it on TestFlight</button><p class="beta-status" id="beta-status-hero">Not open yet. The public beta opens after Apple’s review, and it will be free.</p>
             </div>
+            <p class="needs">Dictating inside the keyboard needs iOS 26. Hashtag edits, My style and Rewrite need Apple Intelligence.</p>
           </div>
           <div class="hero__art">
-            <video class="hero__film" id="hero-film" autoplay muted loop playsinline disablepictureinpicture preload="auto" width="512" height="512" poster="landing/built/gari-dictating.89a8ccb7cc37.jpg" aria-label="A barred brown feather writing on a sheet with two curled ends, new lines appearing under the nib as older ones fade" tabindex="0">
-              <source src="landing/built/gari-dictating.7e3bed17852b.mp4" type="video/mp4">
+            <video class="hero__film" id="hero-film" muted loop playsinline disablepictureinpicture preload="none" width="832" height="832" poster="landing/built/gari-dictating.2d6f1bf8f71d.jpg" aria-label="A barred brown feather writing on a sheet with two curled ends, new lines appearing under the nib as older ones fade">
+              <source src="landing/built/gari-dictating.4e0a305d434c.mp4" type="video/mp4">
             </video>
-            <img class="hero__still" src="landing/built/gari-dictating.89a8ccb7cc37.jpg" alt="A barred brown feather writing on a sheet with two curled ends, new lines appearing under the nib as older ones fade" width="512" height="512">
+            <button class="film-toggle" id="film-toggle" type="button" hidden aria-label="Pause the feather animation" title="Pause the feather animation">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="film-toggle__pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="film-toggle__play" d="M8 5l11 7-11 7z"/></svg>
+            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="dictation" aria-labelledby="dictation-title">
+    <section class="section" id="commands" aria-labelledby="commands-title">
       <div class="wrap split">
         <div class="split__text">
-          <h2 id="dictation-title">Dictation in every app</h2>
-          <p class="lead">Messages, Mail, Notes, a search box. If you can type there, you can talk there.</p>
+          <h2 id="commands-title">Hashtag edits for your dictation</h2>
+          <p class="lead">Say hashtag and an instruction while you dictate. Gari applies it to the words just before it, and types only the result.</p>
+          <ul class="points">
+            <li><strong>No command list to learn.</strong> Ask in your own words: “hashtag make that sound warmer, and add an emoji”, or “hashtag translate the deck bit into French”.</li>
+            <li><strong>It stays on your iPhone.</strong> Apple’s on-device writing model carries out the instruction.</li>
+            <li><strong>Nothing you said is lost.</strong> If an instruction can’t be applied, your words go in as spoken and the keyboard tells you why.</li>
+            <li><strong>Your own command word.</strong> Change hashtag to another word in Settings.</li>
+          </ul>
         </div>
-        <ul class="features features--wide">
+        <div class="demo" data-ui role="img" aria-label="An example. You say: I’m going to the store. Actually no. Hashtag remove the previous sentence. I’m staying home. Gari types: I’m going to the store. I’m staying home.">
+          <p class="demo__label">You say</p>
+          <p class="demo__said">I’m going to the store. Actually no. <mark>hashtag remove the previous sentence.</mark> I’m staying home.</p>
+          <p class="demo__label">Gari types</p>
+          <p class="demo__typed">I’m going to the store. I’m staying home.<span class="demo__caret"></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="codes" aria-labelledby="codes-title">
+      <div class="wrap split">
+        <div class="split__text">
+          <h2 id="codes-title">Sign-in codes on the keyboard</h2>
+          <p class="lead">A sign-in code arrives in Gmail or Messages. It appears above the keys, and one tap types it.</p>
+          <ul class="points">
+            <li><strong>Sealed for your iPhone.</strong> Each code is locked to a key only your phone holds, so Apple can’t read it on the way.</li>
+            <li><strong>Never on the lock screen.</strong> The notification says a code is ready. It does not show the code.</li>
+            <li><strong>Your inbox, connected by you.</strong> No code is sent until you connect it yourself.</li>
+            <li><strong>Gone after ten minutes.</strong> A code is offered for ten minutes, or until you tap it.</li>
+          </ul>
+        </div>
+        <div class="demo demo--keys" data-ui role="img" aria-label="An example: a code from Google, 482913, offered above the top row of keys.">
+          <p class="demo__label">Above the keys</p>
+          <p class="chip"><span class="chip__code">482913</span><span class="chip__from">Google</span></p>
+          <p class="keys"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="styles" aria-labelledby="styles-title">
+      <div class="wrap">
+        <div class="split">
+          <div class="split__text">
+            <h2 id="styles-title">Writing styles under the Gari key</h2>
+            <p class="lead">You talk the way people talk. Gari writes it down the way you write.</p>
+            <ul class="features">
+              <li>
+                <h3>Hold the Gari key for a style</h3>
+                <p>Polished for full sentences, Casual for texts, Notes for lists, Verbatim for your exact words.</p>
+              </li>
+              <li>
+                <h3>My style keeps a dictation in your voice</h3>
+                <p>It follows a style guide and samples of your writing, and you can edit both.</p>
+              </li>
+              <li>
+                <h3>Rewrite changes a dictation afterwards</h3>
+                <p>Pick Rewrite and say “make it shorter”. Gari rewrites your selection, or what you last dictated.</p>
+              </li>
+            </ul>
+          </div>
+          <div class="shot">
+            <img src="landing/built/gari-keyboard-hold-menu.b4036ed33a7f.png" alt="The Gari keyboard with its feather key held down and the menu open: Polished, My style, Verbatim, Rewrite and More." width="1206" height="1010">
+          </div>
+        </div>
+        <ul class="also">
           <li>
             <h3>Dictation lands at your cursor</h3>
-            <p>Switch to the Gari keyboard, tap its key and say it. You never leave the app you are in.</p>
+            <p>In Messages, Mail, Notes and other apps that allow added keyboards. Password boxes keep Apple’s.</p>
           </li>
           <li>
             <h3>Speech recognition on your iPhone</h3>
@@ -73,43 +135,13 @@
           </li>
           <li>
             <h3>Undo dictation in one tap</h3>
-            <p>Undo dictation removes what Gari just typed.</p>
+            <p>One tap takes back what Gari just typed.</p>
           </li>
           <li>
-            <h3>A full keyboard when you type</h3>
-            <p>Autocorrect, swipe typing and emoji are there when you would rather type.</p>
+            <h3>Gari learns your corrections</h3>
+            <p>Fix a word with the Gari keyboard in the minute after you dictate, and later dictations use the fix.</p>
           </li>
         </ul>
-      </div>
-    </section>
-
-    <section class="section section--ink" id="writing" aria-labelledby="writing-title">
-      <div class="wrap split">
-        <div class="split__text">
-          <h2 id="writing-title">Writing styles for your dictation</h2>
-          <p class="lead">You talk the way people talk. Gari writes it down the way you write.</p>
-          <ul class="features">
-            <li>
-              <h3>Styles sit under the Gari key</h3>
-              <p>Hold the key and pick one: Polished for full sentences, Casual for texts, Notes for lists, Verbatim for your exact words.</p>
-            </li>
-            <li>
-              <h3>My style keeps a dictation in your voice</h3>
-              <p>It follows a style guide and samples of your own writing, and you can edit both.</p>
-            </li>
-            <li>
-              <h3>Rewrite a dictation by voice</h3>
-              <p>Pick Rewrite and say “make it shorter”. Gari rewrites what you just dictated.</p>
-            </li>
-            <li>
-              <h3>Gari learns from your corrections</h3>
-              <p>When you fix a dictation, Gari keeps the correction and My style uses it next time.</p>
-            </li>
-          </ul>
-        </div>
-        <div class="shot">
-          <img src="landing/built/gari-keyboard-styles.c6e53b778d3c.png" alt="The menu that opens when you hold the dictation key: Polished, My style, Verbatim, Rewrite and More." width="1206" height="2622">
-        </div>
       </div>
     </section>
 
@@ -124,29 +156,30 @@
             <li><span>a sheet of paper: <span class="entry__note">what it writes on now</span></span></li>
           </ol>
         </div>
-        <div class="name__meanings">
-          <p class="name__word" lang="kn" aria-hidden="true">ಗರಿ</p>
-          <div class="beta" id="beta">
-            <h3>Gari is in free public beta</h3>
-            <p>It needs iOS 18 or later. Dictating inside the keyboard needs iOS 26, and My style and Rewrite need Apple Intelligence.</p>
-            <div class="actions">
-              <a class="button" href="https://testflight.apple.com/join/26kKxD21" aria-describedby="beta-status-close">Get it on TestFlight</a><p class="beta-status" id="beta-status-close">Free on iOS 18 or later. Public beta opens after Apple’s review.</p>
-            </div>
+        <div class="beta" id="beta">
+          <h3>The Gari public beta</h3>
+          <p>Gari runs on iPhone with iOS 18 or later. Dictating inside the keyboard needs iOS 26, and hashtag edits, My style and Rewrite need Apple Intelligence.</p>
+          <div class="actions">
+            <button class="button" type="button" disabled data-testflight="closed" aria-describedby="beta-status-close">Get it on TestFlight</button><p class="beta-status" id="beta-status-close">Not open yet. The public beta opens after Apple’s review, and it will be free.</p>
           </div>
         </div>
       </div>
     </section>
   </main>
   <script>
+    // The page is complete without this script: it only starts the hero film and gives it its Play/Pause control.
     (() => {
-      const film = document.getElementById('hero-film');
-      if (!film) return;
-      const still = matchMedia('(prefers-reduced-motion: reduce)');
-      const rest = () => { if (still.matches) { film.removeAttribute('autoplay'); film.pause(); } };
-      rest(); still.addEventListener('change', rest);
-      const toggle = () => { film.paused ? film.play() : film.pause(); };
-      film.addEventListener('click', toggle);
-      film.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+      const film = document.getElementById('hero-film'), toggle = document.getElementById('film-toggle');
+      if (!film || !toggle) return;
+      const label = () => {
+        const text = film.paused ? 'Play the feather animation' : 'Pause the feather animation';
+        toggle.setAttribute('aria-label', text); toggle.title = text; toggle.dataset.state = film.paused ? 'paused' : 'playing';
+      };
+      film.addEventListener('play', label); film.addEventListener('pause', label);
+      toggle.addEventListener('click', () => { film.paused ? film.play().catch(() => {}) : film.pause(); });
+      toggle.hidden = false; label();
+      // People who ask for less motion get the still first frame; the film is not even requested until they press Play.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) film.play().catch(() => {});
     })();
   </script>
 </body>

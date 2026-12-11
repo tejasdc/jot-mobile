@@ -13,29 +13,28 @@ output = source.parent
 brand = json.loads((source / "brand.json").read_text())
 
 testflight = brand.pop("testFlight")
+testflight_open = brand.pop("testFlightOpen")
 testflight_status = brand.pop("testFlightStatus")
-if testflight is not None and not re.fullmatch(
-    r"https://testflight\.apple\.com/join/[A-Za-z0-9]+", testflight
-):
+if not re.fullmatch(r"https://testflight\.apple\.com/join/[A-Za-z0-9]+", testflight):
     raise SystemExit("Use the public Apple TestFlight join URL.")
+if not isinstance(testflight_open, bool):
+    raise SystemExit("testFlightOpen must be true or false: is Apple accepting new testers on the public link?")
+if not testflight_open and not testflight_status:
+    raise SystemExit("While the beta is closed, testFlightStatus must say so.")
 
 
 def beta(status_id: str) -> str:
-    """The TestFlight button and its notice; the page shows it in the hero and the close."""
-    if testflight is None:
-        return (
-            f'<button class="button" disabled aria-describedby="{status_id}">Get it on TestFlight</button>'
-            f'<p class="beta-status" id="{status_id}">Free public beta for iOS 18 or later, coming soon.</p>'
-        )
-    if not testflight_status:
-        return (
-            f'<a class="button" href="{testflight}" aria-describedby="{status_id}">Get it on TestFlight</a>'
-            f'<p class="beta-status" id="{status_id}">Free on iOS 18 or later while it is in beta.</p>'
-        )
-    return (
-        f'<a class="button" href="{testflight}" aria-describedby="{status_id}">Get it on TestFlight</a>'
-        f'<p class="beta-status" id="{status_id}">Free on iOS 18 or later. {html.escape(testflight_status)}</p>'
-    )
+    """The TestFlight action and its notice, shown in the hero and the close.
+
+    The button is a link only while Apple is accepting testers on the public invite
+    (`testFlightOpen`); the returning-visitor check compares that with Apple's own page.
+    """
+    status = html.escape(testflight_status or "Free while it is in beta.")
+    if testflight_open:
+        action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
+    else:
+        action = f'<button class="button" type="button" disabled data-testflight="closed" aria-describedby="{status_id}">Get it on TestFlight</button>'
+    return f'{action}<p class="beta-status" id="{status_id}">{status}</p>'
 
 
 # Every file the page loads is published under a name that carries a hash of its contents.
