@@ -26,8 +26,10 @@ extension DictationPipeline.Stages {
         DictationHistoryEntry(
             text: formatted,
             original: heard,
-            failedInstructions: commandFailures,
-            instructionNote: instructionFailure.map { "Instructions left out: \($0)" }
+            // A declined instruction is already named in the note.
+            failedInstructions: commandFailures.filter { instructionDecline?.instructions.contains($0) != true },
+            instructionNote: instructionDecline.map { InstructionWriter.declinedNote($0.instructions) }
+                ?? instructionFailure.map { "Instructions left out: \($0)" }
                 // An instruction such as "delete all that" may leave nothing; say so.
                 ?? (usedCommands && !spokenInstructions.isEmpty && formatted.isEmpty
                     ? "Your instructions left nothing to insert" : nil),

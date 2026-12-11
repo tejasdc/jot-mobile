@@ -516,7 +516,12 @@ final class RecordingWriter: OnDeviceWriting {
             run.output = output
             return output
         } catch {
-            run.error = error.localizedDescription
+            // The exact case, not Apple's sentence for it.
+            run.error = switch error {
+            case OnDeviceWriterError.declined(let errorCase): errorCase
+            case is OnDeviceWriterError: error.localizedDescription
+            default: "\(OnDeviceWriterError.errorCase(error)): \(error.localizedDescription)"
+            }
             throw error
         }
     }
@@ -527,6 +532,10 @@ final class RecordingWriter: OnDeviceWriting {
         for index in marked.indices {
             guard let output = marked[index].output else { continue }
             let input = marked[index].input
+            if InstructionWriter.isRefusal(output, to: input) {
+                marked[index].rejected = "\(OnDeviceWriterError.declinedReason) (\(InstructionWriter.refusalReply))"
+                continue
+            }
             marked[index].rejected = marked[index].purpose == .command
                 ? InstructionWriter.rejection(output, prompt: input)
                 : MyStyleRules.rejection(
@@ -563,9 +572,10 @@ extension DictationPipeline {
             $0.usedCommands = stages.usedCommands
             $0.commandFailures = stages.commandFailures
             $0.spokenInstructions = stages.spokenInstructions.isEmpty ? nil : stages.spokenInstructions
-            $0.instructionFailure = stages.instructionFailure
+            $0.instructionFailure = stages.instructionDecline.map { MyStyleFallback.declined($0).recorded }
+                ?? stages.instructionFailure
             $0.rewrittenInMyStyle = stages.rewritten
-            $0.styleFallback = stages.styleFallback?.reason
+            $0.styleFallback = stages.styleFallback?.recorded
             $0.translationFailed = stages.translationFailure != nil
             $0.pipelineMilliseconds = milliseconds
         }

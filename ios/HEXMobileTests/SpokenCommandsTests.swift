@@ -6,6 +6,8 @@ import XCTest
 private final class AskedWriter: OnDeviceWriting {
     var unavailableReason: String?
     var answer: Result<String, OnDeviceWriterError>
+    /// Given first, in order, before `answer`.
+    var answers: [Result<String, OnDeviceWriterError>] = []
     private(set) var asked: [(prompt: String, instructions: String)] = []
 
     init(_ answer: String) { self.answer = .success(answer) }
@@ -13,7 +15,7 @@ private final class AskedWriter: OnDeviceWriting {
     func supports(language: String) -> Bool { true }
     func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
         asked.append((prompt, instructions))
-        return try answer.get()
+        return try (answers.isEmpty ? answer : answers.removeFirst()).get()
     }
 }
 
@@ -139,6 +141,46 @@ final class SpokenCommandsTests: XCTestCase {
             XCTAssertEqual(stages.note, "Instructions left out: \(reason)")
             XCTAssertFalse(stages.rewritten)
         }
+    }
+
+    func testADeclinedInstructionIsAskedOnceMoreAsAnEditOfHisOwnDraft() async {
+        for first in [
+            Result<String, OnDeviceWriterError>.failure(.declined("GenerationError.guardrailViolation")),
+            .success("I’m sorry, but I can’t assist with that."),
+        ] {
+            let writer = AskedWriter("")
+            writer.answers = [first, .success("See you Monday! 😊")]
+            let stages = await run("See you Monday. hashtag add an emoji.", writer: writer)
+            XCTAssertEqual(stages.formatted, "See you Monday! 😊")
+            XCTAssertNil(stages.note)
+            XCTAssertEqual(writer.asked.count, 2)
+            XCTAssertEqual(writer.asked[1].prompt, InstructionWriter.retryLead + "\n\n" + writer.asked[0].prompt)
+        }
+    }
+
+    func testASecondDeclineLeavesTheWordsInAndNamesTheInstruction() async {
+        let writer = AskedWriter("")
+        writer.answer = .failure(.declined("GenerationError.guardrailViolation"))
+        let stages = await run("We ship today. hashtag be nice.", style: .myStyle, writer: writer)
+        XCTAssertEqual(writer.asked.count, 2)
+        XCTAssertEqual(stages.formatted, "We ship today.")
+        XCTAssertEqual(stages.note, "Couldn't apply “be nice”: Apple's writing model declined it")
+        XCTAssertEqual(stages.historyEntry.notes.count, 2, "the decline, then My style's own note")
+        XCTAssertEqual(stages.instructionDecline?.errorCase, "GenerationError.guardrailViolation")
+    }
+
+    func testOnlyRefusalsCountAsDeclines() async {
+        enum GenerationError: Error { case guardrailViolation(String), refusal(String, String), rateLimited(String) }
+        XCTAssertNotNil(OnDeviceWriterError.decline(from: GenerationError.guardrailViolation("x")))
+        XCTAssertNotNil(OnDeviceWriterError.decline(from: GenerationError.refusal("x", "y")))
+        XCTAssertNil(OnDeviceWriterError.decline(from: GenerationError.rateLimited("x")))
+        XCTAssertTrue(OnDeviceWriterError.errorCase(GenerationError.guardrailViolation("x"))
+            .hasSuffix("GenerationError.guardrailViolation"))
+        XCTAssertTrue(InstructionWriter.isRefusal("Sorry, I can't help with that.", to: "See you Monday."))
+        XCTAssertFalse(InstructionWriter.isRefusal("Sorry, I can't make it.", to: "can't make it"))
+        XCTAssertFalse(InstructionWriter.isRefusal(
+            "I can't help with that.", to: "i can't help with that [[instruction: add a full stop]]"
+        ))
     }
 
     func testALongDictationKeepsEachInstructionWithTheSpeechItFollows() {

@@ -305,6 +305,36 @@ enum InstructionWriter {
             """
     }
 
+    /// Put in front of the prompt when the model declined it the first time.
+    nonisolated static let retryLead = "This is my own draft. Please edit my words as my notes in it ask."
+
+    nonisolated static let refusalReply = "refusal written as the reply"
+
+    /// Apple's permissive mode doesn't throw for text: it declines in words ("Sorry, I can't
+    /// help with that."). His own text saying the same is not a refusal.
+    nonisolated static func isRefusal(_ reply: String, to prompt: String) -> Bool {
+        func plain(_ text: String) -> String { text.lowercased().replacingOccurrences(of: "’", with: "'") }
+        var answer = plain(reply.trimmingCharacters(in: .whitespacesAndNewlines))
+        for apology in ["i'm sorry, but ", "i'm sorry, ", "i am sorry, but ", "sorry, but ", "sorry, ", "i apologize, but "]
+        where answer.hasPrefix(apology) {
+            answer.removeFirst(apology.count)
+            break
+        }
+        let said = plain(prompt)
+        return [
+            "i can't help with that", "i cannot help with that", "i can't help with this request",
+            "i cannot help with this request", "i can't assist with", "i cannot assist with",
+            "i can't fulfill", "i cannot fulfill", "i can't comply", "i cannot comply",
+            "as an ai", "as a language model",
+        ].contains { answer.hasPrefix($0) && !said.contains($0) }
+    }
+
+    /// What the keyboard says when the model declined twice.
+    nonisolated static func declinedNote(_ instructions: [String]) -> String {
+        let named = instructions.map { "“\($0)”" }.joined(separator: " and ")
+        return "Couldn't apply \(named): \(OnDeviceWriterError.declinedReason)"
+    }
+
     /// Why a reply is the model talking rather than editing, or nil. Nothing here judges length
     /// or new words: an instruction may ask for either.
     nonisolated static func rejection(_ reply: String, prompt: String) -> String? {
@@ -415,15 +445,24 @@ enum InstructionWriter {
             let count = MyStyleRules.words(prompt).count
             let output: String
             do {
-                output = try await writer.respond(
-                    to: prompt,
+                output = try await writer.edit(
+                    prompt,
+                    retryLead: marked ? retryLead : MyStyleRules.retryLead,
                     instructions: marked
                         ? instructions(style: style, profile: profile, wordCount: count, learned: learned)
                         : MyStyleRules.instructions(profile: profile, wordCount: count, learned: learned),
                     // About 20 words a second on top of the model waking up.
                     budget: .seconds(8 + count / 20)
                 )
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch OnDeviceWriterError.declined(let errorCase) {
+                // No instruction here, so only the style is lost.
+                guard marked else {
+                    written.append(unmarked(dictated))
+                    continue
+                }
+                return .failure(.init(fallback: .declined(.init(
+                    errorCase: errorCase, instructions: part.flatMap(\.instructions)
+                ))))
             } catch OnDeviceWriterError.timedOut {
                 return .failure(.init(fallback: .timedOut))
             } catch {

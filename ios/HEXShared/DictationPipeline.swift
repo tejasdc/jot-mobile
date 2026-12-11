@@ -311,6 +311,8 @@ nonisolated struct DictationPipeline: Sendable {
         var spokenInstructions: [String] = []
         /// Why the instructions were left out.
         var instructionFailure: String?
+        /// Set when that was Apple's model refusing.
+        var instructionDecline: MyStyleFallback.Decline?
         var usedCommands = false
         /// Why My style went in as Polished.
         var styleFallback: MyStyleFallback?
@@ -426,6 +428,7 @@ nonisolated struct DictationPipeline: Sendable {
                 + Array(repeating: commandTrigger, count: split.bareMarkers),
             spokenInstructions: split.instructions,
             instructionFailure: instructed?.fallback?.reason,
+            instructionDecline: instructed?.fallback?.decline,
             usedCommands: split.hasMarkers,
             styleFallback: styleFallback,
             rewritten: rewrittenText != nil || (edited != nil && style == .myStyle)

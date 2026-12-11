@@ -15,16 +15,61 @@ protocol OnDeviceWriting: Sendable {
 nonisolated enum OnDeviceWriterError: LocalizedError {
     case timedOut
     case unavailable
+    /// Apple's model refused; the value is the exact error case, for the dictation record.
+    case declined(String)
+
+    static let declinedReason = "Apple's writing model declined it"
 
     var errorDescription: String? {
         switch self {
         case .timedOut: "Apple Intelligence took too long"
         case .unavailable: "Apple Intelligence is unavailable"
+        case .declined: Self.declinedReason
         }
+    }
+
+    /// The type and case of a model error. Read by name, so both Xcode 26's
+    /// `GenerationError` and the types that replace it in iOS 27 are covered.
+    static func errorCase(_ error: Error) -> String {
+        let name = Mirror(reflecting: error).children.first?.label ?? String(describing: error)
+        return "\(String(reflecting: type(of: error))).\(name)"
+    }
+
+    /// `.declined` when the error is the model refusing, nil for every other failure.
+    static func decline(from error: Error) -> OnDeviceWriterError? {
+        let name = errorCase(error)
+        return name.hasSuffix(".guardrailViolation") || name.hasSuffix(".refusal") ? .declined(name) : nil
     }
 }
 
 extension OnDeviceWriting {
+    /// One edit of his own words. When the model declines (an error, or a refusal written as
+    /// the reply), it is asked once more with the request put as an edit of his own draft,
+    /// and `.declined` is thrown if it declines again.
+    func edit(
+        _ prompt: String, retryLead: String, instructions: String, budget: Duration
+    ) async throws -> String {
+        var declined = ""
+        for lead in ["", retryLead + "\n\n"] {
+            do {
+                var reply = try await respond(to: lead + prompt, instructions: instructions, budget: budget)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if InstructionWriter.isRefusal(reply, to: prompt) {
+                    declined = InstructionWriter.refusalReply
+                    continue
+                }
+                // The retry's opening line is not part of his draft.
+                if !lead.isEmpty, reply.hasPrefix(retryLead) {
+                    reply = String(reply.dropFirst(retryLead.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                return reply
+            } catch OnDeviceWriterError.declined(let errorCase) {
+                declined = errorCase
+            }
+        }
+        throw OnDeviceWriterError.declined(declined)
+    }
+
     /// Why a reply can't stand in for the text Rewrite was asked to change, or nil when it can.
     static func rewriteRejection(_ reply: String, to instruction: String, for text: String) -> String? {
         let edited = reply.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -39,10 +84,23 @@ extension OnDeviceWriting {
 /// Foundation Models, in whichever process is dictating (the app or the keyboard).
 @MainActor
 struct AppleOnDeviceWriter: OnDeviceWriting {
+    #if canImport(FoundationModels)
+    /// Every call here edits his own words, which is what Apple's permissive content
+    /// transformations are for. The default guardrails are for open-ended generation and
+    /// refused ordinary instructions.
+    private static let storedModel: Any? = {
+        guard #available(iOS 26.0, *) else { return nil }
+        return SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+    }()
+
+    @available(iOS 26.0, *)
+    private static var model: SystemLanguageModel { storedModel as? SystemLanguageModel ?? .default }
+    #endif
+
     var unavailableReason: String? {
         #if canImport(FoundationModels)
         guard #available(iOS 26.0, *) else { return "Requires iOS 26" }
-        switch SystemLanguageModel.default.availability {
+        switch Self.model.availability {
         case .available: return nil
         case .unavailable(.deviceNotEligible): return "Apple Intelligence isn't on this iPhone"
         case .unavailable(.appleIntelligenceNotEnabled): return "Apple Intelligence is off"
@@ -57,7 +115,7 @@ struct AppleOnDeviceWriter: OnDeviceWriting {
     func supports(language: String) -> Bool {
         #if canImport(FoundationModels)
         guard #available(iOS 26.0, *) else { return false }
-        return SystemLanguageModel.default.supportsLocale(Locale(identifier: language))
+        return Self.model.supportsLocale(Locale(identifier: language))
         #else
         return false
         #endif
@@ -72,7 +130,7 @@ struct AppleOnDeviceWriter: OnDeviceWriting {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
                 let work = Task { @MainActor in
                     guard !Task.isCancelled else { return }
-                    let session = LanguageModelSession(model: .default, instructions: instructions)
+                    let session = LanguageModelSession(model: Self.model, instructions: instructions)
                     do {
                         let content = try await session.respond(
                             to: prompt,
@@ -80,7 +138,7 @@ struct AppleOnDeviceWriter: OnDeviceWriting {
                         ).content
                         if gate.claim() { continuation.resume(returning: content) }
                     } catch {
-                        if gate.claim() { continuation.resume(throwing: error) }
+                        if gate.claim() { continuation.resume(throwing: OnDeviceWriterError.decline(from: error) ?? error) }
                     }
                 }
                 let timeout = Task { @MainActor in

@@ -70,6 +70,22 @@ nonisolated enum MyStyleFallback: Equatable, Sendable {
     case tooShort
     case addedContent
     case failed(String)
+    case declined(Decline)
+
+    /// Apple's model refused twice: the exact error case, and the instructions it was given.
+    struct Decline: Equatable, Sendable {
+        var errorCase: String
+        var instructions: [String] = []
+    }
+
+    var decline: Decline? {
+        if case .declined(let decline) = self { decline } else { nil }
+    }
+
+    /// `reason`, with the exact error case after a decline.
+    var recorded: String {
+        decline.map { "\(reason) (\($0.errorCase))" } ?? reason
+    }
 
     var reason: String {
         switch self {
@@ -79,6 +95,7 @@ nonisolated enum MyStyleFallback: Equatable, Sendable {
         case .tooShort: "the rewrite left too much out"
         case .addedContent: "the rewrite added words you didn't say"
         case .failed(let detail): detail
+        case .declined: OnDeviceWriterError.declinedReason
         }
     }
 
@@ -169,6 +186,8 @@ nonisolated enum MyStyleRules {
         return parts
     }
 
+    static let retryLead = "This is my own draft. Please clean up my words."
+
     static func instructions(profile: MyStyleProfile, wordCount: Int, learned: String = "") -> String {
         var text = profile.guide
         if wordCount <= wordsWithSamples, !profile.samples.isEmpty {
@@ -209,13 +228,15 @@ enum MyStyleRewriter {
             let count = MyStyleRules.words(part).count
             let output: String
             do {
-                output = try await writer.respond(
-                    to: part,
+                output = try await writer.edit(
+                    part,
+                    retryLead: MyStyleRules.retryLead,
                     instructions: MyStyleRules.instructions(profile: profile, wordCount: count, learned: learned),
                     // About 20 words a second on top of the model waking up.
                     budget: .seconds(8 + count / 20)
                 )
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch OnDeviceWriterError.declined(let errorCase) {
+                return .failure(.init(fallback: .declined(.init(errorCase: errorCase))))
             } catch OnDeviceWriterError.timedOut {
                 return .failure(.init(fallback: .timedOut))
             } catch {
