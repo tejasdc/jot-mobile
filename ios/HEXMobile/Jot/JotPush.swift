@@ -76,6 +76,9 @@ enum JotPairing {
             URLQueryItem(name: "token", value: hex(token)),
             URLQueryItem(name: "environment", value: environment),
             URLQueryItem(name: "name", value: name),
+            // An older thnkr.ing service worker serves the app shell for plain /jot/pair;
+            // with app=gari it passes the request to the server's approval page.
+            URLQueryItem(name: "app", value: "gari"),
         ]
         return url.url!
     }
