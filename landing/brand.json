@@ -16,8 +16,8 @@
   "serif": "Georgia, serif",
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
-  "testFlightOpen": false,
-  "testFlightStatus": "Not open yet. The public beta opens after Apple’s review, and it will be free.",
+  "testFlightOpen": true,
+  "testFlightStatus": "Free while it’s in beta.",
   "stylesShot": "gari-keyboard-kannada-recording.png",
   "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar."
 }
