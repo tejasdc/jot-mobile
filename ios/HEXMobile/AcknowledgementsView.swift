@@ -48,7 +48,7 @@ struct AcknowledgementsView: View {
         Entry(
             title: "Hex",
             body: """
-            Jot is built on Hex for iPhone by Anomaly (github.com/anomalyco/hex). Notices \
+            Gari is built on Hex for iPhone by Anomaly (github.com/anomalyco/hex). Notices \
             below that name Hex describe work done there.
 
             MIT License

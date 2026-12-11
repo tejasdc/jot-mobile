@@ -16,7 +16,7 @@ struct WhatsNewSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("What's new in Jot")
+                Text("What's new in Gari")
                     .font(.title.weight(.semibold))
                     .tracking(-0.4)
                     .foregroundStyle(HexTheme.textBase)

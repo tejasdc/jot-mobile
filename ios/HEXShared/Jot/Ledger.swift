@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Jot's design language, "Ledger" (docs/design/brand-assets.md): ink ground, amber accent,
-/// hairline ruled paper, a serif "J." and monospaced, tracked capitals for the instrument's
+/// hairline ruled paper, a serif wordmark and monospaced, tracked capitals for the instrument's
 /// own words (REC, PROC, entry numbers, actions). Compiled into the app, the keyboard and
 /// the widgets, so there is one set of values.
 enum JotLedger {
@@ -53,14 +53,14 @@ enum JotLedger {
     }
 }
 
-/// "Jot." as the app signs it.
+/// "Gari." as the app signs it.
 struct JotWordmark: View {
     var font: Font = .system(.title2, design: .serif).weight(.bold)
 
     var body: some View {
-        (Text("Jot").foregroundColor(.white) + Text(".").foregroundColor(JotLedger.amber))
+        (Text("Gari").foregroundColor(.white) + Text(".").foregroundColor(JotLedger.amber))
             .font(font)
-            .accessibilityLabel("Jot")
+            .accessibilityLabel("Gari")
     }
 }
 
@@ -81,17 +81,25 @@ struct JotLedgerRules: View {
     }
 }
 
-/// The Jot mark at Hex's existing SwiftUI call sites.
+/// Gari's curled sheet and feather at Hex's existing SwiftUI mark call sites, always in its
+/// own colours; `coreColor` adds the recording dot.
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
     var coreColor: Color? = nil
 
     var body: some View {
-        (Text("J").foregroundColor(color) + Text(".").foregroundColor(coreColor ?? JotLedger.amber))
-            .font(.system(size: size * 1.05, weight: .bold, design: .serif))
-            .fixedSize()
+        Image("gari-mark")
+            .resizable()
+            .scaledToFit()
+            // The picture has clear space round the sheet.
+            .frame(width: size * 1.2, height: size * 1.2)
             .frame(width: size, height: size)
+            .overlay(alignment: .bottomTrailing) {
+                if let coreColor {
+                    Circle().fill(coreColor).frame(width: size * 0.28, height: size * 0.28)
+                }
+            }
             .accessibilityHidden(true)
     }
 }

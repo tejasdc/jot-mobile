@@ -10,11 +10,11 @@ struct HexDictationControl: ControlWidget {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: ToggleHexControlIntent()) {
                 Label("Dictate", systemImage: "waveform.badge.mic")
-                Text("Jot")
+                Text("Gari")
             }
             .tint(JotLedger.amber)
         }
-        .displayName("Dictate with Jot")
+        .displayName("Dictate with Gari")
         .description("Starts or finishes on-device dictation and copies the text.")
     }
 }

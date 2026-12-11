@@ -5,7 +5,7 @@ import Foundation
 /// controls can start or finish dictation in Hex.
 @available(iOS 18.0, *)
 nonisolated struct ToggleHexControlIntent: AppIntent {
-    static let title: LocalizedStringResource = "Dictate with Jot"
+    static let title: LocalizedStringResource = "Dictate with Gari"
     static let description = IntentDescription("Starts or finishes on-device dictation and copies the text.")
     @available(iOS 26.0, *)
     static let supportedModes: IntentModes = .foreground

@@ -121,13 +121,13 @@ struct TranslateDictationRow: View {
     /// Where the pair stands, said only for the pair Apple was asked about.
     @ViewBuilder private var state: some View {
         if spoken == nil {
-            note("Dictate once with the Jot keyboard, then check back here.")
+            note("Dictate once with the Gari keyboard, then check back here.")
         } else if let pair {
             if checked == pair, let status {
                 switch status {
                 case .installed where failure?.reason == .needsHexOpen:
                     // Before iOS 26 the session lives in Hex's window (TranslationSessionHost).
-                    note("On iOS 18, dictations translate only with Jot open.")
+                    note("On iOS 18, dictations translate only with Gari open.")
                 case .installed where failure?.reason == .failed:
                     // Apple's own pack is there but translating failed, as when its Translate
                     // app was removed.
@@ -149,7 +149,7 @@ struct TranslateDictationRow: View {
         } else {
             // You dictate in the target already: switch the dictation language from the
             // keyboard's Hex key to speak another one and paste in this one.
-            note("Change the spoken language from the Jot key.")
+            note("Change the spoken language from the Gari key.")
         }
     }
 
