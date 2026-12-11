@@ -1,4 +1,5 @@
 {
+ "HEXKeyboard/KeyboardLiveTyping.swift": 1,
  "HEXKeyboard/KeyboardLocalDictation.swift": 33,
  "HEXKeyboard/KeyboardParakeet.swift": 10,
  "HEXKeyboard/KeyboardViewController.swift": 20,
@@ -23,7 +24,7 @@
  "HEXShared/FullKeyboard/Engine/SuggestionWorker.swift": 1,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 32,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 8,
- "HEXShared/FullKeyboard/KeyboardStripView.swift": 4,
+ "HEXShared/FullKeyboard/KeyboardStripView.swift": 6,
  "HEXShared/FullKeyboard/View/FullKeyboardView+FullAccess.swift": 2,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Vocabulary.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView.swift": 12,

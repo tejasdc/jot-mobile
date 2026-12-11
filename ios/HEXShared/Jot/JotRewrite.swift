@@ -69,6 +69,8 @@ final class JotRewrite {
     /// Set by the keyboard: applies instructions spoken with no words of their own (the language
     /// they were heard in, and their record) to writing already in the field.
     var reviseField: (([String], String, UUID?) -> Void)?
+    /// Set by the keyboard: shows what a change replaced and what replaced it, for a moment.
+    var showChange: ((String, String) -> Void)?
     /// True while the cursor is walking through a long text; nothing else may change it then.
     private(set) var isReplacing = false
 
@@ -149,7 +151,9 @@ final class JotRewrite {
         if let id = UUID(uuidString: resultID),
            let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }),
            let before = entry.beforeInstructions, !entry.text.isEmpty, text.contains(entry.text) {
-            JotChangeLog(defaults: defaults).record(text: text, original: text.replacingOccurrences(of: entry.text, with: before))
+            let original = text.replacingOccurrences(of: entry.text, with: before)
+            JotChangeLog(defaults: defaults).record(text: text, original: original)
+            showChange?(original, text)
         }
         remember(JotLastDictation(record: UUID(uuidString: resultID), text: text, before: before, after: after))
     }

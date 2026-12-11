@@ -70,7 +70,7 @@ final class KeyboardLiveTyping {
         }
         guard let typing, !typing.stopped, !confirming, !checkSent() else { return }
         heard = transcript.text
-        typing.show(transcript.text)
+        typing.show(SpokenCommands.writing(in: transcript.text))
         if typing.stopped {
             KeyboardProbeLog.shared.write("live: the field changed, stopped typing")
         }

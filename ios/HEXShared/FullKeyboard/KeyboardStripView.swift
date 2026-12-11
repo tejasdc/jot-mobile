@@ -788,6 +788,8 @@ struct KeyboardStripNotice: Equatable {
     let button: String
     /// An ✕ at the end away from the chip that puts the notice away for good (`onDismissNotice`).
     var dismissible = false
+    /// A change shown in place (`JotChangeNote`): struck-out words and their replacements.
+    var attributedTitle: NSAttributedString?
 }
 
 /// What the Hex key shows without Full Access: dictation needs Allow Full Access, where to
@@ -859,6 +861,7 @@ final class FullAccessHintView: UIView {
     /// Shows `notice` in place of the Full Access words.
     func show(_ notice: KeyboardStripNotice) {
         titleLabel.text = notice.title
+        if let attributed = notice.attributedTitle { titleLabel.attributedText = attributed }
         // A notice without a second line may take two for its one.
         titleLabel.numberOfLines = notice.detail.isEmpty ? 2 : 1
         pathLabel.text = notice.detail

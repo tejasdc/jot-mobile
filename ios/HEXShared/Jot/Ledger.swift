@@ -17,6 +17,14 @@ enum JotLedger {
     static let amber = color(amberHex)
     static let rule = Color.white.opacity(0.07)
 
+    /// The margin ink: what he says about his writing (the mark and its instruction) shows in
+    /// it, apart from the writing. The feather's amber on a dark keyboard, a red-brown on a
+    /// light one, where amber would not read.
+    static let marginInkHex: UInt32 = 0xB5532A
+    static let marginInkUI = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? uiColor(amberHex) : uiColor(marginInkHex)
+    }
+
     static let inkUI = uiColor(inkHex)
     static let amberUI = uiColor(amberHex)
 

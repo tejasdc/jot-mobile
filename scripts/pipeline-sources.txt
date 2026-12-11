@@ -24,3 +24,4 @@ ios/HEXShared/Jot/JotHiddenRecording.swift
 ios/HEXShared/Jot/JotCodeStore.swift
 ios/HEXShared/Jot/SpokenMark.swift
 ios/HEXShared/Jot/JotChangeLog.swift
+ios/HEXShared/Jot/JotChangeMarks.swift

@@ -124,6 +124,13 @@ nonisolated enum SpokenCommands {
         return (tagged, await refine?(tagged) ?? tagged)
     }
 
+    /// What reaches the app's text field while he speaks with type-as-I-speak on: the writing
+    /// without the marks and their instructions, which are only shown in the preview's margin.
+    static func writing(in transcript: String, trigger: String = SpokenCommandSettings().trigger) -> String {
+        let split = split(transcript, trigger: trigger)
+        return split.hasMarkers ? split.dictated : transcript
+    }
+
     /// The stretches of `transcript` that are commands (command word through instruction), for
     /// live words to mark while speaking.
     static func commandRanges(in transcript: String, trigger: String) -> [Range<String.Index>] {

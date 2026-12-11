@@ -311,6 +311,7 @@ extension FullKeyboardView {
     ) {
         JotRewrite.shared.wrote(text, over: original, last: last, rewrite: entry, records: ids)
         showJotNote(nil)
+        showJotChange(old: original, new: text)
         didInsertDictation(text, before: before, after: after)
     }
 
@@ -353,7 +354,16 @@ extension FullKeyboardView {
         refreshStrip()
     }
 
+    /// Shows `new` in place of `old` for a moment (`JotChangeNote`).
+    func showJotChange(old: String, new: String) {
+        guard model.hasFullAccess else { return }
+        JotChangeNote.shared.show(old: old, new: new) { [weak self] in self?.refreshStrip() }
+    }
+
     var jotNotice: KeyboardStripNotice? {
+        if model.hasFullAccess, let change = JotChangeNote.shared.current {
+            return KeyboardStripNotice(title: change.string, detail: "", button: "", dismissible: true, attributedTitle: change)
+        }
         guard model.hasFullAccess, let note = model.jotNote else { return nil }
         return KeyboardStripNotice(title: note, detail: "", button: "", dismissible: true)
     }
