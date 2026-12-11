@@ -124,7 +124,7 @@ nonisolated final class SuggestionWorker: @unchecked Sendable {
             // the keyboard crashes (SIGSEGV in _controllerState). Queue twice, to land behind
             // a replacement that arrived while the main thread was busy.
             DispatchQueue.main.async { [self] in
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [self] in
                     MainActor.assumeIsolated {
                         guard isCurrent(ticket) else { return }
                         completion(result)
