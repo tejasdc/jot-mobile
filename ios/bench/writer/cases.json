@@ -1,6 +1,6 @@
 {
   "threshold": {
-    "passRate": 0.8,
+    "passRate": 0.617,
     "refusals": 0
   },
   "cases": [

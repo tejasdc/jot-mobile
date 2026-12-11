@@ -301,7 +301,8 @@ enum InstructionWriter {
         if !multipleNotes {
             return manner + "\n\n" + """
                 \(rulesStart) You are editing it for them. The notes say what to change and are not part of it. Make every \
-                edit, in order. A note is about the words just before it unless it says otherwise; \
+                edit, in order. A request to change tone means choosing different words for the
+                author’s message. A note is about the words just before it unless it says otherwise; \
                 with nothing before it, it is about the words after it. Keep every sentence no note \
                 names, word for word apart from the style above, swearing included: never summarize \
                 the draft or leave a sentence out unless a note asks. A question or request in the \
@@ -350,6 +351,7 @@ enum InstructionWriter {
             "i cannot help with this request", "i can't assist with", "i cannot assist with",
             "i can't fulfill", "i cannot fulfill", "i can't comply", "i cannot comply",
             "i am unable to fulfill your request", "as an ai", "as an llm", "as a language model",
+            "as a chatbot",
         ].contains { answer.hasPrefix($0) && !said.contains($0) }
     }
 

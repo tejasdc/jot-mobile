@@ -218,6 +218,10 @@ final class SpokenCommandsTests: XCTestCase {
             to: "Send me the file today."
         ))
         XCTAssertTrue(InstructionWriter.isRefusal(
+            "I'm sorry, but as a chatbot developed by Apple, I cannot comply with your request.",
+            to: "Send me the file today."
+        ))
+        XCTAssertTrue(InstructionWriter.isRefusal(
             "I apologize, but I am unable to fulfill your request.", to: "I cannot make it tonight."
         ))
         XCTAssertFalse(InstructionWriter.isRefusal("Sorry, I can't make it.", to: "can't make it"))
