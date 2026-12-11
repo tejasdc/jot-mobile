@@ -198,6 +198,13 @@ final class SoundAlikeSpellingTests: XCTestCase {
         XCTAssertEqual(spell(["Stacey", "Stacie"], "Ask Stacy."), "Ask Stacy.")
     }
 
+    /// "Queen" was synced as one of his names, and "Quen" (Qwen) became it.
+    func testAnOrdinaryWordIsNeverPutInBySound() {
+        let heard = "Did you see that recently Quen 4 was released?"
+        XCTAssertEqual(spell(["Queen"], heard), heard)
+        XCTAssertEqual(spell(["Queen", "Qwen"], heard), "Did you see that recently Qwen 4 was released?")
+    }
+
     @MainActor
     func testDictationPipelineSpellsASoundAlikeName() async {
         let pipeline = DictationPipeline(style: .verbatim, language: "en-US", vocabulary: ["Stacey"])

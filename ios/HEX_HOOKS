@@ -29,6 +29,7 @@
  "HEXShared/KeyboardSurface+ViewModel.swift": 3,
  "HEXShared/KeyboardSurface.swift": 4,
  "HEXShared/LiveWordsView.swift": 3,
+ "HEXShared/Spelling/SoundAlikeSpelling.swift": 2,
  "README.md": 1,
  "scripts/motion-capture.sh": 1
 }

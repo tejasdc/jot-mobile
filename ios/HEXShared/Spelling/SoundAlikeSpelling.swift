@@ -52,7 +52,7 @@ nonisolated enum SoundAlikeSpelling {
         init?(_ term: String) {
             let trimmed = term.trimmingCharacters(in: .whitespaces)
             guard trimmed.count >= 3, trimmed.allSatisfy(\.isLetter),
-                  trimmed.first?.isUppercase == true else { return nil }
+                  trimmed.first?.isUppercase == true, !JotEnglishWords.isOrdinary(trimmed) else { return nil }
             text = trimmed
             letters = SoundAlikeSpelling.letters(trimmed)
             guard letters.count >= 3 else { return nil }
@@ -169,7 +169,9 @@ nonisolated enum SoundAlikeSpelling {
         let syllables: Int
 
         init(_ word: String) {
-            let w = Array(SoundAlikeSpelling.letters(word))
+            var w = Array(SoundAlikeSpelling.letters(word))
+            // A word's opening "qu" is said "kw" ("Quen" is "Qwen").
+            if w.count > 2, w[0] == "q", w[1] == "u", isVowel(w[2]) { w[1] = "w" }
             consonants = SoundAlikeSpelling.consonants(w)
             var start = 0
             while start < w.count, !(isVowel(w[start]) || (w[start] == "y" && start > 0)) { start += 1 }

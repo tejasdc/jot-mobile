@@ -50,6 +50,9 @@ struct WordReplacementsSettings {
 enum VocabularySpelling {
     static func apply(_ vocabulary: [String], to text: String) -> String { text }
 }
-enum SoundAlikeSpelling {
-    static func apply(_ vocabulary: [String], to text: String, language: String) -> String { text }
+
+// The compressed word-list format needs Apple's Compression; English's list is plain text.
+nonisolated struct CompactValidWords {
+    init?(base: UnsafePointer<UInt8>, byteCount: Int) { return nil }
+    func contains(_ word: String) -> Bool { false }
 }

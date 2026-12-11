@@ -44,8 +44,17 @@ cp "$ios"/DictationPipeline.swift \
   "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$ios"/Jot/JotHiddenText.swift "$ios"/Jot/JotClipboardText.swift \
   "$repo"/ios/HEXMobile/Jot/DictationUploadQueue.swift "$repo"/ios/HEXMobile/Jot/DictationUploadAudio.swift \
   "$ios"/DictationEditInference.swift "$ios"/DictationEditTracker.swift "$ios"/Jot/JotWordDiff.swift "$ios"/Jot/JotDictationCopy.swift "$src/"
-cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$tests/"
+cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyDictationTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$tests/"
 cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
+# Sound-alike spelling runs for real, with the keyboard's list of names. The word list's file
+# goes on to the autocorrect engine's use of it, which stays out.
+cp "$ios"/Spelling/SoundAlikeSpelling.swift "$ios"/Spelling/HexWordList.swift "$ios"/Jot/JotEnglishWords.swift "$src/"
+sed -i "/^\/\/\/ A language's own words/,\$d" "$src/HexWordList.swift"
+cp "$repo/ios/HEXKeyboard/TypingModel/en.names" "$work/en.names"
+sed -i 's|if let url = Bundle.main.url(forResource: "en", withExtension: "names") { return url }|if true { return URL(fileURLWithPath: "/work/en.names") }|' "$src/JotEnglishWords.swift"
+{ printf 'import XCTest\n@testable import HEX\n'
+  awk '/^final class SoundAlikeSpellingTests/,/^}/' "$repo/ios/HEXMobileTests/CustomVocabularyTests.swift"
+} > "$tests/SoundAlikeSpellingTests.swift"
 # Linux XCTest can't run a synchronous main-actor test.
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift
 
