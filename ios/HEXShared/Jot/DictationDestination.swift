@@ -4,9 +4,11 @@ import Foundation
 ///
 /// iOS never tells a keyboard which app it is in. It shows the text box's own settings (the
 /// return key, the keyboard type, the content type) and the text around the cursor, so Jot
-/// reads those, and remembers the destination he picks for a box with the same settings.
+/// reads those, and remembers the destination he picks for a box with the same settings. The
+/// destination also names the occasion My style writes for (`WritingRegister`); Notes is only
+/// ever his choice, never a guess.
 enum DictationDestination: String, CaseIterable, Sendable {
-    case automatic, email, chat, plain
+    case automatic, email, chat, plain, notes
 
     var title: String {
         switch self {
@@ -14,6 +16,7 @@ enum DictationDestination: String, CaseIterable, Sendable {
         case .email: String(localized: "Format: Email")
         case .chat: String(localized: "Format: Chat")
         case .plain: String(localized: "Format: As spoken")
+        case .notes: String(localized: "Format: Notes")
         }
     }
 
@@ -60,7 +63,7 @@ enum DictationDestination: String, CaseIterable, Sendable {
 
     static func format(_ text: String, as destination: DictationDestination) -> String {
         switch destination {
-        case .automatic, .plain: text
+        case .automatic, .plain, .notes: text
         case .chat: chat(text)
         case .email: email(text)
         }

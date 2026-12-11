@@ -147,13 +147,18 @@ final class JotRewrite {
     /// A dictation went in: on its record, and kept as what Rewrite changes with no selection.
     func inserted(_ resultID: String, text: String, before: String, after: String, destination: String) {
         records.inserted(resultID, text: text, destination: destination)
-        // Spoken edits inside this dictation: History holds the words before them.
+        // What was said about this dictation while speaking it: History holds it by the id.
         if let id = UUID(uuidString: resultID),
-           let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }),
-           let before = entry.beforeInstructions, !entry.text.isEmpty, text.contains(entry.text) {
-            let original = text.replacingOccurrences(of: entry.text, with: before)
-            JotChangeLog(defaults: defaults).record(text: text, original: original)
-            showChange?(original, text)
+           let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }) {
+            if let earlier = entry.beforeInstructions, !entry.text.isEmpty, text.contains(entry.text) {
+                let original = text.replacingOccurrences(of: entry.text, with: earlier)
+                JotChangeLog(defaults: defaults).record(text: text, original: original)
+                showChange?(original, text)
+            }
+            let here = JotLastDictation(record: id, text: text, before: before, after: after)
+            for mark in entry.bookmarks ?? [] where text.contains(mark.paragraph) {
+                JotBookmarks(defaults: defaults).save(mark, in: here)
+            }
         }
         remember(JotLastDictation(record: UUID(uuidString: resultID), text: text, before: before, after: after))
     }

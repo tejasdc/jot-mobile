@@ -547,6 +547,8 @@ enum InstructionWriter {
         }
         var draft = Draft(split.segments)
         for (passage, note) in draft.notes {
+            // A bookmark names a paragraph; it changes no words, so the model never sees it.
+            if case .mark? = SpokenMark.bookmark(note) { continue }
             guard let target = selection(in: draft, note: note, passage: passage, thatMeansSentence: thatMeansSentence) else {
                 return .failure(.init(fallback: .failed("the text named in the edit wasn't found")))
             }

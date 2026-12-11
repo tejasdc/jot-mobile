@@ -11,9 +11,14 @@ nonisolated struct MyStyleProfile: Equatable, Sendable {
 
     static var seed: MyStyleProfile { MyStyleProfile(guide: seedGuide, samples: seedSamples) }
 
-    static func current(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) -> MyStyleProfile {
-        MyStyleProfile(
-            guide: defaults?.string(forKey: guideKey) ?? seedGuide,
+    /// His guide, with what the occasion adds to it (`WritingRegister`).
+    static func current(
+        register: WritingRegister = .normal, defaults: UserDefaults? = KeyboardBridge.sharedDefaults
+    ) -> MyStyleProfile {
+        let guide = defaults?.string(forKey: guideKey) ?? seedGuide
+        let occasion = register.guide(defaults: defaults)
+        return MyStyleProfile(
+            guide: occasion.isEmpty ? guide : guide + "\n\n" + occasion,
             samples: defaults?.string(forKey: samplesKey) ?? seedSamples
         )
     }
@@ -266,7 +271,7 @@ extension DictationPipeline {
             return (nil, nil)
         }
         let spokenMarks = TranscriptFormatter.spoken(text, formatLists, spokenPunctuation, language)
-        switch await MyStyleRewriter.rewrite(spokenMarks, language: language, writer: writer) {
+        switch await MyStyleRewriter.rewrite(spokenMarks, language: language, writer: writer, profile: .current(register: register)) {
         case .success(let rewritten): return (rewritten, nil)
         case .failure(let error): return (nil, error.fallback)
         }

@@ -433,4 +433,63 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(log.changes.count, JotChangeLog.limit)
         XCTAssertEqual(log.changes.first?.text, "new \(JotChangeLog.limit + 2)")
     }
+
+    func testOnlyTheWritingReachesTheFieldWhileTypingAsISpeak() {
+        XCTAssertEqual(SpokenCommands.writing(in: "Meet at noon. hashtag make that shor", trigger: "hashtag"), "Meet at noon.")
+        XCTAssertEqual(SpokenCommands.writing(in: "Meet at noon.", trigger: "hashtag"), "Meet at noon.")
+        XCTAssertEqual(
+            SpokenCommands.writing(in: "Meet at noon. hashtag shorter back to text, then go.", trigger: "hashtag"),
+            "Meet at noon. then go."
+        )
+        XCTAssertEqual(SpokenCommands.writing(in: "Meet. hashtag shorter", trigger: ""), "Meet. hashtag shorter")
+    }
+
+    func testAChangeShowsWhatWasStruckOutAndWhatTookItsPlace() {
+        let pieces = JotChangeMarks.pieces(old: "We meet Tuesday at noon.", new: "We meet Thursday at noon.")
+        XCTAssertEqual(pieces, [
+            .init(text: "We meet", kind: .kept), .init(text: "Tuesday", kind: .removed),
+            .init(text: "Thursday", kind: .added), .init(text: "at noon.", kind: .kept),
+        ])
+        XCTAssertNil(JotChangeMarks.pieces(old: "Same words.", new: "Same  words."))
+        XCTAssertNil(JotChangeMarks.pieces(old: String(repeating: "a ", count: 200), new: "b"))
+        let shorter = JotChangeMarks.pieces(old: "Bring the deck. Also the printer.", new: "Bring the deck.")
+        XCTAssertEqual(shorter?.last, .init(text: "Also the printer.", kind: .removed))
+    }
+
+    func testBookmarksAreSpokenAsMarkAndGoBack() {
+        XCTAssertEqual(SpokenMark.bookmark("mark this paragraph"), .mark(name: nil))
+        XCTAssertEqual(SpokenMark.bookmark("Mark this paragraph as the plan."), .mark(name: "plan"))
+        XCTAssertEqual(
+            SpokenMark.bookmark("go back to the marked paragraph and make it shorter"),
+            .goBack(name: nil, then: "make it shorter")
+        )
+        XCTAssertEqual(
+            SpokenMark.bookmark("Go back to the plan paragraph, add a date"),
+            .goBack(name: "plan", then: "add a date")
+        )
+        XCTAssertEqual(SpokenMark.bookmark("go back to the marked paragraph"), .goBack(name: nil, then: ""))
+        XCTAssertNil(SpokenMark.bookmark("make that shorter"))
+    }
+
+    func testMarkingAParagraphInADictationChangesNoWordsAndCallsNoModel() async {
+        let writer = AskedWriter("unused")
+        let result = await run("Plan the trip for May. Book the flights early. hashtag mark this paragraph as the plan.", writer: writer)
+        XCTAssertEqual(result.formatted, "Plan the trip for May. Book the flights early.")
+        XCTAssertEqual(result.bookmarks, [JotBookmarkMark(name: "plan", paragraph: "Plan the trip for May. Book the flights early.")])
+        XCTAssertTrue(writer.asked.isEmpty)
+    }
+
+    func testBookmarksAreFoundByNameAndByTheParagraphTheyWereSaidAbout() {
+        let marks = JotBookmarks(defaults: UserDefaults(suiteName: UUID().uuidString))
+        let dictation = JotLastDictation(record: nil, text: "One.\nTwo.", before: "", after: "")
+        marks.save(JotBookmarkMark(name: "plan", paragraph: "One."), in: dictation)
+        marks.save(JotBookmarkMark(name: nil, paragraph: "Two."), in: dictation)
+        XCTAssertEqual(marks.find("plan")?.paragraph, "One.")
+        XCTAssertEqual(marks.find(nil)?.paragraph, "Two.")
+        XCTAssertNil(marks.find("budget"))
+        let text = "We should book flights in April.\nThe hotel needs a deposit by June."
+        XCTAssertEqual(JotBookmarks.paragraph(of: text, matching: "The hotel needs a deposit"), "The hotel needs a deposit by June.")
+        XCTAssertNil(JotBookmarks.paragraph(of: text, matching: "something unrelated entirely"))
+        XCTAssertEqual(JotBookmarks.paragraph(of: "Only one paragraph.", matching: "anything"), "Only one paragraph.")
+    }
 }

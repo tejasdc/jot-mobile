@@ -170,6 +170,8 @@ nonisolated struct DictationPipeline: Sendable {
     var translationEngine: TranslationEngine?
     /// The word that starts a spoken command; empty turns commands off.
     var commandTrigger = ""
+    /// The occasion My style writes for (`WritingRegister`).
+    var register = WritingRegister.normal
     /// Apple's on-device model for commands and My style; nil is Apple's. Tests stand in for it.
     var writer: (any OnDeviceWriting)?
 
@@ -189,6 +191,7 @@ nonisolated struct DictationPipeline: Sendable {
         var greeklish = false
         var endsWithPeriod = true
         var commandTrigger = ""
+        var register = WritingRegister.normal
 
         /// Custom vocabulary plus the learned fixes' meant words, for speech recognition hints.
         var recognitionHints: [String] {
@@ -208,7 +211,8 @@ nonisolated struct DictationPipeline: Sendable {
             hinglish: HinglishSettings = HinglishSettings(),
             greeklish: GreeklishSettings = GreeklishSettings(),
             period: DictationPeriodSettings = DictationPeriodSettings(),
-            commands: SpokenCommandSettings = SpokenCommandSettings()
+            commands: SpokenCommandSettings = SpokenCommandSettings(),
+            register: WritingRegister = WritingRegister.current()
         ) -> Preferences {
             Preferences(
                 style: style,
@@ -223,7 +227,8 @@ nonisolated struct DictationPipeline: Sendable {
                 hinglish: hinglish.isEnabled,
                 greeklish: greeklish.isEnabled,
                 endsWithPeriod: period.isEnabled,
-                commandTrigger: commands.trigger
+                commandTrigger: commands.trigger,
+                register: register
             )
         }
     }
@@ -244,6 +249,7 @@ nonisolated struct DictationPipeline: Sendable {
         endsWithPeriod: Bool = true,
         translationEngine: TranslationEngine? = nil,
         commandTrigger: String = "",
+        register: WritingRegister = .normal,
         writer: (any OnDeviceWriting)? = nil
     ) {
         self.style = style
@@ -261,6 +267,7 @@ nonisolated struct DictationPipeline: Sendable {
         self.endsWithPeriod = endsWithPeriod
         self.translationEngine = translationEngine
         self.commandTrigger = commandTrigger
+        self.register = register
         self.writer = writer
     }
 
@@ -284,7 +291,8 @@ nonisolated struct DictationPipeline: Sendable {
             greeklish: preferences.greeklish,
             endsWithPeriod: preferences.endsWithPeriod,
             translationEngine: translationEngine,
-            commandTrigger: preferences.commandTrigger
+            commandTrigger: preferences.commandTrigger,
+            register: preferences.register
         )
     }
 
@@ -316,6 +324,8 @@ nonisolated struct DictationPipeline: Sendable {
         /// With spoken edits applied, the same words as they were before the edits, formatted
         /// the same way: what "keep the original" puts back.
         var beforeInstructions: String?
+        /// Paragraphs he marked in this dictation ("mark this paragraph as the plan").
+        var bookmarks: [JotBookmarkMark] = []
         /// Why the instructions were left out.
         var instructionFailure: String?
         /// Set when that was Apple's model refusing.
@@ -439,6 +449,13 @@ nonisolated struct DictationPipeline: Sendable {
             spokenInstructions: split.instructions,
             unplaced: unplaced,
             beforeInstructions: edited == nil ? nil : format(split.dictated, language: formatLanguage),
+            bookmarks: split.segments.flatMap { segment in
+                segment.instructions.compactMap { note -> JotBookmarkMark? in
+                    guard case .mark(let name)? = SpokenMark.bookmark(note),
+                          let paragraph = JotBookmarks.paragraph(of: formatted, matching: segment.speech) else { return nil }
+                    return JotBookmarkMark(name: name, paragraph: paragraph)
+                }
+            },
             instructionFailure: instructed?.fallback?.reason,
             instructionDecline: instructed?.fallback?.decline,
             usedCommands: split.hasMarkers,

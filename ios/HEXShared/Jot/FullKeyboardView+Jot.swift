@@ -157,8 +157,8 @@ extension FullKeyboardView {
 
     /// Where the last dictation is from the cursor. A nil plan: the field shows only its end,
     /// so it is checked by walking back through it before it is replaced.
-    private func lastDictationSpot() -> Result<(last: JotLastDictation, plan: DictationUndo.Plan?), JotRewriteRefusal> {
-        guard let last = JotRewrite.shared.currentDictation else { return .failure(.nothingToRewrite) }
+    private func lastDictationSpot(of target: JotLastDictation? = nil) -> Result<(last: JotLastDictation, plan: DictationUndo.Plan?), JotRewriteRefusal> {
+        guard let last = target ?? JotRewrite.shared.currentDictation else { return .failure(.nothingToRewrite) }
         let before = engine.target.documentContextBeforeInput ?? ""
         let after = engine.target.documentContextAfterInput ?? ""
         let selected = engine.target.selectedText
@@ -185,6 +185,9 @@ extension FullKeyboardView {
         guard !JotRewrite.shared.isReplacing else { return }
         engine.commitHangulComposition()
         engine.clearPendingSelectionDictation()
+        if let bookmark = instructions.first.flatMap(SpokenMark.bookmark) {
+            return reviseBookmarked(bookmark, language: language, record: record)
+        }
         let selected = engine.target.selectedText
         let selection = selected.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         var last: JotLastDictation?
@@ -213,9 +216,37 @@ extension FullKeyboardView {
         )
     }
 
+    /// "Mark this paragraph [as the plan]" remembers the last dictation's last paragraph;
+    /// "go back to the marked paragraph and …" changes that paragraph where it stands.
+    private func reviseBookmarked(_ bookmark: SpokenMark.Bookmark, language: String, record: UUID?) {
+        switch bookmark {
+        case .mark(let name):
+            guard case .success(let spot) = lastDictationSpot(),
+                  let paragraph = spot.last.text.components(separatedBy: "\n")
+                    .last(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+            else { return showJotNote("Nothing to mark. Dictate a paragraph first") }
+            JotBookmarks().save(JotBookmarkMark(name: name, paragraph: paragraph), in: spot.last)
+            showJotNote(name.map { "Marked this paragraph as “\($0)”" } ?? "Marked this paragraph")
+        case .goBack(let name, let then):
+            guard let marked = JotBookmarks().find(name) else {
+                return showJotNote(name.map { "No paragraph marked “\($0)”" } ?? "No paragraph is marked yet")
+            }
+            guard !then.isEmpty else { return showJotNote("Say what to change in it, after “go back to the marked paragraph and”") }
+            if let reason = AppleOnDeviceWriter().unavailableReason { return showJotNote("Can't revise: \(reason)") }
+            guard case .success = lastDictationSpot(of: marked.dictation) else {
+                return showJotNote("The marked paragraph isn't here as Gari wrote it")
+            }
+            rewrite(
+                selection: nil, last: marked.dictation,
+                following: JotRewrite.Instruction(text: then, language: language, record: record),
+                in: engine.target.documentIdentifier, within: marked.paragraph
+            )
+        }
+    }
+
     private func rewrite(
         selection: String?, last: JotLastDictation?, following instruction: JotRewrite.Instruction, in document: UUID?,
-        restoring original: String? = nil
+        restoring original: String? = nil, within paragraph: String? = nil
     ) {
         guard let input = selection ?? last?.text else { return }
         showJotNote(original == nil ? "Rewriting…" : "Putting the original back…")
@@ -228,7 +259,7 @@ extension FullKeyboardView {
                 result = (original, nil, nil)
             } else {
                 result = await AppleOnDeviceWriter().revise(
-                    input.trimmingCharacters(in: .whitespacesAndNewlines),
+                    (paragraph ?? input).trimmingCharacters(in: .whitespacesAndNewlines),
                     following: instruction.text, language: instruction.language, style: .polished
                 )
             }
@@ -256,7 +287,15 @@ extension FullKeyboardView {
             guard self.engine.target.documentIdentifier == document else {
                 return refuse(moved, note: "You moved to another box, so nothing was rewritten")
             }
-            let replacement = JotRewrite.replacement(output, for: input)
+            // A marked paragraph changes where it stands; the rest of its dictation is untouched.
+            var whole = output
+            if let paragraph {
+                guard let range = input.range(of: paragraph) else {
+                    return refuse(moved, note: "The marked paragraph isn't here as Gari wrote it")
+                }
+                whole = input.replacingCharacters(in: range, with: JotRewrite.replacement(output, for: paragraph))
+            }
+            let replacement = JotRewrite.replacement(whole, for: input)
             if let selection {
                 guard self.engine.target.selectedText == selection else {
                     return refuse(moved, note: "The selection changed, so nothing was rewritten")
@@ -267,7 +306,7 @@ extension FullKeyboardView {
                 self.engine.target.insertText(replacement)
                 self.showRewritten(replacement, over: input, before: before, after: after, last: nil, entry: entry, ids: ids)
             } else {
-                switch self.lastDictationSpot() {
+                switch self.lastDictationSpot(of: paragraph == nil ? nil : last) {
                 case .failure(let refusal):
                     refuse(moved, note: refusal.note)
                 case .success(let spot):
