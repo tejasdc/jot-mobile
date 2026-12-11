@@ -40,6 +40,7 @@ extension FullKeyboardView {
     }
 
     func pasteFromClipboard() {
+        if stripOffer?.jotCodeTitle != nil { return jotTypeCode() }
         if stripOffer == .dictation {
             keyFeedback()
             typingLog?.ui("paste_dictation")

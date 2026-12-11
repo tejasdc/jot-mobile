@@ -35,6 +35,8 @@ targets:
         embed: true
       - target: HEXWidgets
         embed: true
+      - target: HEXNotifications
+        embed: true
     info:
       path: HEXMobile/Info.plist
       properties:
@@ -178,6 +180,35 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.jot.mobile.Jot.Widget
         PRODUCT_NAME: HEXWidgets
+        SKIP_INSTALL: YES
+  # Jot: opens the sealed verification codes his server pushes and leaves them for the keyboard.
+  HEXNotifications:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HEXNotifications
+      - HEXShared/Jot/JotCodeStore.swift
+      - HEXShared/Jot/JotCodeSeal.swift
+    info:
+      path: HEXNotifications/Info.plist
+      properties:
+        CFBundleDisplayName: Gari
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: HEXNotifications/HEXNotifications.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 7
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 0.2.0
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.jot.mobile.Jot.Notifications
+        PRODUCT_NAME: HEXNotifications
         SKIP_INSTALL: YES
   HEXMobileTests:
     type: bundle.unit-test

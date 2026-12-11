@@ -882,6 +882,7 @@ final class KeyboardViewController: UIInputViewController {
                 self?.allowsKeyHaptics ?? false
             }
             keyboard.onTextEdit = { [weak self] in self?.observeDictationEdits(fromKeys: true) }
+            JotCodes.shared.willType = { [weak self] in self?.logDictationEdits.finish(self?.editContext); self?.dictationEdits.finish(self?.editContext) }
             keyboard.onUndoDictation = { [weak self] in
                 self?.dictationEdits.didUndo()
                 self?.logDictationEdits.didUndo()
