@@ -122,6 +122,13 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var style: String
     /// Sent with the app's Send while Type as I speak had typed it: no second transcription.
     var sentWhileTyping = false
+    /// Why recording stopped; nil on records from before this was kept, and on sends.
+    var endedBecause: JotRecordingEnd?
+    /// Times the keyboard left the screen during the recording, for how long in all, and how
+    /// much audio arrived in that time.
+    var hides: Int?
+    var hiddenSeconds: Double?
+    var hiddenAudioSeconds: Double?
     var livePreview: String?
     var engine: String?
     /// Why `engine` isn't Parakeet.
@@ -389,6 +396,21 @@ extension DictationRecords {
         #if canImport(UIKit)
         JotClipboard.note(id, in: self)
         #endif
+    }
+
+    func recordingEnded(_ id: UUID, _ notes: JotRecordingNotes, sampleRate: Double) {
+        update(id) {
+            $0.endedBecause = notes.ended
+            guard notes.hides > 0 else { return }
+            $0.hides = notes.hides
+            $0.hiddenSeconds = notes.hiddenSeconds
+            $0.hiddenAudioSeconds = Double(notes.hiddenAudioBytes / 2) / sampleRate
+        }
+    }
+
+    /// A recording a later keyboard found: if nothing said why it stopped, iOS ended its keyboard.
+    func foundLeft(_ id: UUID) {
+        update(id) { $0.endedBecause = $0.endedBecause ?? .keyboardEnded }
     }
 
     /// Written before the engine runs, so a keyboard that dies in it leaves the attempt.
