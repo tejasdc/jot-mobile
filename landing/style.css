@@ -31,7 +31,14 @@ a { color: inherit; }
 .nav__bar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 100%; }
 .nav__logo { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font: 400 1.35rem/1 var(--serif); letter-spacing: -.02em; text-decoration: none; }
 .nav__logo img { border-radius: 9px; }
-.nav__logo span { font-size: .95rem; letter-spacing: 0; color: var(--soft); translate: 0 1px; }
+/* The wordmark: the Kannada word, with its Latin spelling and reading beside it as the reading aid. */
+.mark { display: inline-flex; align-items: baseline; gap: .5em; }
+.mark__word { font-size: 1.5rem; line-height: 1.3; }
+.mark__latin { font: 400 1rem/1.3 var(--serif); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
+.mark__pron { margin-left: .35em; }
+.mark--hero { margin-bottom: 20px; }
+.mark--hero .mark__word { font-size: 3.4rem; }
+.mark--hero .mark__latin { font-size: 1.25rem; }
 .nav__links { display: flex; gap: 32px; font-size: .94rem; }
 .nav__links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 10px) / 0 1px; transition: background-size .25s ease; }
 .nav__links a:hover { background-size: 100% 1px; }
@@ -82,27 +89,36 @@ h3 { font: 600 1.12rem/1.35 var(--sans); }
 .shot:hover img { scale: 1.025; }
 
 /* The name and the beta */
-.name__word { margin-top: 8px; font-size: clamp(8rem, 17vw, 15rem); line-height: 1.3; color: var(--accent); }
-.name__lead { font: 400 2.35rem/1.28 var(--serif); letter-spacing: -.02em; text-wrap: pretty; }
-.beta { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+/* The name, set as a dictionary entry: headword, reading, part of speech, numbered senses with their notes. */
+.entry__word { letter-spacing: 0; line-height: 1.3; }
+.entry__line { margin-top: 6px; font: 400 1.3rem/1.4 var(--serif); color: var(--soft); }
+.entry__line i { margin-left: .35em; }
+.entry__senses { margin-top: 32px; counter-reset: sense; font: 400 1.5rem/1.35 var(--serif); letter-spacing: -.01em; }
+.entry__senses li { display: grid; grid-template-columns: 1.6em 1fr; padding-block: 14px; border-top: 1px solid var(--line); counter-increment: sense; }
+.entry__senses li::before { content: counter(sense); font-weight: 700; font-size: .62em; line-height: 2.1; font-variant-numeric: lining-nums; }
+.entry__note { font-style: italic; color: var(--soft); }
+.name__word { font-size: clamp(8rem, 15vw, 13.5rem); line-height: 1.15; color: var(--accent); }
+.beta { margin-top: 28px; padding-top: 32px; border-top: 1px solid var(--line); }
 .beta > p { margin-top: 8px; max-width: 30em; color: var(--soft); }
 .beta .actions { margin-top: 24px; }
 
 /* The hero enters once on load. */
 @media (prefers-reduced-motion: no-preference) {
-  .m-enter:not(.m-enter-done) [data-enter] .hero__copy > * { opacity: 0; translate: 0 10px; }
-  [data-enter] .hero__copy > * { transition: opacity .6s ease, translate .6s ease; }
-  [data-enter] .hero__copy > :nth-child(2) { transition-delay: .08s; }
-  [data-enter] .hero__copy > :nth-child(3) { transition-delay: .16s; }
+  /* An animation that ends on the page's normal state: if it never runs, the words are simply there. */
+  [data-enter] .hero__copy > * { animation: enter .6s ease backwards; }
+  [data-enter] .hero__copy > :nth-child(2) { animation-delay: .08s; }
+  [data-enter] .hero__copy > :nth-child(3) { animation-delay: .16s; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+@keyframes enter { from { opacity: 0; translate: 0 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @media (min-width: 1024px) {
-  .hero, .section { height: 100svh; min-height: 760px; }
+  /* One screen each, capped: a very tall window must not push the next section out of sight. */
+  .hero, .section { height: 100svh; min-height: 760px; max-height: 1000px; }
 }
 @media (max-width: 1279px) { :root { --edge: 48px; } }
 @media (max-width: 1023px) {
-  .hero, .section { min-height: 100svh; padding-block: 104px 64px; }
+  .hero, .section { min-height: min(100svh, 1200px); padding-block: 104px 64px; }
   .hero__copy, .split__text { grid-column: 1 / -1; }
   .hero__copy > *, .split__text > :not(ul) { max-width: 560px; }
   .hero__art, .shot, .features--wide, .name__meanings { grid-column: 1 / -1; margin-top: 44px; }
@@ -113,8 +129,8 @@ h3 { font: 600 1.12rem/1.35 var(--sans); }
   :root { --edge: 24px; --nav: 64px; }
   body { font-size: 16px; }
   .nav__links a:not(:last-child) { display: none; }
-  .hero, .section { min-height: 100lvh; padding-block: 96px 48px; }
-  .hero { min-height: 100svh; padding-bottom: 28px; }
+  .hero, .section { min-height: min(100lvh, 1000px); padding-block: 96px 48px; }
+  .hero { min-height: min(100svh, 1000px); padding-bottom: 28px; }
   h1 { font-size: 2.4rem; }
   .hero__lead, .lead { font-size: 1.05rem; }
   .hero__lead { margin-top: 18px; }
@@ -123,10 +139,12 @@ h3 { font: 600 1.12rem/1.35 var(--sans); }
   .hero__art, .shot, .features--wide, .name__meanings { margin-top: 32px; }
   .shot { border-radius: 22px; }
   .features--wide li { padding-block: 20px; }
-  .name__lead { font-size: 1.6rem; }
-  .name__meanings { margin-top: 8px; }
-  .beta { margin-top: 36px; }
+  .nav .mark__pron { display: none; }
+  .mark--hero { margin-bottom: 12px; }
+  .mark--hero .mark__word { font-size: 2.6rem; }
+  .entry__senses { margin-top: 28px; font-size: 1.3rem; }
+  .name__meanings { margin-top: 28px; }
+  .name__word { font-size: 6.5rem; }
   .hero__art { margin-top: 24px; aspect-ratio: 3 / 2; }
   .features { margin-top: 24px; }
-  .name__word { font-size: 7rem; }
 }

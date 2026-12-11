@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
-  <title>$name: a dictation keyboard for iPhone</title>
+  <title>$titleName: a dictation keyboard for iPhone</title>
   <meta name="description" content="Talk in any app and $name types it for you, cleaned up in your own writing style. Free public beta on TestFlight.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="$name: a dictation keyboard for iPhone">
+  <meta property="og:title" content="$titleName: a dictation keyboard for iPhone">
   <meta property="og:description" content="Talk in any app and $name types it, cleaned up in your own writing style.">
-  <meta property="og:image" content="${url}landing/assets/$shareImage">
+  <meta property="og:image" content="${url}$shareImage">
   <meta property="og:url" content="$url">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="$paper">
   <link rel="canonical" href="$url">
-  <link rel="icon" href="landing/assets/$icon">
-  <link rel="apple-touch-icon" href="landing/assets/$icon">
-  <link rel="stylesheet" href="landing/style.css">
+  <link rel="icon" href="$icon">
+  <link rel="apple-touch-icon" href="$icon">
+  <link rel="stylesheet" href="$stylesheet">
   <style>:root { --paper: $paper; --ink: $ink; --accent: $accent; --serif: $serif; --sans: $sans; }</style>
   <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
@@ -25,7 +25,7 @@
   <header class="nav">
     <div class="wrap nav__bar">
       <a class="skip-link" href="#top">Skip to content</a>
-      <a class="nav__logo" href="#top"><img src="landing/assets/$icon" alt="" width="36" height="36">$name <span lang="kn" aria-hidden="true">$kannada</span></a>
+      <a class="nav__logo" href="#top" aria-label="$name"><img src="$icon" alt="" width="36" height="36"><span class="mark"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron">$pronunciation</span></span></span></a>
       <nav class="nav__links" aria-label="Main">
         <a href="#dictation">Dictation</a>
         <a href="#writing">Writing styles</a>
@@ -39,17 +39,18 @@
       <div class="wrap">
         <div class="hero-text">
           <div class="hero__copy">
-            <h1 id="hero-title">$name, the iPhone keyboard you dictate with</h1>
+            <p class="mark mark--hero"><span class="mark__word" lang="kn">$kannada</span> <span class="mark__latin">$wordmark <span class="mark__pron">$pronunciation</span></span></p>
+            <h1 id="hero-title">The iPhone keyboard you dictate with</h1>
             <p class="hero__lead">Tap the $name key in any app and talk. Your speech becomes text on your iPhone, cleaned up in the writing style you chose and typed where your cursor is.</p>
             <div class="actions">
               $beta_hero
             </div>
           </div>
           <div class="hero__art">
-            <video class="hero__film" id="hero-film" autoplay muted loop playsinline disablepictureinpicture preload="auto" width="512" height="512" poster="landing/assets/$heroPoster" aria-label="$heroAlt" tabindex="0">
-              <source src="landing/assets/$heroFilm" type="video/mp4">
+            <video class="hero__film" id="hero-film" autoplay muted loop playsinline disablepictureinpicture preload="auto" width="512" height="512" poster="$heroPoster" aria-label="$heroAlt" tabindex="0">
+              <source src="$heroFilm" type="video/mp4">
             </video>
-            <img class="hero__still" src="landing/assets/$heroPoster" alt="$heroAlt" width="512" height="512">
+            <img class="hero__still" src="$heroPoster" alt="$heroAlt" width="512" height="512">
           </div>
         </div>
       </div>
@@ -107,19 +108,24 @@
           </ul>
         </div>
         <div class="shot">
-          <img src="landing/assets/$stylesShot" alt="$stylesShotAlt" width="1206" height="2622" loading="lazy">
+          <img src="$stylesShot" alt="$stylesShotAlt" width="1206" height="2622">
         </div>
       </div>
     </section>
 
     <section class="section" id="name" aria-labelledby="name-title">
       <div class="wrap split">
-        <div class="split__text">
-          <h2 id="name-title">What $name means</h2>
-          <p class="name__word" lang="kn" aria-hidden="true">$kannada</p>
+        <div class="split__text entry">
+          <h2 class="entry__word" id="name-title" lang="kn">$kannada</h2>
+          <p class="entry__line">$wordmark <span class="mark__pron">$pronunciation</span> <i>noun</i></p>
+          <ol class="entry__senses">
+            <li><span>a feather: <span class="entry__note">the quill</span></span></li>
+            <li><span>a palm leaf: <span class="entry__note">what it once wrote on</span></span></li>
+            <li><span>a sheet of paper: <span class="entry__note">what it writes on now</span></span></li>
+          </ol>
         </div>
         <div class="name__meanings">
-          <p class="name__lead"><span lang="kn">$kannada</span> (gari) means a feather, a palm leaf and a sheet of paper: the feather that writes, and the leaf or page it is written on.</p>
+          <p class="name__word" lang="kn" aria-hidden="true">$kannada</p>
           <div class="beta" id="beta">
             <h3>$name is in free public beta</h3>
             <p>It needs iOS 18 or later. Dictating inside the keyboard needs iOS 26, and My style and Rewrite need Apple Intelligence.</p>

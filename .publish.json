@@ -15,13 +15,14 @@
   },
   "files": [
     "index.html",
-    "landing/style.css",
-    "landing/assets/OFL.txt",
-    "landing/assets/gari-curled-icon.png",
-    "landing/assets/gari-curled-sheet-seamless.webp",
-    "landing/assets/gari-dictating.jpg",
-    "landing/assets/gari-dictating.mp4",
-    "landing/assets/gari-keyboard-styles.png",
-    "landing/assets/kannada.woff2"
+    "_headers",
+    "landing/built/OFL.5843894bdc15.txt",
+    "landing/built/gari-curled-icon.6ee443cdf34f.png",
+    "landing/built/gari-curled-sheet-seamless.2e9682f78e94.webp",
+    "landing/built/gari-dictating.7e3bed17852b.mp4",
+    "landing/built/gari-dictating.89a8ccb7cc37.jpg",
+    "landing/built/gari-keyboard-styles.c6e53b778d3c.png",
+    "landing/built/kannada.30fc70d41cea.woff2",
+    "landing/built/style.dc1fb424be0a.css"
   ]
 }
