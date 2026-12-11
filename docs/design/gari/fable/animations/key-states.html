@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — keyboard key states</title>
+<style>html,body{margin:0;background:#F4EEE3}body{display:grid;place-items:center;min-height:100vh}#stage{line-height:0}</style>
+<div id="stage" role="img" aria-label="The Gari keyboard key in four states, on a light and a dark keyboard: idle, listening, writing, done"></div>
+<script src="../glyph/glyph-parts.js"></script>
+<script>
+// The key's own states. Left to right: idle, listening, writing, done; top row a light keyboard,
+// bottom row a dark one. A keyboard key is pressed many times a day, so idle does not move at
+// all, and the other states move only the part that carries the meaning:
+//   listening  the feather is off the paper and breathing, an amber point waits where it will write
+//   writing    the nib runs along, a dash appears behind it in amber and cools to ink
+//   done       the feather is back at rest on a written page; one small settle, then still
+const P = window.GARI_GLYPH, AMBER = '#FFB81A';
+const path = { scroll: new Path2D(P.scroll), feather: new Path2D(P.feather), dashes: P.dashes.map(d => new Path2D(d.d)) };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const span = (t, a, b) => clamp((t - a) / (b - a)), easeOut = t => 1 - Math.pow(1 - clamp(t), 4);
+const easeInOut = t => { t = clamp(t); return t < .5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2; };
+const D = 4.8, KEY = 42, SCALE = 3, GLYPH = 30;        // key and glyph in points; drawn 3x so the motion can be seen
+const off = document.createElement('canvas'); off.width = off.height = GLYPH * SCALE * 2;
+
+// pose(state, t) -> where everything is
+function pose(state, t) {
+  const p = { fx: 0, fy: 0, rot: 0, reveal: [1, 1], alpha: [1, 1], warm: [0, 0], dot: 0, scale: 1 };
+  const [d1, d2] = P.dashes.map(d => d.box), rest = P.nib;
+  if (state === 'listening') {
+    const b = Math.sin(t / 2.4 * Math.PI * 2);
+    p.reveal = [0, 0]; p.fx = 5 + b * 0.6; p.fy = -8 - b * 1.6; p.rot = -0.07 + b * 0.02; p.dot = 0.55 + b * 0.35;
+  } else if (state === 'writing') {
+    const u = t % 2.4;
+    const a = easeInOut(span(u, 0.05, 0.85)), b = easeInOut(span(u, 1.0, 1.7)), out = span(u, 1.9, 2.3);
+    p.reveal = [a, b]; p.alpha = [1 - out, 1 - out]; p.warm = [1 - span(u, 0.7, 1.3), 1 - span(u, 1.6, 2.1)];
+    const hop = span(u, 0.85, 1.0), back = easeInOut(span(u, 1.85, 2.4));
+    let nx = lerp(d1[0], d1[2], a), ny = (d1[1] + d1[3]) / 2;
+    if (u >= 0.85) { nx = lerp(d1[2], d2[0], easeInOut(hop)); ny = lerp((d1[1] + d1[3]) / 2, (d2[1] + d2[3]) / 2, easeInOut(hop)); }
+    if (u >= 1.0) { nx = lerp(d2[0], d2[2], b); ny = (d2[1] + d2[3]) / 2; }
+    if (u >= 1.85) { nx = lerp(d2[2], d1[0], back); ny = lerp((d2[1] + d2[3]) / 2, (d1[1] + d1[3]) / 2, back) - Math.sin(back * Math.PI) * 4; }
+    const moving = (u > 0.05 && u < 0.85) || (u > 1.0 && u < 1.7);
+    p.fx = nx + 2.5 - rest[0]; p.fy = ny - rest[1] + (moving ? Math.sin(u * 38) * 0.7 : 0); p.rot = moving ? Math.sin(u * 38 + 1) * 0.03 : 0;
+  } else if (state === 'done') {
+    p.scale = lerp(0.94, 1, easeOut(span(t, 0, 0.28))); p.warm = [1 - span(t, 0.1, 0.9), 1 - span(t, 0.1, 0.9)];
+  }
+  return p;
+}
+function glyph(ctx, x, y, size, state, t, ink) {
+  const g = off.getContext('2d'), k = size / 100, p = pose(state, t);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, off.width, off.height);
+  g.setTransform(k * p.scale, 0, 0, k * p.scale, size * (1 - p.scale) / 2 + size / 2, size * (1 - p.scale) / 2 + size / 2);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = ink; g.fill(path.scroll, 'evenodd');
+  P.dashes.forEach((d, i) => {
+    if (p.reveal[i] <= 0 || p.alpha[i] <= 0) return;
+    g.save(); g.beginPath(); g.rect(d.box[0] - 2, d.box[1] - 2, (d.box[2] - d.box[0] + 4) * p.reveal[i], d.box[3] - d.box[1] + 4); g.clip();
+    g.globalAlpha = p.alpha[i]; g.fillStyle = ink; g.fill(path.dashes[i], 'evenodd');
+    if (p.warm[i] > 0) { g.globalAlpha = p.alpha[i] * p.warm[i]; g.fillStyle = AMBER; g.fill(path.dashes[i], 'evenodd'); }
+    g.restore();
+  });
+  if (p.dot > 0) { const d = P.dashes[0].box; g.globalAlpha = p.dot; g.fillStyle = AMBER; g.beginPath(); g.arc(d[0] + 3, (d[1] + d[3]) / 2, 3.2, 0, 7); g.fill(); g.globalAlpha = 1; }
+  // the feather, turned about its nib, with a clear gap cut round it so both shapes stay readable
+  g.save(); g.translate(P.nib[0] + p.fx, P.nib[1] + p.fy); g.rotate(p.rot); g.translate(-P.nib[0], -P.nib[1]);
+  g.globalCompositeOperation = 'destination-out'; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke(path.feather); g.fill(path.feather, 'evenodd');
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = ink; g.fill(path.feather, 'evenodd'); g.restore();
+  ctx.drawImage(off, 0, 0, size * 2, size * 2, x - size / 2, y - size / 2, size * 2, size * 2);
+}
+function key(ctx, x, y, s, dark, state, t) {
+  const w = KEY * s, r = 5.5 * s;
+  ctx.fillStyle = dark ? '#1C1C1E' : '#898A8D'; ctx.beginPath(); ctx.roundRect(x, y + 1 * s, w, w, r); ctx.fill();   // the key's bottom edge
+  ctx.fillStyle = dark ? '#6C6C70' : '#FFFFFF'; ctx.beginPath(); ctx.roundRect(x, y, w, w, r); ctx.fill();
+  glyph(ctx, x + (w - GLYPH * s) / 2, y + (w - GLYPH * s) / 2, GLYPH * s, state, t, dark ? '#FFFFFF' : '#000000');
+}
+const STATES = ['idle', 'listening', 'writing', 'done'];
+function board(ctx, t, s, gap) {
+  const w = KEY * s, W = 4 * w + 5 * gap, H = w + 2 * gap;
+  [false, true].forEach((dark, r) => {
+    ctx.fillStyle = dark ? '#2B2B2D' : '#D1D4DB'; ctx.fillRect(0, r * H, W, H);
+    STATES.forEach((st, i) => key(ctx, gap + i * (w + gap), r * H + gap, s, dark, st, t));
+  });
+  return [W, 2 * H];
+}
+const stage = document.getElementById('stage'), cv = document.createElement('canvas');
+const gap = 22 * SCALE / 3, Wd = 4 * KEY * SCALE + 5 * gap, Hd = 2 * (KEY * SCALE + 2 * gap);
+cv.width = Wd * 2; cv.height = Hd * 2; cv.style.width = Wd + 'px'; cv.style.height = Hd + 'px'; stage.appendChild(cv);
+const ctx = cv.getContext('2d');
+window.DURATION = D;
+window.renderAt = t => { ctx.setTransform(2, 0, 0, 2, 0, 0); board(ctx, t, SCALE, gap); };
+window.GariKey = { key, glyph, KEY, GLYPH, STATES };
+window.ready = Promise.resolve().then(() => {
+  window.renderAt(0);
+  if (new URLSearchParams(location.search).has('capture')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), tick = n => { window.renderAt(((n - t0) / 1000) % D); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+});
+</script>
+</html>

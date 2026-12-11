@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — nothing heard</title>
+<link rel="stylesheet" href="clip.css">
+<div id="stage" role="img" aria-label="The feather waits above the paper, then moves aside without writing"></div>
+<script src="../layers/layers.js"></script>
+<script src="scene.js"></script>
+<script>
+// Nothing heard. Silence is not a failure, so nothing shakes, turns red or apologises: the
+// feather waited, no words came, it moves aside. What was already on the page stays as it was.
+const { G, ground, scroll, aged, line, lineX, lineY, lineEnd, feather, easeInOut, smooth, span, lerp } = Gari;
+const V = G.paper.slots, K0 = 11;
+Gari.mount({
+  duration: 3.4, hold: 0.8,
+  draw(ctx, t) {
+    ground(ctx); scroll(ctx, 1);
+    for (let j = 1; j < V; j++) { const q = V - 1 - j, a = aged(q); line(ctx, K0 - j, q, { from: a.from, softFrom: 0.16, to: lineEnd(K0 - j) + 0.01, softTo: 0.004, alpha: a.alpha }); }
+    const wait = Math.sin(t * 2.4), u = easeInOut(span(t, 1.9, 3.3));
+    feather(ctx, lerp(lineX(0.02), lineX(0.80), u), lerp(lineY(V - 1) + wait * 2.5, lineY(V - 1) - 30, u),
+      { rot: lerp(wait * 0.012, 0.07, u), lift: lerp(12 + wait * 3, 30, u) + Math.sin(u * Math.PI) * 14 });
+  },
+});
+window.GARI_STILL = 4;
+</script>
+</html>

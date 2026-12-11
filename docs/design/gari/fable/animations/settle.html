@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — done</title>
+<link rel="stylesheet" href="clip.css">
+<div id="stage" role="img" aria-label="The writing settles into dark ink, the faded lines come back, and the feather lifts off the page"></div>
+<script src="../layers/layers.js"></script>
+<script src="scene.js"></script>
+<script>
+// Done. The one moment where nothing is fading: the whole text is there. Fresh gold settles to
+// ink from the top line down, the lines that had thinned return, and the feather lifts off the
+// page and waits beside it. No tick, no flash: the page being complete is the message.
+const { G, ground, scroll, aged, line, lineX, lineY, lineEnd, feather, easeOut, easeInOut, smooth, span, lerp } = Gari;
+const V = G.paper.slots, K0 = 12;
+Gari.mount({
+  duration: 2.2, hold: 1.4,
+  draw(ctx, t) {
+    ground(ctx); scroll(ctx, 1);
+    for (let j = 0; j < V; j++) {
+      const q = V - 1 - j, a = aged(q), end = j === 0 ? G.paper.front + 0.004 : lineEnd(K0 - j) + 0.01;
+      const back = easeOut(span(t, 0.25 + q * 0.045, 1.25 + q * 0.045));       // stagger, top line first
+      line(ctx, K0 - j, q, { from: a.from * (1 - back), softFrom: 0.16, to: end, softTo: 0.004, alpha: lerp(a.alpha, 1, back),
+        fresh: j === 0 ? 0.20 * (1 - smooth(span(t, 0.1, 0.7))) : 0 });
+    }
+    const u = easeInOut(span(t, 0.7, 2.0));
+    feather(ctx, lerp(G.nibAt.x, lineX(0.80), u), lerp(G.nibAt.y, lineY(V - 1) - 30, u), { rot: lerp(0, 0.07, u), lift: Math.sin(u * Math.PI) * 14 + u * 30 });
+  },
+});
+window.GARI_STILL = 3;
+</script>
+</html>

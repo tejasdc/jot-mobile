@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — icon pose</title>
+<style>html,body{margin:0;background:transparent}#stage{line-height:0;width:1024px}</style>
+<div id="stage"></div>
+<script src="../layers/layers.js"></script>
+<script src="../animations/scene.js"></script>
+<script>
+// The app icon is not a separate drawing: it is the animations' frame zero, drawn by the same
+// code. ?only=background|scroll|writing|feather gives one Icon Composer layer; ?dark=1 the dark ground.
+const q = new URLSearchParams(location.search);
+Gari.mount({ duration: 1, size: 1024, draw: ctx => Gari.still(ctx, { only: q.get('only'), dark: q.has('dark') }) });
+</script>
+</html>

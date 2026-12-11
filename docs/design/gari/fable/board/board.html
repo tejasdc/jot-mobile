@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gari identity kit — Fable build</title>
+<style>
+  :root { --ground: #E7E7E5; --ink: #1A1A19; --soft: #5C5C58; --line: #C9C9C5; --paper: #F4EEE3; }
+  * { box-sizing: border-box; }
+  html { background: var(--ground); }
+  body { margin: 0 auto; padding: 56px 64px 72px; width: 1600px; color: var(--ink); font: 15px/1.45 ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  h1 { font: 600 40px/1.1 ui-serif, "New York", Georgia, serif; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font: 600 22px/1.2 ui-serif, "New York", Georgia, serif; margin: 0 0 4px; }
+  p { margin: 0; color: var(--soft); max-width: 68ch; }
+  section { border-top: 1px solid var(--line); padding: 30px 0 38px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; }
+  header { padding-bottom: 30px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; }
+  header .from { display: flex; gap: 14px; align-items: center; color: var(--soft); font-size: 13px; }
+  header .from img { width: 96px; height: 96px; border-radius: 21px; }
+  .row { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--soft); margin-top: 8px; }
+  .icon { display: block; border-radius: 22.4%; }                      /* iOS rounds the square; nothing is drawn rounded */
+  .sizes { display: flex; gap: 18px; align-items: flex-end; padding: 18px 20px; border-radius: 10px; }
+  .sizes.light { background: #B9C3CC; } .sizes.dark { background: #23262B; } .sizes.tint { background: #1B2330; }
+  .sizes figcaption { text-align: center; } .sizes.dark figcaption, .sizes.tint figcaption { color: #A9AEB6; }
+  .tinted { position: relative; display: block; border-radius: 22.4%; overflow: hidden; line-height: 0; }
+  .tinted::after { content: ""; position: absolute; inset: 0; background: #6FA8FF; mix-blend-mode: multiply; }
+  .layers { display: flex; gap: 14px; }
+  .layers img { width: 128px; height: 128px; border-radius: 22.4%; background: repeating-conic-gradient(#DADAD7 0 25%, #EFEFED 0 50%) 0 0 / 16px 16px; }
+  .clip video { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px; background: var(--paper); }
+  .strip { display: flex; gap: 3px; margin-top: 6px; }
+  .strip img { flex: 1; min-width: 0; aspect-ratio: 1; border-radius: 3px; display: block; }
+  .clips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
+  .kb { display: inline-flex; gap: 6px; padding: 8px 10px; border-radius: 8px; align-items: center; }
+  .kb.l { background: #D1D4DB; color: #000; } .kb.d { background: #2B2B2D; color: #fff; }
+  .key { width: 42px; height: 42px; border-radius: 5.5px; display: grid; place-items: center; }
+  .kb.l .key { background: #fff; box-shadow: 0 1px 0 #898A8D; } .kb.d .key { background: #6C6C70; box-shadow: 0 1px 0 #1C1C1E; }
+  .key.fn { font-size: 15px; } .kb.l .key.fn { background: #ABB1BA; } .kb.d .key.fn { background: #474749; }
+  .key.space { width: 150px; font-size: 14px; }
+  .key svg { width: 30px; height: 30px; display: block; }
+  .marks { display: flex; gap: 22px; align-items: flex-end; }
+  .marks svg { display: block; }
+  
+  video.wide { width: 590px; height: auto; border-radius: 6px; display: block; }
+  footer { border-top: 1px solid var(--line); padding-top: 18px; color: var(--soft); font-size: 13px; }
+</style>
+
+<header>
+  <div>
+    <h1>Gari identity kit</h1>
+    <p>Fable build, 11 December. One object — a small scroll and an owl-barred feather that writes by itself — carried from the app icon into a 3D render, a keyboard key and seven animations. Every piece is assembled from the same four image-model layers, so the icon is literally frame one of the animations.</p>
+  </div>
+  <div class="from"><img src="stills/start-r9-4.png" alt="The image Tejas chose, r9-4"><span>Starting point:<br>the image he chose (r9-4)</span></div>
+</header>
+
+<section>
+  <div><h2>App icon</h2><p>Nib at the middle of the square, the pair centred as one object, nothing in the outer 10%. Handwriting is asemic (cannot be read), each stroke at most a fiftieth of the feather's length; older lines thin out from their left end, the newest marks sit in faint gold under the nib.</p></div>
+  <div>
+    <div class="row" style="display:grid;grid-template-columns:420px minmax(0,1fr);align-items:start">
+      <figure><img class="icon" src="../icon/icon-1024.png" width="420" height="420" alt="Gari app icon"><figcaption>1024 master, shown at 420</figcaption></figure>
+      <div>
+        <div class="row" style="gap:14px">
+          <div class="sizes light">
+            <figure><img class="icon" src="../icon/sizes/icon-180.png" width="90" height="90" alt=""><figcaption>180</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-120.png" width="60" height="60" alt=""><figcaption>120</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-87.png" width="43.5" height="43.5" alt=""><figcaption>87</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-60.png" width="30" height="30" alt=""><figcaption>60</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-40.png" width="20" height="20" alt=""><figcaption>40</figcaption></figure>
+          </div>
+          <div class="sizes dark">
+            <figure><img class="icon" src="../icon/sizes/icon-dark-180.png" width="90" height="90" alt=""><figcaption>dark</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-dark-120.png" width="60" height="60" alt=""><figcaption>120</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-dark-60.png" width="30" height="30" alt=""><figcaption>60</figcaption></figure>
+            <figure><img class="icon" src="../icon/sizes/icon-dark-40.png" width="20" height="20" alt=""><figcaption>40</figcaption></figure>
+          </div>
+          <div class="sizes tint">
+            <figure><span class="tinted"><img src="../icon/sizes/icon-tinted-180.png" width="90" height="90" alt=""></span><figcaption>tinted</figcaption></figure>
+            <figure><span class="tinted"><img src="../icon/sizes/icon-tinted-120.png" width="60" height="60" alt=""></span><figcaption>120</figcaption></figure>
+            <figure><span class="tinted"><img src="../icon/sizes/icon-tinted-60.png" width="30" height="30" alt=""></span><figcaption>60</figcaption></figure>
+            <figure><span class="tinted"><img src="../icon/sizes/icon-tinted-40.png" width="20" height="20" alt=""></span><figcaption>40</figcaption></figure>
+          </div>
+        </div>
+        <figcaption style="margin:6px 0 18px">Pixel sizes as iOS uses them (180 = Home Screen, 120, 87 = Settings, 60, 40 = Spotlight), drawn at phone density: a 180 px icon is 60 points wide.</figcaption>
+        <div class="layers">
+          <figure><img src="../icon/layers/1-background.png" alt=""><figcaption>1 background</figcaption></figure>
+          <figure><img src="../icon/layers/2-scroll.png" alt=""><figcaption>2 scroll</figcaption></figure>
+          <figure><img src="../icon/layers/3-writing.png" alt=""><figcaption>3 writing</figcaption></figure>
+          <figure><img src="../icon/layers/4-feather.png" alt=""><figcaption>4 feather</figcaption></figure>
+          <figure><img class="icon" src="../icon/icon-dark-1024.png" width="128" height="128" alt="" style="background:none"><figcaption>dark</figcaption></figure>
+          <figure><img class="icon" src="../icon/icon-tinted-1024.png" width="128" height="128" alt="" style="background:none"><figcaption>tinted (grey, iOS adds the tint)</figcaption></figure>
+        </div>
+        <figcaption>Icon Composer layers, each a 1024 transparent PNG without shadows (Icon Composer adds its own depth).</figcaption>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div><h2>3D icon</h2><p>The same object as a made thing: paper with thickness, rolls as real spirals, the feather standing on its nib. The tilt clip moves the scroll and the feather on separate planes so the feather is seen to stand off the page.</p></div>
+  <div class="row">
+    <figure><img class="icon" src="../3d/icon-3d-1024.png" width="420" height="420" alt="Dimensional render of the scroll and feather"><figcaption>Dimensional render, 1024</figcaption></figure>
+    <figure class="clip" style="width:420px"><video src="../clips/tilt-3d.mp4" poster="stills/tilt-3d-poster.jpg" autoplay loop muted playsinline></video>
+      <div class="strip"><img src="stills/tilt-3d-1.jpg" alt=""><img src="stills/tilt-3d-2.jpg" alt=""><img src="stills/tilt-3d-3.jpg" alt=""><img src="stills/tilt-3d-4.jpg" alt=""><img src="stills/tilt-3d-5.jpg" alt=""></div>
+      <figcaption>Tilt, 6 s loop</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div><h2>Keyboard key</h2><p>One colour, traced from image-model art. The feather is the subject, the scroll is where it writes; a clear gap is cut where they cross so both survive at key size. Below 20 points the feather stands alone.</p></div>
+  <div>
+    <div class="row" style="align-items:center">
+      <figure><div class="kb l"><div class="key fn">123</div><div class="key" data-glyph></div><div class="key space">space</div><div class="key fn">return</div></div><figcaption>Light keyboard, real size (42 pt key, 30 pt mark)</figcaption></figure>
+      <figure><div class="kb d"><div class="key fn">123</div><div class="key" data-glyph></div><div class="key space">space</div><div class="key fn">return</div></div><figcaption>Dark keyboard, real size</figcaption></figure>
+      <figure><div class="marks"><span data-glyph style="width:120px"></span><span data-glyph style="width:44px"></span><span data-glyph style="width:30px"></span><span data-glyph style="width:24px"></span><span data-glyph="feather" style="width:20px"></span><span data-glyph="feather" style="width:16px"></span></div><figcaption>120, 44, 30, 24 pt; feather alone at 20 and 16 pt</figcaption></figure>
+    </div>
+    <div class="row" style="margin-top:22px">
+      <figure><video class="wide" src="../clips/key-states.mp4" poster="stills/key-states-poster.png" autoplay loop muted playsinline></video><figcaption>The key's states at 3× so the motion can be seen: idle (still), listening (feather off the paper, breathing; an amber point waits), writing (a dash appears behind the nib in amber and cools to ink), done (one small settle, then still).</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div><h2>Animations</h2><p>Each is short, calm and says one thing. In the page they play; in the picture each shows a still and five moments from left to right.</p></div>
+  <div class="clips" id="clips"></div>
+</section>
+
+<footer>Files are beside this page: icon/, 3d/, glyph/, animations/ (live previews), clips/ (MP4 and GIF), layers/ (the art), tools/ (how it was built). Reasons for each choice: NOTES.md.</footer>
+
+<script src="../glyph/glyph-parts.js"></script>
+<script>
+const P = window.GARI_GLYPH;
+const svg = feather => feather
+  ? `<svg viewBox="38 8 64 68" fill="currentColor" fill-rule="evenodd" style="width:100%;height:auto"><path d="${P.feather}"/></svg>`
+  : `<svg viewBox="0 0 100 100" fill="currentColor" fill-rule="evenodd" style="width:100%;height:auto"><mask id="k${Math.random().toString(36).slice(2)}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="${P.feather}" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></mask><g><path d="${P.scroll}"/>${P.dashes.map(d => `<path d="${d.d}"/>`).join('')}</g><path d="${P.feather}"/></svg>`;
+document.querySelectorAll('[data-glyph]').forEach(el => {
+  el.innerHTML = svg(el.dataset.glyph === 'feather');
+  const m = el.querySelector('mask'); if (m) el.querySelector('g').setAttribute('mask', `url(#${m.id})`);
+});
+const clips = [
+  ['dictating', 'Dictating', 'Words arrive in bursts like speech; finished lines travel up and leave in the order they were written. 12 s loop.'],
+  ['transcribing', 'Transcribing', 'The feather lifts and reads back over the fresh gold writing; where it passes, the ink takes. Repeats until the text is ready.'],
+  ['launch', 'Launch', 'The scroll opens, the feather comes down and makes its first marks. Ends on the app icon\'s exact pose. 2.3 s, once.'],
+  ['settle', 'Done', 'The only moment nothing is fading: every line returns in full ink and the feather lifts off the page. 2.2 s, once.'],
+  ['nothing-heard', 'Nothing heard', 'Silence is not an error: the feather waited, no words came, it moves aside. Nothing shakes or turns red.'],
+];
+document.getElementById('clips').innerHTML = clips.map(([f, name, why]) => `
+  <figure class="clip"><video src="../clips/${f}.mp4" poster="stills/${f}-poster.jpg" autoplay loop muted playsinline></video>
+  <div class="strip">${[1, 2, 3, 4, 5].map(i => `<img src="stills/${f}-${i}.jpg" alt="">`).join('')}</div>
+  <figcaption><strong style="color:var(--ink)">${name}.</strong> ${why}</figcaption></figure>`).join('');
+window.ready = Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+</script>
+</html>

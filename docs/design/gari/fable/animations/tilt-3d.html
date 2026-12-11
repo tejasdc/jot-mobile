@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — 3D tilt</title>
+<style>
+html,body{margin:0;background:#F4EEE3}body{display:grid;place-items:center;min-height:100vh}
+#stage{width:560px;height:560px;background:#F4EEE3;perspective:1100px;overflow:hidden;position:relative}
+#obj{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+#obj img{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
+</style>
+<div id="stage" role="img" aria-label="The dimensional scroll and feather tilting slowly so the feather is seen to stand off the paper">
+  <div id="obj">
+    <img id="ss" src="../3d/scroll-shadow.png" alt=""><img id="sc" src="../3d/scroll.png" alt="">
+    <img id="fs" src="../3d/feather-shadow.png" alt=""><img id="fe" src="../3d/feather.png" alt="">
+  </div>
+</div>
+<script src="../3d/planes.js"></script>
+<script>
+// 3D tilt. The scroll and the feather are the image model's dimensional renders on separate
+// planes: the scroll on the table, the feather standing off it on its nib. Tilting the table
+// slides the planes and their shadows against each other, which is what shows the depth. One
+// slow circle and back to where it started, so it loops, and so it could follow the phone's
+// own tilt on a launch screen.
+const D = 6, $ = id => document.getElementById(id), k = 560 / 1024, [nx, ny] = window.GARI_3D.nib;
+$('fe').style.transformOrigin = $('fs').style.transformOrigin = `${nx * k}px ${ny * k}px`;
+window.DURATION = D;
+window.renderAt = t => {
+  const a = t / D * Math.PI * 2, ry = Math.sin(a) * 15, rx = Math.cos(a) * 9 - 2;
+  $('obj').style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  $('ss').style.transform = `translate3d(${-ry * 0.9 + 6}px, ${rx * 0.9 + 12}px, -30px)`;
+  $('sc').style.transform = 'translateZ(0px)';
+  // the feather pivots a little on its nib as the table turns (it is standing, not lying)
+  $('fe').style.transform = `translateZ(46px) rotate(${ry * 0.16}deg)`;
+  $('fs').style.transform = `translateZ(2px) translate(${-ry * 0.9 + 8}px, ${rx * 0.9 + 12}px) rotate(${5 - ry * 0.18}deg)`;
+};
+window.ready = Promise.all([...document.images].map(i => i.decode())).then(() => {
+  window.renderAt(0);
+  if (new URLSearchParams(location.search).has('capture') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), tick = n => { window.renderAt(((n - t0) / 1000) % D); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+});
+</script>
+</html>

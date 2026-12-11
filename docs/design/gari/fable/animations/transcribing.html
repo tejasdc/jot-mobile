@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — transcribing</title>
+<link rel="stylesheet" href="clip.css">
+<div id="stage" role="img" aria-label="The feather hovers over the scroll and passes across it; the faint gold writing under it settles into dark ink"></div>
+<script src="../layers/layers.js"></script>
+<script src="scene.js"></script>
+<script>
+// Transcribing (the wait after you stop speaking). The words are on the paper but not yet
+// settled: they sit in the faint gold of fresh writing. The feather lifts and reads back over
+// them, and where it passes the ink takes, the way lamp-black rubbed across a palm leaf turns
+// faint incisions into letters. It is a wait state, so it has no end: the pass repeats, calm,
+// until the text is ready (then "settle" plays).
+const { G, ground, scroll, aged, line, lineX, lineY, lineEnd, feather, smooth, easeInOut, span, lerp, clamp } = Gari;
+const V = G.paper.slots, K0 = 12, PASS = 3.0, BACK = 1.6, D = PASS + BACK;
+
+Gari.mount({
+  duration: D,
+  draw(ctx, t) {
+    const going = t < PASS;
+    // c: centre of the settled band, as a fraction of the line (runs off both ends)
+    const c = going ? lerp(-0.22, 1.22, easeInOut(t / PASS) * 0.35 + (t / PASS) * 0.65) : 2;
+    const relax = going ? 0 : smooth((t - PASS) / BACK);      // ink eases back to fresh gold while the feather returns
+    const breathe = Math.sin(t / D * Math.PI * 2);
+    ground(ctx); scroll(ctx, 1);
+    // a breath of light on the paper under the feather
+    if (going) {
+      const bx = lineX(c), by = lineY(V / 2 - 0.5), g = ctx.createRadialGradient(bx, by, 0, bx, by, 150);
+      g.addColorStop(0, 'rgba(255,246,222,0.30)'); g.addColorStop(1, 'rgba(255,246,222,0)');
+      ctx.save(); ctx.beginPath(); ctx.rect(G.paper.x - 14, G.paper.y - 10, G.paper.w + 28, G.paper.lineH * (V + 6));
+      ctx.clip(); ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 1024); ctx.restore();
+    }
+    for (let j = 0; j < V; j++) {
+      const q = V - 1 - j, a = aged(q), end = lineEnd(K0 - j) + 0.01;
+      // fresh, unsettled writing: gold and a little faint
+      const goldA = going ? 1 : 1;
+      line(ctx, K0 - j, q, { from: a.from, softFrom: 0.16, to: end, softTo: 0.004, alpha: a.alpha * 0.72 * goldA, tone: 0.72 });
+      // settled ink: everything the band has passed (it stays settled until the feather turns back)
+      const inkTo = going ? Math.min(end, c + 0.02) : end, inkA = going ? 1 : 1 - relax;
+      if (inkTo > a.from) line(ctx, K0 - j, q, { from: a.from, softFrom: 0.16, to: inkTo, softTo: going ? 0.10 : 0.004, alpha: a.alpha * inkA, tone: 0 });
+    }
+    // the feather: off the paper, drifting with the band, then a higher, quicker return
+    let x, y, lift, rot;
+    if (going) {
+      x = lineX(clamp(c, -0.05, 1.08) * 0.74); y = lineY(V - 1) + 6 + breathe * 3; lift = 46 + breathe * 5; rot = 0.05 + breathe * 0.012;
+    } else {
+      const u = easeInOut((t - PASS) / BACK);
+      x = lerp(lineX(1.08 * 0.74), lineX(-0.05 * 0.74), u); y = lineY(V - 1) + 6 + breathe * 3; lift = 46 + Math.sin(u * Math.PI) * 26 + breathe * 5; rot = 0.05 - Math.sin(u * Math.PI) * 0.05;
+    }
+    feather(ctx, x, y, { rot, lift });
+  },
+});
+window.GARI_STILL = 1.6;
+</script>
+</html>

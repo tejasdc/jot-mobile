@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — launch</title>
+<link rel="stylesheet" href="clip.css">
+<div id="stage" role="img" aria-label="A rolled scroll opens, a feather comes down to it and writes its first marks"></div>
+<script src="../layers/layers.js"></script>
+<script src="scene.js"></script>
+<script>
+// Launch / loading. Plays once, about a second and a half of real movement, and it ends on the
+// exact pose of the app icon, so the icon you tapped is what you arrive at. The scroll opens
+// (ready to take words), the feather arrives and touches down, the first marks appear.
+const { G, ground, scroll, line, lineX, lineY, feather, easeOut, easeInOut, smooth, span, lerp } = Gari;
+const V = G.paper.slots, K0 = 12;
+Gari.mount({
+  duration: 2.3, hold: 1.1,
+  draw(ctx, t) {
+    ground(ctx);
+    const open = easeOut(span(t, 0.05, 0.95));
+    scroll(ctx, open, smooth(span(t, 0, 0.22)));
+    // first marks under the nib, once it has landed
+    const w = easeInOut(span(t, 1.30, 2.25));
+    if (w > 0) line(ctx, K0, V - 1, { to: w * G.paper.front + 0.004, fresh: 0.20 });
+    // the feather: comes in from where the light is, slows, touches. Its plume arrives a beat
+    // after its nib (follow-through), which is what makes it read as a feather and not a cursor.
+    const a = easeOut(span(t, 0.45, 1.30)), fade = smooth(span(t, 0.45, 0.80));
+    const settle = Math.sin(span(t, 1.05, 1.55) * Math.PI) * 0.022;
+    if (fade > 0) feather(ctx, lerp(lineX(0) + 120, lineX(w * G.paper.front), a), lerp(lineY(V - 1) - 150, lineY(V - 1), a),
+      { rot: lerp(0.16, 0, a) - settle, lift: lerp(150, 0, a), alpha: fade });
+  },
+});
+window.GARI_STILL = 3;
+</script>
+</html>

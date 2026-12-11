@@ -1,0 +1,4 @@
+/* One plain frame for every animation preview: the clip, nothing else. */
+html, body { margin: 0; background: #F4EEE3; }
+body { display: grid; place-items: center; min-height: 100vh; }
+#stage { line-height: 0; }

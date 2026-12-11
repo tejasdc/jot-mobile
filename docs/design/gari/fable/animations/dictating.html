@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Gari — dictating</title>
+<link rel="stylesheet" href="clip.css">
+<div id="stage" role="img" aria-label="A feather writing by itself on a small scroll; older lines fade as new ones appear"></div>
+<script src="../layers/layers.js"></script>
+<script src="scene.js"></script>
+<script>
+// Dictating. Words arrive in bursts, the way speech does: the feather runs through a word,
+// rests a beat at the gap, takes one longer breath mid-line. Finished lines travel up the
+// scroll and leave in the order they were written (left end first), so the page always shows
+// "what you just said", never a full page.
+const { G, ground, scroll, aged, line, lineX, lineY, lineEnd, lineWords, feather, smooth, easeInOut, span, lerp, clamp } = Gari;
+const LINES = 5, WRITE = 1.9, RETURN = 0.5, PER = WRITE + RETURN, V = G.paper.slots;
+
+// front(k, p): how far along line k the nib is at write-phase p (0..1)
+const K = k => ((k % LINES) + LINES) % LINES;   // the loop writes LINES lines, so the texture repeats on that period and the clip joins
+const plans = {};
+function plan(k) {
+  if (plans[k]) return plans[k];
+  const words = lineWords(k), segs = [];
+  const total = words.reduce((s, [a, b]) => s + (b - a), 0), mid = Math.floor(words.length * 0.55);
+  let t = 0;
+  words.forEach(([a, b], i) => {
+    const dur = (b - a) / total;                 // time share of a word follows its length
+    segs.push({ t0: t, t1: t + dur, a: i ? words[i - 1][1] : 0, b, move: true }); t += dur;
+    const rest = i === mid ? 0.30 : 0.045;       // the breath, and the small gaps
+    if (i < words.length - 1) { segs.push({ t0: t, t1: t + rest, a: b, b, move: false, breath: i === mid }); t += rest; }
+  });
+  segs.forEach(s => { s.t0 /= t; s.t1 /= t; });
+  return plans[k] = segs;
+}
+function front(k, p) {
+  const segs = plan(k); p = clamp(p);
+  const s = segs.find(s => p <= s.t1) || segs[segs.length - 1];
+  const u = span(p, s.t0, s.t1);
+  return { f: s.move ? lerp(s.a, s.b, u * u * (3 - 2 * u) * 0.5 + u * 0.5) : s.b, rest: s.move ? 0 : Math.sin(u * Math.PI) * (s.breath ? 1 : 0.35), moving: s.move };
+}
+Gari.mount({
+  duration: LINES * PER,
+  draw(ctx, t) {
+    const n = Math.floor(t / PER), u = t - n * PER;        // line being written, time into it
+    const writing = u < WRITE, shift = writing ? 0 : easeInOut((u - WRITE) / RETURN);
+    ground(ctx); scroll(ctx, 1);
+    // finished lines
+    for (let j = 1; j <= V; j++) {
+      const q = V - 1 - j - shift, a = aged(q);
+      line(ctx, K(n - j), q, { from: a.from, softFrom: 0.16, alpha: a.alpha, softTo: 0.004, to: lineEnd(K(n - j)) + 0.01 });
+    }
+    // the line under the nib
+    let fx, lift = 0, wob = 0, lean = 0;
+    if (writing) {
+      const fr = front(K(n), u / WRITE);
+      line(ctx, K(n), V - 1, { to: fr.f + 0.004, fresh: 0.20 });
+      fx = fr.f; lift = fr.rest * 5;
+      if (fr.moving) { wob = Math.sin(fr.f * 150) * 1.7; lean = -0.012 + Math.sin(fr.f * 150 + 1.1) * 0.006; }
+    } else {
+      // the finished line goes up with the rest, its gold settling to ink; the nib returns
+      const q = V - 1 - shift;
+      line(ctx, K(n), q, { to: lineEnd(K(n)) + 0.01, fresh: 0.20 * (1 - smooth(shift * 1.6)) });
+      fx = lerp(lineEnd(K(n)), 0.004, shift); lift = Math.sin(shift * Math.PI) * 16; lean = Math.sin(shift * Math.PI) * 0.035;
+    }
+    feather(ctx, lineX(fx), lineY(V - 1) + wob, { rot: lean, lift });
+  },
+});
+window.GARI_STILL = 1.2;
+</script>
+</html>
