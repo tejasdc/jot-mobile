@@ -20,9 +20,9 @@
   "testFlightStatus": "Public beta on TestFlight. Free and open source under MIT.",
   "stylesShot": "gari-keyboard-kannada-recording.png",
   "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar.",
-  "sourceUrl": "https://github.com/tejasdc/jot-mobile",
+  "sourceUrl": "https://github.com/tejasdc/jot-mobile/tree/jot-on-hex",
   "licenceUrl": "https://github.com/tejasdc/jot-mobile/blob/main/LICENSE",
   "hexUrl": "https://github.com/anomalyco/hex",
   "noticesUrl": "https://github.com/tejasdc/jot-mobile/blob/main/THIRD_PARTY_NOTICES.md",
-  "shareAlt": "The Kannada word for Gari above the line: Think out loud on your iPhone. Gari writes it your way. A feather writes on a curled sheet beside it."
+  "shareAlt": "Gari’s Kannada wordmark and a feather writing on a curled sheet. The headline reads: An iPhone keyboard you dictate to, edit by voice and teach your words."
 }
