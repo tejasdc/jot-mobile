@@ -30,7 +30,7 @@ def beta(status_id: str) -> str:
     The button is a link only while Apple is accepting testers on the public invite
     (`testFlightOpen`); the returning-visitor check compares that with Apple's own page.
     """
-    status = html.escape(testflight_status or "Free while it is in beta.")
+    status = html.escape(testflight_status or "Open beta, installed through Apple’s TestFlight app.")
     if testflight_open:
         action = f'<a class="button" href="{testflight}" data-testflight="open" aria-describedby="{status_id}">Get it on TestFlight</a>'
     else:

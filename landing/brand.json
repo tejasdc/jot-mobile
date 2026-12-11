@@ -17,7 +17,11 @@
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
   "testFlightOpen": true,
-  "testFlightStatus": "Free while it’s in beta.",
+  "testFlightStatus": "Public beta, installed through Apple’s TestFlight app.",
   "stylesShot": "gari-keyboard-kannada-recording.png",
-  "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar."
+  "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar.",
+  "sourceUrl": "https://github.com/tejasdc/jot-mobile",
+  "licenceUrl": "https://github.com/tejasdc/jot-mobile/blob/main/LICENSE",
+  "hexUrl": "https://github.com/anomalyco/hex",
+  "noticesUrl": "https://github.com/tejasdc/jot-mobile/blob/main/THIRD_PARTY_NOTICES.md"
 }
