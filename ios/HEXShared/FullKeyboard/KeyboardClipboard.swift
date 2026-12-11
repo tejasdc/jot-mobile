@@ -30,6 +30,8 @@ enum KeyboardClipboardOffer: Equatable {
     /// A finished dictation the keyboard didn't insert by itself
     /// (`KeyboardViewModel.offeredDictation`); it never touches the clipboard.
     case dictation
+    /// Jot: a code his server pushed (`JotCodes`), beside the chip the field has.
+    case pushedCode(String, passwords: Bool = false, opensList: Bool? = nil)
 
     /// Code from Messages or Passwords: a chip that takes the person to Apple's keyboard.
     var leadsToAppleKeyboard: Bool { opensList != nil }
@@ -38,6 +40,7 @@ enum KeyboardClipboardOffer: Equatable {
     var opensList: Bool? {
         switch self {
         case .code(_, let list), .passwords(_, let list): list
+        case .pushedCode(_, _, let list): list
         case .paste, .dictation: nil
         }
     }
@@ -46,7 +49,7 @@ enum KeyboardClipboardOffer: Equatable {
     var canPaste: Bool {
         switch self {
         case .code(let paste, _), .passwords(let paste, _): paste
-        case .paste, .dictation: true
+        case .paste, .dictation, .pushedCode: true
         }
     }
 }

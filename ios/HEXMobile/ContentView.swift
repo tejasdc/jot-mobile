@@ -180,7 +180,7 @@ struct ContentView: View {
     private var standaloneView: some View {
         NavigationStack(path: $settingsPath) {
             homeView
-                .navigationTitle("Gari")
+                .navigationTitle("Ga·ri")
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: SettingsPage.self) { page in
                     settingsPage(page)

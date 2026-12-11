@@ -124,9 +124,10 @@ def app_sources(text, upstream):
 
 
 def widget_sources(text):
-    """Ledger's values and the mark's picture, which the Live Activity draws."""
+    """Ledger's values, the mark's picture and its lettering, which the Live Activity draws."""
     anchor = "HEXShared/HexTheme.swift"
-    for source in ("HEXShared/Jot/Ledger.swift", "HEXShared/Jot/Art/JotArt.xcassets"):
+    for source in ("HEXShared/Jot/Ledger.swift", "HEXShared/Jot/Art/JotArt.xcassets",
+                   "HEXShared/Jot/Art/gari-kannada.ttf"):
         entry = rf"^      - {re.escape(source)}$"
         if re.search(entry, text, re.MULTILINE):
             one(text, entry, f"project.yml: HEXWidgets sources / {source}")
@@ -219,7 +220,7 @@ def normalize_project(path):
         project.set(keys, value)
     for target, suffix in ((APP, ""), (KEYBOARD, ".Keyboard"), (WIDGETS, ".Widget"), (TESTS, ".Tests")):
         project.set((*target, *BASE, "PRODUCT_BUNDLE_IDENTIFIER"), f"com.jot.mobile.Jot{suffix}")
-    for target, display in ((APP, "Gari"), (KEYBOARD, "Gari Keyboard"), (WIDGETS, "Gari")):
+    for target, display in ((APP, "Ga·ri"), (KEYBOARD, "Gari Keyboard"), (WIDGETS, "Ga·ri")):
         project.set((*target, *PROPERTIES, "CFBundleDisplayName"), display)
         for key in ("CURRENT_PROJECT_VERSION", "MARKETING_VERSION"):
             keys = (*target, *BASE, key)
@@ -262,6 +263,16 @@ def normalize_project(path):
             anchor = "PRODUCT_NAME" if key == "OTHER_LDFLAGS" else "OTHER_LDFLAGS"
             reason = "        # Jot: My style and spoken commands use the on-device model in the keyboard too.\n" if key == "OTHER_LDFLAGS" else ""
             project.after((*KEYBOARD, *BASE, anchor), f"{reason}        {key}: $(inherited) {options}\n")
+
+    # Jot: verification codes his server pushes reach the keyboard through this extension.
+    notifications = ("targets", "HEXNotifications")
+    if not project.section(notifications, optional=True):
+        start, _, end = canonical.section(notifications)
+        start = prior_comments(canonical.text, start, 2, "#")
+        at = prior_comments(project.text, project.section(TESTS)[0], 2, "#")
+        project.text = project.text[:at] + canonical.text[start:end] + project.text[at:]
+        project.change_body((*APP, "dependencies"),
+                            lambda body: body + "      - target: HEXNotifications\n        embed: true\n")
 
     header = "# Jot's iPhone app: Hex for iPhone, rebranded (see ../AGENTS.md). Target and folder\n# names stay Hex's so Hex's later fixes keep merging.\n"
     if not project.text.startswith(header):
@@ -380,6 +391,24 @@ def upload_task_plist(text):
     return replace_span(text, first, keys + first[0])
 
 
+def keychain_entitlement(text, group):
+    """The one keychain group of pushed codes this target joins (JotKeychainGroup)."""
+    if "<key>keychain-access-groups</key>" in text:
+        return text
+    groups = one(text, r"^\t<key>com\.apple\.security\.application-groups</key>\n", "entitlements: app groups")
+    keys = f"\t<key>keychain-access-groups</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.{group}</string>\n\t</array>\n"
+    return replace_span(text, groups, keys + groups[0])
+
+
+def push_entitlements(text):
+    """The app receives pushes and holds the keys they are sealed to."""
+    text = keychain_entitlement(text, "codekeys")
+    if "<key>aps-environment</key>" in text:
+        return text
+    keychain = one(text, r"^\t<key>keychain-access-groups</key>\n", "HEXMobile.entitlements: keychain groups")
+    return replace_span(text, keychain, "\t<key>aps-environment</key>\n\t<string>development</string>\n" + keychain[0])
+
+
 def transform(ios):
     """Return the number of changed files, or raise an error naming a drifted anchor."""
     project = ios / "project.yml"
@@ -391,6 +420,8 @@ def transform(ios):
         ("HEXMobile/Settings/PrivacySettingsPage.swift", lambda text: remove_feedback(text, upstream, "PrivacySettingsPage.swift")),
         ("HEXMobile/WhatsNew/WhatsNew.swift", whats_new),
         ("HEXMobile/Info.plist", upload_task_plist),
+        ("HEXMobile/HEXMobile.entitlements", push_entitlements),
+        ("HEXKeyboard/HEXKeyboard.entitlements", lambda text: keychain_entitlement(text, "codes")),
     ):
         path = ios / name
         original = read(path)

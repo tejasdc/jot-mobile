@@ -35,6 +35,8 @@ def inspect(manifest_path, ipa_path, public, private_release=""):
         info = plistlib.loads(archive.read(f"{app}/Info.plist"))
         if (info["CFBundleIdentifier"], info["CFBundleVersion"]) != (manifest["bundle"], manifest["build"]):
             sys.exit("The IPA does not belong to the prepared release.")
+        if f"{app}/PlugIns/HEXNotifications.appex/Info.plist" not in archive.namelist():
+            sys.exit("The IPA is missing the notification extension that receives codes.")
         resources = {name for name in archive.namelist() if owner_resource(name)}
         if public and resources:
             sys.exit("The public IPA contains an owner-only resource.")

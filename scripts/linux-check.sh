@@ -40,7 +40,7 @@ ios="$repo/ios/HEXShared"
 
 # The list scripts/writer-bench.py compiles too.
 (cd "$repo" && cp $(cat scripts/pipeline-sources.txt) "$src/")
-cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$tests/"
+cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$repo/ios/HEXMobileTests/JotCodeStoreTests.swift" "$tests/"
 cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
 # Linux XCTest can't run a synchronous main-actor test.
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift

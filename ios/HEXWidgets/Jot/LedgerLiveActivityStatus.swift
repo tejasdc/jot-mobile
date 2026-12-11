@@ -7,6 +7,7 @@ struct LedgerLiveActivityStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             HexMarkView(size: 22)
+            JotWordmark(size: 16)
             if isRecording {
                 Circle()
                     .fill(.red)

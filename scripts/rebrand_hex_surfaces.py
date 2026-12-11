@@ -13,10 +13,10 @@ def controls_and_shortcuts(ios):
     control = Source(ios, "HEXWidgets/HexDictationControl.swift")
     replace(control, "Dictate control symbol and tint",
             '                Label("Dictate", systemImage: "mic.fill")\n'
-            '                Text("Gari")\n'
+            '                Text("Ga·ri")\n'
             '            }',
             '                Label("Dictate", systemImage: "waveform.badge.mic")\n'
-            '                Text("Gari")\n'
+            '                Text("Ga·ri")\n'
             '            }\n'
             '            .tint(JotLedger.amber)',
             "HexDictationControl")

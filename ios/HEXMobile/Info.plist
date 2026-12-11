@@ -11,7 +11,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Gari</string>
+	<string>Ga·ri</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cut the app's Gari pictures from the Icon Composer layers. Needs Pillow; run from anywhere.
 
-The key and the app draw Gari writing from two pictures, the sheet and the quill
-(JotGariArt), plus one still of both for the places that show the mark. All share one
+The app draws Gari writing from two pictures, the sheet and the quill (JotGariArt),
+plus one still of both for the places that show the mark. All share one
 square cut of the 1024 px canvas, the framing of keyboard/gari-key@3x.png, so the
 picture does not move when the resting key becomes the writing one.
 """
@@ -70,9 +70,8 @@ def cut(image, side, name):
 
 def main():
     scroll, quill = repaired_scroll(), layer("04-feather.png")
-    for folder, prefix, side in ((SHARED, "gari-key", 120), (APP, "gari-app", 384)):
-        cut(scroll, side, folder / f"{prefix}-scroll.png")
-        cut(quill, side, folder / f"{prefix}-quill.png")
+    cut(scroll, 384, APP / "gari-app-scroll.png")
+    cut(quill, 384, APP / "gari-app-quill.png")
     whole = layer("02-scroll.png")
     whole.alpha_composite(layer("03-ink.png"))
     whole.alpha_composite(quill)

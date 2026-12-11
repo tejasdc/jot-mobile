@@ -49,6 +49,9 @@ WORDING = [
 ]
 
 PRODUCT = "Gari"
+# Spelled with a middle dot where the name stands as a name, so it is read "guh-ri", not
+# "Gary". Sentences, permission strings and paths keep the plain word.
+SPELLED = "Ga\u00b7ri"
 # The product name as a word: not HexTheme, hexwords or HexTypingLM.
 WORD_START = r"(?:(?<![A-Za-z])|(?<=\\n))"
 HEX_NAME = r"Hex(?![A-Za-z])"
@@ -62,6 +65,14 @@ FORMER = re.compile(WORD_START + FORMER_NAME)
 KEEP_NAME = {"AcknowledgementsView.swift", "KeyboardWebCapture.swift",
              # "Hex" there is the word being spelled, not the app.
              "CustomVocabularyTests.swift"}
+
+# Where Hex's files show the name as a name: file -> the exact text around it.
+WORDMARKS = {
+    "HEXMobile/ContentView.swift": ('.navigationTitle("{}")',),
+    "HEXWidgets/HexDictationControl.swift": ('Text("{}")',),
+    "HEXMobile/Info.plist": ("<key>CFBundleDisplayName</key>\n\t<string>{}</string>",),
+    "HEXWidgets/Info.plist": ("<key>CFBundleDisplayName</key>\n\t<string>{}</string>",),
+}
 
 CODE_FOLDERS = ["HEXMobile", "HEXShared", "HEXKeyboard", "HEXWidgets", "HEXActivity", "HEXMobileTests"]
 SUFFIXES = {".swift", ".xcstrings", ".strings", ".plist", ".entitlements"}
@@ -86,6 +97,18 @@ def rebrand(path):
     return False
 
 
+def spell_wordmarks(ios):
+    for name, anchors in WORDMARKS.items():
+        path = ios / name
+        text = original = path.read_text(encoding="utf-8")
+        for anchor in anchors:
+            text = text.replace(anchor.format(PRODUCT), anchor.format(SPELLED))
+            if anchor.format(SPELLED) not in text:
+                raise ValueError(f"{name}: wordmark {anchor.format(PRODUCT)} not found")
+        if text != original:
+            path.write_text(text, encoding="utf-8")
+
+
 def main(ios):
     files = [ios / "project.yml"]
     for folder in CODE_FOLDERS:
@@ -103,6 +126,7 @@ def main(ios):
                 changed += 1
         else:
             changed += rebrand(path)
+    spell_wordmarks(ios)
     apply_ledger(ios)
     apply_surfaces(ios)
     apply_project(ios)

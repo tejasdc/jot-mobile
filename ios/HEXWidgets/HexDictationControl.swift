@@ -10,7 +10,7 @@ struct HexDictationControl: ControlWidget {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: ToggleHexControlIntent()) {
                 Label("Dictate", systemImage: "waveform.badge.mic")
-                Text("Gari")
+                Text("Ga·ri")
             }
             .tint(JotLedger.amber)
         }

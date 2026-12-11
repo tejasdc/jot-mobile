@@ -882,6 +882,7 @@ final class KeyboardViewController: UIInputViewController {
                 self?.allowsKeyHaptics ?? false
             }
             keyboard.onTextEdit = { [weak self] in self?.observeDictationEdits(fromKeys: true) }
+            JotCodes.shared.willType = { [weak self] in self?.logDictationEdits.finish(self?.editContext); self?.dictationEdits.finish(self?.editContext) }
             keyboard.onUndoDictation = { [weak self] in
                 self?.dictationEdits.didUndo()
                 self?.logDictationEdits.didUndo()
@@ -1185,7 +1186,6 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.insertText(insertion)
         JotRewrite.shared.inserted(resultID, text: insertion, before: context.before ?? "", after: context.after ?? "", destination: JotLearning.shared.lastDestination)
         fullKeyboard?.didInsertDictation(insertion, before: context.before ?? "", after: context.after ?? "")
-        JotKeyArt.dictationInserted(on: fullKeyboard)
         typingLog?.dictation(
             source: source,
             resultID: resultID,
