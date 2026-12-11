@@ -1,6 +1,6 @@
 {
   "slug": "jot",
-  "title": "Jot",
+  "title": "Gari",
   "desc": "An iPhone keyboard for dictating and revising by voice.",
   "types": [
     "project"
@@ -11,7 +11,7 @@
     "kind": "image",
     "source": "/specimens/jot.png",
     "layout": "portrait",
-    "alt": "Jot’s dictation history, showing an English transcript revised into French and the microphone controls below."
+    "alt": "Dictation history, showing an English transcript revised into French and the microphone controls below."
   },
   "files": [
     "index.html",
