@@ -1,0 +1,1 @@
+The keyboard's suggestions finish the word you're typing: 'looks intere' offers 'interesting' and 'interest', and space no longer turns half a word into a different, shorter one. Fixes that only add a capital or an accent ('mary' to 'Mary') still happen on space.
