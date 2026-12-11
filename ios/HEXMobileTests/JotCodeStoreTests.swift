@@ -3,17 +3,18 @@ import XCTest
 @testable import HEX
 
 final class JotCodeStoreTests: XCTestCase {
-    private var directory: URL!
+    private final class Memory: JotCodeStorage {
+        var data: Data?
+        func read() -> Data? { data }
+        func write(_ data: Data) -> Bool {
+            self.data = data
+            return true
+        }
+        func delete() { data = nil }
+    }
+
+    private let memory = Memory()
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-
-    override func setUpWithError() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try FileManager.default.removeItem(at: directory)
-    }
 
     private func code(_ value: String = "482913", age: TimeInterval = 0) -> JotPushedCode {
         JotPushedCode(code: value, label: "Google", arrivedAt: now.addingTimeInterval(-age))
@@ -40,23 +41,23 @@ final class JotCodeStoreTests: XCTestCase {
     }
 
     func testACodeExpiresAfterTenMinutesAndIsDeleted() {
-        let store = JotCodeStore(directory: directory)
+        let store = JotCodeStore(storage: memory)
         XCTAssertTrue(store.save(code(), now: now))
         XCTAssertEqual(store.current(now: now.addingTimeInterval(599)), code())
         XCTAssertNil(store.current(now: now.addingTimeInterval(600)))
-        XCTAssertNil(store.current(now: now), "the expired file is gone")
+        XCTAssertNil(store.current(now: now), "the expired code is gone")
         XCTAssertFalse(store.save(code(age: 600), now: now), "already too old")
     }
 
     func testACodeIsConsumedOnce() {
-        let store = JotCodeStore(directory: directory)
+        let store = JotCodeStore(storage: memory)
         store.save(code(), now: now)
         store.consume(code(), now: now)
         XCTAssertNil(store.current(now: now))
     }
 
     func testTheNewestCodeStays() {
-        let store = JotCodeStore(directory: directory)
+        let store = JotCodeStore(storage: memory)
         store.save(code("111111", age: 60), now: now)
         store.save(code("222222"), now: now)
         XCTAssertFalse(store.save(code("111111", age: 60), now: now), "a late older push")
@@ -64,10 +65,9 @@ final class JotCodeStoreTests: XCTestCase {
         XCTAssertEqual(store.current(now: now), code("222222"))
     }
 
-    func testAnUnreadableFileIsDeleted() throws {
-        let file = directory.appendingPathComponent("JotCode.json")
-        try Data("not json".utf8).write(to: file)
-        XCTAssertNil(JotCodeStore(directory: directory).current(now: now))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    func testAnUnreadableItemIsDeleted() {
+        memory.data = Data("not json".utf8)
+        XCTAssertNil(JotCodeStore(storage: memory).current(now: now))
+        XCTAssertNil(memory.data)
     }
 }

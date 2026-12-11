@@ -38,49 +38,51 @@ struct JotPushedCode: Codable, Equatable, Sendable {
     }
 }
 
-/// The newest pushed code, in one App Group file: the notification extension writes it, the
-/// keyboard reads it and deletes it once typed or too old. The value is never logged.
+/// Where the one held code is kept: the keychain on an iPhone, memory in tests.
+protocol JotCodeStorage {
+    func read() -> Data?
+    func write(_ data: Data) -> Bool
+    func delete()
+}
+
+/// The newest pushed code: the notification extension writes it, the keyboard reads it and
+/// deletes it once typed or too old. The value is never logged. It is a keychain item and not
+/// an App Group file because the App Store Connect key cannot give a new extension the group.
 struct JotCodeStore {
     static let lifetime: TimeInterval = 10 * 60
     /// The Darwin notification that tells a keyboard on screen to read again.
     static let arrived = "com.jot.mobile.Jot.codeArrived"
+    /// The keychain access group in the app's, keyboard's and extension's entitlements
+    /// (`$(AppIdentifierPrefix)` is the team).
+    static let keychainGroup = "6966SNKBNF.com.jot.mobile.Jot.codes"
 
-    private let file: URL?
+    private let storage: any JotCodeStorage
 
-    init(directory: URL? = JotCodeStore.appGroupDirectory) {
-        file = directory?.appendingPathComponent("JotCode.json")
+    init(storage: any JotCodeStorage) {
+        self.storage = storage
     }
 
-    static var appGroupDirectory: URL? {
-        #if canImport(Darwin)
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.jot.mobile.shared")
-        #else
-        nil
-        #endif
-    }
-
-    /// False when nothing was written: too old, older than the one held, or the disk refused.
+    /// False when nothing was written: too old, older than the one held, or storage refused.
     @discardableResult
     func save(_ code: JotPushedCode, now: Date = Date()) -> Bool {
-        guard let file, code.isFresh(at: now),
+        guard code.isFresh(at: now),
               current(now: now).map({ $0.arrivedAt <= code.arrivedAt }) ?? true,
               let data = try? JSONEncoder().encode(code) else { return false }
-        // Readable while locked after the first unlock: pushes arrive on a locked iPhone.
-        return (try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        return storage.write(data)
     }
 
-    /// The held code while it is fresh. A stale or unreadable file is deleted.
+    /// The held code while it is fresh. A stale or unreadable one is deleted.
     func current(now: Date = Date()) -> JotPushedCode? {
-        guard let file, let data = try? Data(contentsOf: file) else { return nil }
+        guard let data = storage.read() else { return nil }
         if let code = try? JSONDecoder().decode(JotPushedCode.self, from: data), code.isFresh(at: now) { return code }
-        try? FileManager.default.removeItem(at: file)
+        storage.delete()
         return nil
     }
 
     /// Takes `code` out once it is typed. A newer one that arrived meanwhile stays.
     func consume(_ code: JotPushedCode, now: Date = Date()) {
-        guard let file, current(now: now) == code else { return }
-        try? FileManager.default.removeItem(at: file)
+        guard current(now: now) == code else { return }
+        storage.delete()
     }
 
     #if canImport(Darwin)
@@ -92,3 +94,46 @@ struct JotCodeStore {
     }
     #endif
 }
+
+#if canImport(Security)
+import Security
+
+/// One generic-password item in the shared group.
+struct JotCodeKeychain: JotCodeStorage {
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrAccessGroup as String: JotCodeStore.keychainGroup,
+         kSecAttrService as String: "com.jot.mobile.Jot.pushedCode",
+         kSecAttrAccount as String: "newest"]
+    }
+
+    func read() -> Data? {
+        var request = query
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
+    }
+
+    func write(_ data: Data) -> Bool {
+        let value = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, value as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
+        var item = query
+        item[kSecValueData as String] = data
+        // Readable while locked after the first unlock: pushes arrive on a locked iPhone.
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    func delete() {
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
+extension JotCodeStore {
+    init() {
+        self.init(storage: JotCodeKeychain())
+    }
+}
+#endif

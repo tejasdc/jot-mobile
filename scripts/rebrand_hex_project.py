@@ -390,14 +390,22 @@ def upload_task_plist(text):
     return replace_span(text, first, keys + first[0])
 
 
+def code_keychain_entitlement(text):
+    """The keychain group pushed codes and their keys pass through (JotCodeStore)."""
+    if "<key>keychain-access-groups</key>" in text:
+        return text
+    groups = one(text, r"^\t<key>com\.apple\.security\.application-groups</key>\n", "entitlements: app groups")
+    keys = "\t<key>keychain-access-groups</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.codes</string>\n\t</array>\n"
+    return replace_span(text, groups, keys + groups[0])
+
+
 def push_entitlements(text):
-    """The app receives pushes and shares its code keys with the notification extension."""
+    """The app also receives pushes."""
+    text = code_keychain_entitlement(text)
     if "<key>aps-environment</key>" in text:
         return text
-    groups = one(text, r"^\t<key>com\.apple\.security\.application-groups</key>\n", "HEXMobile.entitlements: app groups")
-    keys = ("\t<key>aps-environment</key>\n\t<string>development</string>\n"
-            "\t<key>keychain-access-groups</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.codes</string>\n\t</array>\n")
-    return replace_span(text, groups, keys + groups[0])
+    keychain = one(text, r"^\t<key>keychain-access-groups</key>\n", "HEXMobile.entitlements: keychain groups")
+    return replace_span(text, keychain, "\t<key>aps-environment</key>\n\t<string>development</string>\n" + keychain[0])
 
 
 def transform(ios):
@@ -412,6 +420,7 @@ def transform(ios):
         ("HEXMobile/WhatsNew/WhatsNew.swift", whats_new),
         ("HEXMobile/Info.plist", upload_task_plist),
         ("HEXMobile/HEXMobile.entitlements", push_entitlements),
+        ("HEXKeyboard/HEXKeyboard.entitlements", code_keychain_entitlement),
     ):
         path = ios / name
         original = read(path)

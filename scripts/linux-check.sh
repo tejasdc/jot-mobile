@@ -50,7 +50,7 @@ cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift
 
 sed -i '/^import NaturalLanguage/d; s/^import Darwin$/import Glibc/' "$src"/*.swift
-sed -i 's/\[\.atomic, \.completeFileProtectionUntilFirstUserAuthentication\]/[.atomic]/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift" "$src/JotCodeStore.swift"
+sed -i 's/\[\.atomic, \.completeFileProtectionUntilFirstUserAuthentication\]/[.atomic]/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift"
 sed -i 's/FileManager\.default\.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge\.appGroup)?/Optional(FileManager.default.temporaryDirectory)?/' "$src/DictationHistory.swift" "$src/LearnedPreferences.swift" "$src/JotVocabulary.swift" "$src/DictationRecord.swift" "$src/DictationUploadQueue.swift"
 
 printf '%s\n' '// swift-tools-version: 6.0' 'import PackageDescription' \

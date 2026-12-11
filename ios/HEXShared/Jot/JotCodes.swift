@@ -2,7 +2,7 @@ import UIKit
 
 /// A pushed code as a strip chip that types it. iOS gives Messages and Mail codes only to
 /// Apple's keyboard, so his server pushes them to this iPhone and the notification extension
-/// leaves the newest in the App Group (`JotCodeStore`). The keyboard only reads that file, as
+/// leaves the newest in the shared keychain group (`JotCodeStore`). The keyboard only reads it, as
 /// it appears and when told a code arrived while it is up. It never asks the network.
 @MainActor
 final class JotCodes {
