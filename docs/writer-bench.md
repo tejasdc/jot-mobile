@@ -13,7 +13,8 @@ python3 scripts/writer-bench.py --only remove --repeats 5    # a few cases while
 - Needs Apple silicon, macOS 26 or later and Apple Intelligence on. Elsewhere it compiles and says the model is unavailable.
 - It compiles the files in `scripts/pipeline-sources.txt` and drives `DictationPipeline.run` with `AppleOnDeviceWriter`: the keyboard's model, guardrails, instructions and prompt assembly. Vocabulary, learned fixes and automatic translation are stubbed (`scripts/linux-check-stubs.swift`), and My style uses the built-in neutral guide.
 - The full local report includes each reply, including replies the app retried or rejected. Scorecards record counts only.
-- Cases are data in `ios/bench/writer/cases.json`. Every sentence there is invented, because the repository is public: never copy words from his dictation records.
+- Cases are data in `ios/bench/writer/cases.json`; the spoken mark is written `{mark}` there and read from `SpokenMark.word`. Cases with `target` (selection, last dictation) run the instruction with nothing before it on text already in the field; one with `original` checks that "keep the original" returns that exact text.
+- Every sentence there is invented, because the repository is public: never copy words from his dictation records.
 - A run passes when nothing was refused, the case's check holds, each sentence listed for preservation survived (95% of its words in order; 80% in My style) and there is no chatter.
 - The release check requires separate overall and model-required pass rates, zero refusals, and a model-handled pass in each of shorter, warmer and translate. A missing instruction or model failure cannot count as a pass.
 - The Mac's model is not the iPhone's: a pass here is strong evidence, not proof for the phone.
@@ -64,3 +65,5 @@ This comparison requires distinct French action and object words, plus warmth in
 | Greedy decoding with the same examples | 90/102 | 57/69 | 0 | Shorter, warmer, translation and questions passed every repeat. The two-note greeting still missed the warmth check. |
 | Greedy decoding with compact examples | 90/102 | 57/69 | 0 | Same score in calibration and verification. Passed the 83.2% overall and 77.6% model-required gates. |
 | Cleanup and writing settings restored, merged head `377eef108` | 90/102 | 57/69 | 0 | Matched every case and style in the preceding verification. Both gates passed. |
+
+Seven cases were added for writing with his voice (named-word change, softer-but-keep-the-disagreement, checklist, selection, last dictation twice, keep the original). The recorded score above is stale until the Mac runs the bench again; the threshold is unchanged.
