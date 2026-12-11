@@ -26,7 +26,7 @@ h1, h2, blockquote { font-family: var(--serif); font-weight: 400; }
 h1 { margin: .05em 0; font-size: clamp(4.5rem, 11vw, 10.5rem); line-height: .96; letter-spacing: -.08em; }
 [lang="kn"] { font-family: "Noto Serif Kannada", serif; font-weight: 600; }
 h1 span { display: block; margin: .6em 0 .45em .08em; font-size: .25em; line-height: 1.35; letter-spacing: normal; }
-.lede, .example > p:not(.label) { max-width: 34ch; font-size: 1.075rem; line-height: 1.65; }
+.lede, .key-explanation p { max-width: 34ch; font-size: 1.075rem; line-height: 1.65; }
 .name-origin { max-width: 39ch; font: 1.06rem/1.58 var(--serif); }
 .beta { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: 1.9rem; }
 .beta-button { border: 0; border-radius: 3px; padding: 14px 18px; background: var(--accent); color: #25221c; font: 650 .9rem var(--sans); text-decoration: none; transition: translate .18s; }
@@ -41,9 +41,16 @@ h1 span { display: block; margin: .6em 0 .45em .08em; font-size: .25em; line-hei
 .folio { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding-block: 72px; min-height: 100svh; }
 .example .label { color: var(--accent); }
 .example h2 { margin: .2em 0; font-size: clamp(3rem, 6.5vw, 6rem); letter-spacing: -.06em; line-height: 1; }
+.key-explanation img { display: block; width: 48px; height: 48px; margin-top: 24px; padding: 3px; border-radius: 9px; background: var(--paper); }
 .keyboard-images { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .keyboard-images img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: center bottom; border-radius: 8px; }
 .keyboard-previews figcaption { margin-top: 12px; font-size: .79rem; }
+.motion { padding-block: clamp(56px, 9vw, 124px); border-bottom: 1px solid #25221c33; }
+.motion h2 { margin: 0 0 .65em; font-size: clamp(2.5rem, 5.2vw, 5rem); letter-spacing: -.05em; }
+.motion-previews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 32px); }
+.motion-preview video { display: block; width: 100%; height: auto; aspect-ratio: 1; background: #ede3d2; }
+.motion-preview figcaption { margin-top: 12px; font-size: .9rem; line-height: 1.5; }
+.motion-preview strong { display: block; }
 .poem { display: grid; align-content: center; justify-items: center; min-height: 100svh; text-align: center; padding-block: 72px; }
 .poem h2 { display: flex; align-items: center; gap: 12px; }
 .poem h2 span { font-size: 1.45rem; }
@@ -64,6 +71,7 @@ blockquote p { margin: .65em 0 .5em; }
   .folio, .poem { padding-block: 60px; }
   h1 { font-size: clamp(4.5rem, 20vw, 7rem); }
   .masthead { padding-block: 16px; }
+  .motion-previews { grid-template-columns: 1fr; gap: 30px; }
   .keyboard-images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .keyboard-images img:first-child { grid-column: 1 / -1; }
 }

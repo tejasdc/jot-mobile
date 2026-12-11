@@ -14,6 +14,7 @@
   <meta name="theme-color" content="$paper">
   <link rel="canonical" href="$url">
   <link rel="icon" href="landing/assets/$icon">
+  <link rel="apple-touch-icon" href="landing/assets/$icon">
   <link rel="stylesheet" href="landing/style.css">
   <style>:root { --paper: $paper; --ink: $ink; --accent: $accent; --serif: $serif; --sans: $sans; }</style>
 </head>
@@ -33,7 +34,7 @@
           <div class="beta">$beta</div>
         </div>
         <figure class="quill">
-          <img src="landing/assets/$hero" alt="$heroAlt" width="1000" height="1000" fetchpriority="high">
+          <img src="landing/assets/$hero" alt="$heroAlt" width="1024" height="1024" fetchpriority="high">
         </figure>
       </div>
     </section>
@@ -42,14 +43,23 @@
         <div class="example">
           <p class="label">From the keyboard</p>
           <h2 id="dictation-title">A second thought.</h2>
-          <p>Tap the dictation key where you’re already writing. Hold it to choose how your words come out, or select Rewrite and say what you want to change.</p>
+          <div class="key-explanation">
+            <img src="landing/assets/$keyboardKey" alt="Gari’s curled-sheet dictation key" width="48" height="48" loading="lazy">
+            <p>Tap the dictation key where you’re already writing. Hold it to choose how your words come out, or select Rewrite and say what you want to change.</p>
+          </div>
         </div>
         <figure class="keyboard-previews">
           <div class="keyboard-images">
             $keyboard_previews
           </div>
-          <figcaption>iPhone Simulator previews with the current Jot branding.</figcaption>
+          <figcaption>iPhone Simulator previews with the earlier Jot key.</figcaption>
         </figure>
+      </div>
+    </section>
+    <section class="motion frame" aria-labelledby="motion-title">
+      <h2 id="motion-title">Gari in motion</h2>
+      <div class="motion-previews">
+        $motion_previews
       </div>
     </section>
     <section class="poem frame" aria-labelledby="poem-title">

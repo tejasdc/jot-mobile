@@ -17,11 +17,18 @@
     "index.html",
     "landing/style.css",
     "landing/assets/OFL.txt",
-    "landing/assets/brush.webp",
+    "landing/assets/gari-colour-key.png",
+    "landing/assets/gari-curled-icon.png",
+    "landing/assets/gari-curled-sheet.webp",
+    "landing/assets/gari-dictating.jpg",
+    "landing/assets/gari-dictating.mp4",
+    "landing/assets/gari-launch.jpg",
+    "landing/assets/gari-launch.mp4",
+    "landing/assets/gari-processing.jpg",
+    "landing/assets/gari-processing.mp4",
     "landing/assets/jot-dictation.png",
     "landing/assets/jot-menu-dark.png",
     "landing/assets/jot-menu-light.png",
-    "landing/assets/kannada.woff2",
-    "landing/assets/quill.webp"
+    "landing/assets/kannada.woff2"
   ]
 }

@@ -9,11 +9,12 @@
   <meta name="description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
   <meta property="og:title" content="Gari · Dictation for iPhone">
   <meta property="og:description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
-  <meta property="og:image" content="https://gari.tejas.nyc/landing/assets/quill.webp">
+  <meta property="og:image" content="https://gari.tejas.nyc/landing/assets/gari-curled-sheet.webp">
   <meta property="og:url" content="https://gari.tejas.nyc/">
   <meta name="theme-color" content="#f8f5ed">
   <link rel="canonical" href="https://gari.tejas.nyc/">
-  <link rel="icon" href="landing/assets/brush.webp">
+  <link rel="icon" href="landing/assets/gari-curled-icon.png">
+  <link rel="apple-touch-icon" href="landing/assets/gari-curled-icon.png">
   <link rel="stylesheet" href="landing/style.css">
   <style>:root { --paper: #f8f5ed; --ink: #25221c; --accent: #ffb81a; --serif: Georgia, serif; --sans: system-ui, sans-serif; }</style>
 </head>
@@ -21,7 +22,7 @@
   <main>
     <section class="hero frame" aria-labelledby="name">
       <header class="masthead">
-        <a class="brand" href="./"><img src="landing/assets/brush.webp" alt="" width="34" height="34">Gari</a>
+        <a class="brand" href="./"><img src="landing/assets/gari-curled-icon.png" alt="" width="34" height="34">Gari</a>
         <a href="#dictation">See how it works <span aria-hidden="true">↓</span></a>
       </header>
       <div class="opening" data-enter>
@@ -33,7 +34,7 @@
           <div class="beta"><a class="beta-button" href="https://testflight.apple.com/join/26kKxD21" aria-describedby="beta-status">Get it on TestFlight</a> <span class="beta-status" id="beta-status">Public beta opens after Apple’s review.</span></div>
         </div>
         <figure class="quill">
-          <img src="landing/assets/quill.webp" alt="A black quill touching the newest line of tiny Kannada lettering on paper" width="1000" height="1000" fetchpriority="high">
+          <img src="landing/assets/gari-curled-sheet.webp" alt="A barred brown feather writing on a sheet with two curled ends" width="1024" height="1024" fetchpriority="high">
         </figure>
       </div>
     </section>
@@ -42,7 +43,10 @@
         <div class="example">
           <p class="label">From the keyboard</p>
           <h2 id="dictation-title">A second thought.</h2>
-          <p>Tap the dictation key where you’re already writing. Hold it to choose how your words come out, or select Rewrite and say what you want to change.</p>
+          <div class="key-explanation">
+            <img src="landing/assets/gari-colour-key.png" alt="Gari’s curled-sheet dictation key" width="48" height="48" loading="lazy">
+            <p>Tap the dictation key where you’re already writing. Hold it to choose how your words come out, or select Rewrite and say what you want to change.</p>
+          </div>
         </div>
         <figure class="keyboard-previews">
           <div class="keyboard-images">
@@ -50,8 +54,16 @@
 <img src="landing/assets/jot-menu-light.png" alt="Jot keyboard in light mode with Polished, My style, Verbatim, Rewrite, and More in the hold menu." loading="lazy">
 <img src="landing/assets/jot-menu-dark.png" alt="Jot keyboard with the hold menu open in dark mode." loading="lazy">
           </div>
-          <figcaption>iPhone Simulator previews with the current Jot branding.</figcaption>
+          <figcaption>iPhone Simulator previews with the earlier Jot key.</figcaption>
         </figure>
+      </div>
+    </section>
+    <section class="motion frame" aria-labelledby="motion-title">
+      <h2 id="motion-title">Gari in motion</h2>
+      <div class="motion-previews">
+        <figure class="motion-preview"><video controls playsinline preload="none" width="512" height="512" aria-label="Dictating" poster="landing/assets/gari-dictating.jpg" src="landing/assets/gari-dictating.mp4"></video><figcaption><strong>Dictating</strong> The nib traces a line as you speak.</figcaption></figure>
+<figure class="motion-preview"><video controls playsinline preload="none" width="512" height="512" aria-label="Processing" poster="landing/assets/gari-processing.jpg" src="landing/assets/gari-processing.mp4"></video><figcaption><strong>Processing</strong> Ink settles across the page as your words are processed.</figcaption></figure>
+<figure class="motion-preview"><video controls playsinline preload="none" width="512" height="512" aria-label="Opening the app" poster="landing/assets/gari-launch.jpg" src="landing/assets/gari-launch.mp4"></video><figcaption><strong>Opening the app</strong> The sheet opens and the feather comes to rest.</figcaption></figure>
       </div>
     </section>
     <section class="poem frame" aria-labelledby="poem-title">

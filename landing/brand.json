@@ -2,9 +2,9 @@
   "name": "Gari",
   "kannada": "ಗರಿ",
   "url": "https://gari.tejas.nyc/",
-  "icon": "brush.webp",
-  "hero": "quill.webp",
-  "heroAlt": "A black quill touching the newest line of tiny Kannada lettering on paper",
+  "icon": "gari-curled-icon.png",
+  "hero": "gari-curled-sheet.webp",
+  "heroAlt": "A barred brown feather writing on a sheet with two curled ends",
   "paper": "#f8f5ed",
   "ink": "#25221c",
   "accent": "#ffb81a",
@@ -24,6 +24,27 @@
     {
       "file": "jot-menu-dark.png",
       "alt": "Jot keyboard with the hold menu open in dark mode."
+    }
+  ],
+  "keyboardKey": "gari-colour-key.png",
+  "motion": [
+    {
+      "label": "Dictating",
+      "file": "gari-dictating.mp4",
+      "poster": "gari-dictating.jpg",
+      "description": "The nib traces a line as you speak."
+    },
+    {
+      "label": "Processing",
+      "file": "gari-processing.mp4",
+      "poster": "gari-processing.jpg",
+      "description": "Ink settles across the page as your words are processed."
+    },
+    {
+      "label": "Opening the app",
+      "file": "gari-launch.mp4",
+      "poster": "gari-launch.jpg",
+      "description": "The sheet opens and the feather comes to rest."
     }
   ]
 }
