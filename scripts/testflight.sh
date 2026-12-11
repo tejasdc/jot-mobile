@@ -26,6 +26,11 @@ if [[ -n "$publish_prepared" && ( -z "${JOT_RELEASE_DIR:-}" || -z "${JOT_BUILD_N
   echo "Supply the prepared release directory and build number." >&2
   exit 2
 fi
+# Spoken instructions are the main feature: the prompt code being released must have passed
+# the writing-model bench on a Mac (docs/testflight.md, "Writing model bench").
+if [[ -z "$publish_prepared" ]]; then
+  python3 "$repo/scripts/writer-bench.py" check
+fi
 # Every release says whether it changed the landing page (docs/testflight.md, "Landing page").
 # Small fixes leave it alone; something important enough is added there first, by hand.
 if [[ -z "$publish_prepared" ]]; then
