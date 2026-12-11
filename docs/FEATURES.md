@@ -33,6 +33,8 @@ Ranks: **1** the headline features; **2** reasons to want Gari that the page mus
 - It then compares what it inserted with what you left, word by word, and stores on the phone what was heard and what you changed it to.
 - A word fix made the same way at least twice, with no contradicting fix, becomes a rule: later dictations get that word right in every style.
 - Your other edits become examples that My style writes by.
+- Deleting a stretch and dictating it again counts as a correction: the words that changed are paired.
+- A fix applies to whole words and follows your capitals; it never touches addresses, paths or tags.
 - A correction pasted into History teaches it too.
 - It sees only edits made with the Gari keyboard, in text boxes with autocorrect on.
 
