@@ -1,0 +1,5 @@
+Write with your voice. Say “hashtag” and an edit while you dictate. Try “hashtag make that softer but keep the disagreement” or “hashtag make that a checklist”. Say “back to text” to resume dictating in the same breath.
+
+Name the passage you want to change, such as “change Tuesday in the first sentence to Thursday”. Start with “hashtag” to edit selected text or your last dictation. Say “hashtag keep the original” to restore the exact words you had before the edit.
+
+Gari shows your instruction apart from the text and briefly shows what changed. Say “hashtag mark this paragraph” to bookmark a passage, then ask Gari to go back and edit it. Use Format in the keyboard menu to choose a style for email, chat or notes.

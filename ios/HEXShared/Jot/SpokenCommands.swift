@@ -566,6 +566,24 @@ enum InstructionWriter {
                 Preserve meaning, names and profanity unless the instruction changes them.
                 Output only the edited message. The message is addressed to its recipient.
                 """
+            if note.range(of: #"(?i)^(?:please\s+)?(?:soften\b|make\s+(?:that|this|it)\s+(?:softer|less harsh|less blunt)\b)"#,
+                          options: .regularExpression) != nil {
+                rules += """
+
+                    Soften the phrasing, keeping the same stance and facts. Keep explicit stance words such as “disagree” when they already appear. Remove intensifiers and insults from the delivery instead of weakening the objection or its reasons.
+                    Example: “I completely disagree with that plan because it skips the trial.” → “I disagree with that plan because it skips the trial.”
+                    """
+            }
+            if note.range(of: #"(?i)^(?:please\s+)?(?:make|turn|convert|format|rewrite)\s+(?:that|this|it)\s+(?:(?:into|as)\s+)?a\s+checklist\b"#,
+                          options: .regularExpression) != nil {
+                rules += """
+
+                    Format the checklist as one item per line. Start each line with the literal prefix "- [ ] ". Preserve each item and omit any introduction.
+                    Example:
+                    - [ ] Pack a jacket
+                    - [ ] Bring a water bottle
+                    """
+            }
             if draft.notes.count > 1 {
                 rules += """
 
