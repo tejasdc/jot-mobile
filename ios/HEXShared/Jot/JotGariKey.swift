@@ -87,9 +87,7 @@ final class JotRecordingKey: UIView {
 
     /// Starting keeps Hex's spinner: nothing says "listening" before the mic is live. The
     /// button draws no tick in any phase, and Gari stays on it while the panel closes.
-    static func show(_ phase: DotScopePhase, on button: PanelKeyButton, spinner: UIView, palette: FullKeyboardPalette) {
-        button.symbol = nil
-        spinner.isHidden = phase == .processing
+    static func show(_ phase: DotScopePhase, on button: PanelKeyButton, palette: FullKeyboardPalette) {
         let current = button.subviews.compactMap { $0 as? JotRecordingKey }.first
         switch phase {
         case .starting:

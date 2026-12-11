@@ -221,8 +221,6 @@ enum StripMotion {
     /// The soft edge the dots come out of the Hex key behind, across the bar, and home again.
     static let grow: TimeInterval = 0.4
     static let shrink: TimeInterval = 0.32
-    /// ✓'s mark handing its spot to the spinner.
-    static let markExit: TimeInterval = 0.15
     /// Reduce Motion: a fade and nothing else.
     static let reducedFade: TimeInterval = 0.18
     /// ✕, ✓ and the Hex key start this much smaller and grow into place as they fade in.
@@ -305,7 +303,6 @@ final class HexKeyRecordingPanel: UIView {
         cancelButton.symbol = "xmark"
         cancelButton.accessibilityLabel = "Cancel dictation"
         cancelButton.addTarget(self, action: #selector(cancel), for: .touchUpInside)
-        doneButton.symbol = "checkmark"
         doneButton.isPrimary = true
         doneButton.accessibilityLabel = "Done"
         doneButton.addTarget(self, action: #selector(done), for: .touchUpInside)
@@ -329,39 +326,26 @@ final class HexKeyRecordingPanel: UIView {
 
     func update(phase: DotScopePhase, style _: DictationStyle = .polished) {
         guard phase != currentPhase else { return }
-        let wasShowingSpinner = showsSpinner
-        let firstUpdate = currentPhase == nil
         currentPhase = phase
-        showsSpinner = phase == .starting || phase == .processing
+        showsSpinner = phase == .starting
         statusChip.update(phase: phase)
         setNeedsLayout()
         scope.phase = phase
-        // The scope, then two round buttons, ✕ and ✓; while starting (waiting for the first
-        // audio buffer) and while transcribing, ✓'s spot shows the spinner so there's one place
-        // to look and no checkmark before the mic is live, while ✕ still cancels.
         doneButton.isPrimary = true
-        doneButton.isEnabled = !showsSpinner
+        doneButton.isEnabled = phase != .starting && phase != .processing
         doneButton.accessibilityLabel = switch phase {
         case .starting: String(localized: "Starting microphone")
         case .processing: String(localized: "Transcribing")
         default: String(localized: "Done")
         }
-        if firstUpdate {
-            doneButton.symbol = showsSpinner ? nil : "checkmark"
-            if showsSpinner {
-                doneSpinner.alpha = 1
-                doneSpinner.transform = .identity
-                doneSpinner.startAnimating()
-            } else {
-                doneSpinner.alpha = 0
-                doneSpinner.stopAnimating()
-            }
-        } else if showsSpinner != wasShowingSpinner {
-            swapDone(toSpinner: showsSpinner)
+        if showsSpinner {
+            doneSpinner.alpha = 1
+            doneSpinner.transform = .identity
+            doneSpinner.startAnimating()
         } else {
-            doneButton.symbol = showsSpinner ? nil : "checkmark"
+            doneSpinner.stopAnimating()
         }
-        JotRecordingKey.show(phase, on: doneButton, spinner: doneSpinner, palette: palette)
+        JotRecordingKey.show(phase, on: doneButton, palette: palette)
     }
 
     /// ✕ and ✓ at rest (shown), or gone: ✓ a little smaller in the Hex key's spot, and ✕ tucked
@@ -387,43 +371,6 @@ final class HexKeyRecordingPanel: UIView {
     var dotsMask: StripRevealMask? {
         get { well.mask as? StripRevealMask }
         set { well.mask = newValue }
-    }
-
-    /// ✓ hands its spot to the spinner (and back) on the scope's own spring: the mark fades
-    /// and shrinks a little as the spinner grows in, so the button never stands empty.
-    private func swapDone(toSpinner: Bool) {
-        let animated = window != nil
-        let moves = animated && !StripMotion.reduced
-        let small = CGAffineTransform(scaleX: 0.6, y: 0.6)
-        if toSpinner {
-            doneSpinner.alpha = 0
-            doneSpinner.transform = moves ? small : .identity
-            doneSpinner.startAnimating()
-        }
-        let changes = {
-            self.doneSpinner.alpha = toSpinner ? 1 : 0
-            self.doneSpinner.transform = toSpinner || !moves ? .identity : small
-        }
-        guard animated else {
-            doneButton.symbol = toSpinner ? nil : "checkmark"
-            changes()
-            if !toSpinner { doneSpinner.stopAnimating() }
-            return
-        }
-        UIView.transition(
-            with: doneButton,
-            duration: toSpinner ? StripMotion.markExit : StripMotion.settle,
-            options: [.transitionCrossDissolve, .allowUserInteraction, .beginFromCurrentState]
-        ) {
-            self.doneButton.symbol = toSpinner ? nil : "checkmark"
-        }
-        UIView.animate(
-            springDuration: StripMotion.settle, bounce: 0, initialSpringVelocity: 0,
-            delay: (toSpinner ? 0.06 : 0) * MotionDebug.slow,
-            options: [.beginFromCurrentState, .allowUserInteraction], animations: changes
-        ) { _ in
-            if !toSpinner, !self.showsSpinner { self.doneSpinner.stopAnimating() }
-        }
     }
 
     private func applyPalette() {
