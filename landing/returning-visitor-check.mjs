@@ -108,7 +108,7 @@ if (step === 'after') {
   const inviteUrl = invite || option('--invite');
   if (inviteUrl) {
     const apple = await (await fetch(inviteUrl, { headers: { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } })).text();
-    const closed = /isn.t accepting any new testers|beta is full|no longer available/i.test(apple);
+    const closed = /accepting any new testers|beta is full|no longer available/i.test(apple);
     if (closed && shownOpen) faults.push('the page links to TestFlight, but Apple says the beta is not accepting testers');
     if (!closed && shownClosed) faults.push('Apple is accepting testers on the public link, but the page still says the beta is not open: set testFlightOpen to true');
   } else if (shownClosed) console.log('TestFlight: shown as not open; pass --invite <link> to compare with Apple.');
