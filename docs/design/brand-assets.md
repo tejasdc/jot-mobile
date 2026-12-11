@@ -22,7 +22,7 @@ Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-as
 
 ### Motion
 
-`JotWritingView` draws it: the sheet holds still, the quill travels along a line of the sheet rocking as it writes, ink appears behind the nib, three lines one after another, then the page clears and it starts again. Listening writes a line in 0.8 s; transcribing writes in 0.52 s with less rocking; done lifts the quill and settles it at rest in 0.8 s. Reduce Motion shows a still (one line while listening, a full page while transcribing). Core Animation runs it (keyframes on the quill's position and angle and on each line's stroke), with no timer and the pictures decoded off the main thread.
+`JotWritingView` draws it: the sheet holds still, the quill travels along a line of the sheet rocking as it writes, ink appears behind the nib, three lines one after another, then the page clears and it starts again. Listening writes a line in 0.8 s; transcribing writes in 0.52 s with less rocking; done waits 0.32 s for the recording panel to close, then lifts the quill and settles it at rest in 0.8 s. Reduce Motion shows a still (one line while listening, a full page while transcribing). Core Animation runs it (keyframes on the quill's position and angle and on each line's stroke), with no timer and the pictures decoded off the main thread.
 
 It replaced the sprite sheets in `motion/`, which he could not see move: at the sizes shown, neighbouring frames differed in at most 1.2% of pixels. The `03-ink.png` layer is not used in the motion because its marks are invisible at 40 pt.
 

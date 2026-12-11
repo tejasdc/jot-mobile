@@ -247,13 +247,15 @@ final class JotWritingView: UIView {
     }
 
     /// The quill lifts off the written page and settles where it rests; the ink fades away.
+    /// It waits out the recording panel's closing, which still covers the key when the words go in.
     private func settle(_ inView: (CGPoint) -> CGPoint) {
         let times: [NSNumber] = [0, 0.45, 0.75, 1]
         let rest = Self.rest
+        let begins = layer.convertTime(CACurrentMediaTime(), from: nil) + StripMotion.shrink
         let moved = CAKeyframeAnimation(keyPath: "position")
         moved.values = [
             Self.lines[Self.lines.count - 1].to,
-            CGPoint(x: rest.x, y: rest.y - 0.16),
+            CGPoint(x: rest.x, y: rest.y - 0.18),
             CGPoint(x: rest.x, y: rest.y + 0.015),
             rest,
         ].map { NSValue(cgPoint: inView($0)) }
@@ -263,6 +265,8 @@ final class JotWritingView: UIView {
         for animation in [moved, rocked] {
             animation.keyTimes = times
             animation.duration = 0.8
+            animation.beginTime = begins
+            animation.fillMode = .backwards // the written page, until it begins
             quillLayer.add(animation, forKey: animation.keyPath)
         }
         for ink in inkLayers {
@@ -272,6 +276,8 @@ final class JotWritingView: UIView {
             faded.fromValue = 1
             faded.toValue = 0
             faded.duration = 0.55
+            faded.beginTime = begins
+            faded.fillMode = .backwards
             ink.add(faded, forKey: "opacity")
         }
     }
