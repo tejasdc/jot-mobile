@@ -17,7 +17,7 @@
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
   "testFlightOpen": true,
-  "testFlightStatus": "Free while it’s in beta.",
+  "testFlightStatus": "Public beta on TestFlight. Free and open source under MIT.",
   "stylesShot": "gari-keyboard-kannada-recording.png",
   "stylesShotAlt": "The Gari keyboard recording beneath a sample message, with a waveform, an amber finish tick and ಗರಿ on the space bar."
 }
