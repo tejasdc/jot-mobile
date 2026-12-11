@@ -184,7 +184,7 @@ struct JotCodesSettingsCard: View {
         do {
             // The alert says a code is waiting; without it iOS runs nothing when it arrives.
             guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) else {
-                problem = String(localized: "Allow notifications for Jot in Settings, then try again")
+                problem = String(localized: "Allow notifications for Gari in Settings, then try again")
                 return
             }
             guard let key = JotDeviceKey.agreementKey(create: true),
@@ -227,7 +227,7 @@ enum JotTestPush {
               ]),
               let sealed = try? JotCodeSeal.seal(plaintext, to: key.publicKey) else { return }
         let push: [String: Any] = [
-            "aps": ["alert": ["body": "Code from Google, ready on your Jot keyboard"], "mutable-content": 1],
+            "aps": ["alert": ["body": "Code from Google, ready on your Gari keyboard"], "mutable-content": 1],
             "jotCodeSealed": sealed,
         ]
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
