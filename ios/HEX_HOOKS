@@ -17,7 +17,7 @@
  "HEXShared/DictationPipeline.swift": 21,
  "HEXShared/Formatting/TranscriptFormatter.swift": 5,
  "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine+Vocabulary.swift": 3,
- "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine.swift": 5,
+ "HEXShared/FullKeyboard/Autocorrect/AutocorrectEngine.swift": 7,
  "HEXShared/FullKeyboard/Autocorrect/LearnedWordsStore.swift": 1,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine.swift": 3,
  "HEXShared/FullKeyboard/Engine/SuggestionWorker.swift": 1,

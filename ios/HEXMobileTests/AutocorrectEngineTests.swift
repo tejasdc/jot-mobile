@@ -1155,6 +1155,24 @@ final class AutocorrectEngineTests: XCTestCase {
         func completions(for prefix: String) -> [String] { completionTable[prefix.lowercased()] ?? [] }
     }
 
+    /// Gari, 2026-12-11: after "looks intere" the strip offered "inter" and the vocabulary
+    /// phrase "Interest graph", never "interesting". Letters that start common words lead with
+    /// those words, and space leaves them as typed.
+    func testAnUnfinishedWordIsCompletedNotReadAsAShorterWord() {
+        let engine = stubbed {
+            $0.valid = ["looks", "inter", "interest", "interesting"]
+            $0.guessTable = ["intere": ["inter"]]
+            $0.completionTable = ["intere": ["interesting", "interest", "Interested"]]
+        }
+        engine.setVocabulary(["Interest graph"])
+        let strip = engine.suggestions(beforeInput: "looks intere", field: .text, autocorrectionType: .default).map(\.replacement)
+        XCTAssertEqual(strip.first, "intere", "what you typed, kept")
+        XCTAssertEqual(Set(strip.dropFirst()), ["interesting", "interest"])
+        XCTAssertNil(fix(engine, "looks intere"), "space leaves an unfinished word alone")
+        XCTAssertTrue(engine.suggestions(beforeInput: "looks interest", field: .text, autocorrectionType: .default)
+            .map { $0.replacement.lowercased() }.contains("interest graph"), "a finished first word still completes your phrase")
+    }
+
     private func stubbed(_ configure: (StubChecker) -> Void) -> AutocorrectEngine {
         let checker = StubChecker()
         configure(checker)
