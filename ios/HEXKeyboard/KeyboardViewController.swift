@@ -1184,6 +1184,7 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.insertText(insertion)
         JotRewrite.shared.inserted(resultID, text: insertion, before: context.before ?? "", after: context.after ?? "", destination: JotLearning.shared.lastDestination)
         fullKeyboard?.didInsertDictation(insertion, before: context.before ?? "", after: context.after ?? "")
+        JotKeyArt.dictationInserted(on: fullKeyboard)
         typingLog?.dictation(
             source: source,
             resultID: resultID,

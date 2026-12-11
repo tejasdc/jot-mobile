@@ -1,15 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The Jot key's serif mark, using Hex's drawing entry point.
-enum HexMarkPath {
-    static func draw(in context: CGContext, rect: CGRect, color: UIColor, coreColor: UIColor?) {
-        UIGraphicsPushContext(context)
-        JotLedger.drawMark(in: rect, letter: coreColor ?? color, period: JotLedger.amberUI)
-        UIGraphicsPopContext()
-    }
-}
-
 extension FullKeyboardPalette {
     var stripHexFill: UIColor { theme == .ledger ? JotLedger.inkUI : upstreamStripHexFill }
     var stripHexPressedFill: UIColor { theme == .ledger ? JotLedger.uiColor(0x2A2A30) : upstreamStripHexPressedFill }

@@ -1,4 +1,3 @@
-import CoreText
 import SwiftUI
 import UIKit
 
@@ -51,20 +50,6 @@ enum JotLedger {
         let base = UIFont.systemFont(ofSize: size, weight: .bold)
         guard let serif = base.fontDescriptor.withDesign(.serif) else { return base }
         return UIFont(descriptor: serif, size: size)
-    }
-
-    /// The mark, "J.", centred in `rect` of the current graphics context: the letter in
-    /// `letter`, its period in `period`.
-    static func drawMark(in rect: CGRect, letter: UIColor, period: UIColor) {
-        let font = serifFont(size: min(rect.width, rect.height) * 1.05)
-        let mark = NSMutableAttributedString(string: "J.", attributes: [.font: font, .foregroundColor: letter])
-        mark.addAttribute(.foregroundColor, value: period, range: NSRange(location: 1, length: 1))
-        // Centre the visible ink, including the J's descender, inside the keycap.
-        let glyphBounds = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(mark), .useGlyphPathBounds)
-        mark.draw(at: CGPoint(
-            x: rect.midX - glyphBounds.midX,
-            y: rect.midY + glyphBounds.midY - font.ascender
-        ))
     }
 }
 

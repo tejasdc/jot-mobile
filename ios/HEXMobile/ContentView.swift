@@ -324,6 +324,8 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 16) {
             headerRow
 
+            JotDictationArt(listening: appStageMode == .recording, processing: appStageMode == .transcribing)
+
             stageBar
 
             if hasTranscript {
@@ -739,6 +741,8 @@ struct ContentView: View {
 
                     // Centered unified dictation stage platter
                     VStack(spacing: 14) {
+                        JotDictationArt(listening: mode == .recording, processing: mode == .transcribing)
+
                         ZStack {
                             HStack(spacing: 6) {
                                 HexStatusDot(color: HexTheme.danger, size: 6.5)

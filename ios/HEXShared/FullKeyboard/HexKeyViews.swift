@@ -166,12 +166,8 @@ final class HexKeyControl: UIControl {
         }
         let markSize = Self.markSize(inStrip: inStrip, room: room)
         let markRect = CGRect(x: cap.midX - markSize / 2, y: markMidY - markSize / 2, width: markSize, height: markSize)
-        if isWarm {
-            HexMarkPath.draw(in: context, rect: markRect, color: ink, coreColor: palette.warmCore)
-        } else {
-            // A tap dictates inside the keyboard now, so no ↗ "opens Hex" badge.
-            HexMarkPath.draw(in: context, rect: markRect, color: ink, coreColor: nil)
-        }
+        // A tap dictates inside the keyboard now, so no ↗ "opens Hex" badge.
+        drawJotKeyArt()
         if let translatingTo {
             drawTranslationBadge(TranslationPasteChoice.badge(target: translatingTo), keycap: cap, mark: markRect)
         }
@@ -365,6 +361,7 @@ final class HexKeyRecordingPanel: UIView {
         } else {
             doneButton.symbol = showsSpinner ? nil : "checkmark"
         }
+        JotRecordingKey.show(phase, on: doneButton, spinner: doneSpinner, palette: palette)
     }
 
     /// ✕ and ✓ at rest (shown), or gone: ✓ a little smaller in the Hex key's spot, and ✕ tucked
