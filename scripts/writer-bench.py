@@ -28,6 +28,7 @@ SCORE = BENCH / "score.json"
 # What decides what the model is asked and how its answer is judged. A change to any of these
 # makes the recorded score stale.
 PROMPT_SOURCES = [
+    "scripts/writer-bench.py",
     "ios/HEXShared/DictationPipeline.swift",
     "ios/HEXShared/Jot/SpokenCommands.swift",
     "ios/HEXShared/Jot/OnDeviceWriter.swift",
@@ -60,7 +61,16 @@ def check():
             f"({score['refusals']} refused); needs {threshold['passRate']:.0%} and at most "
             f"{threshold['refusals']} refused. {how}"
         )
-    print(f"writing-model bench: {score['passRate']:.0%} passed, {score['refusals']} refused")
+    if score["modelRuns"] == 0 or score["modelPassRate"] < threshold["modelPassRate"]:
+        sys.exit(
+            f"Model-handled runs passed {score['modelPassRate']:.1%}; "
+            f"need {threshold['modelPassRate']:.1%}. {how}"
+        )
+    missing = [case for case in threshold["requiredModelCases"] if score["modelPassesByCase"].get(case, 0) == 0]
+    if missing:
+        sys.exit(f"No model-handled pass on {', '.join(missing)}. {how}")
+    print(f"writing-model bench: {score['passRate']:.1%} overall, {score['modelPassRate']:.1%} model, "
+          f"{score['refusals']} refused")
 
 
 def source_paths():
@@ -103,6 +113,7 @@ def build(work, ref):
 
 
 def run(args):
+    starting_hash = prompt_hash() if not args.ref and not args.only else None
     work = pathlib.Path(tempfile.mkdtemp(prefix="writer-bench-"))
     try:
         build(work, args.ref)
@@ -120,12 +131,17 @@ def run(args):
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
         print(f"full results: {out}")
-        if not args.ref and not args.only:
+        if starting_hash is not None:
+            if prompt_hash() != starting_hash:
+                sys.exit("Prompt sources changed while the bench ran. Rerun before recording the score.")
             SCORE.write_text(json.dumps({
-                "promptHash": prompt_hash(),
+                "promptHash": starting_hash,
                 "passRate": results["passRate"],
                 "refusals": results["refusals"],
                 "runs": results["total"],
+                "modelRuns": results["modelTotal"],
+                "modelPassRate": results["modelPassRate"],
+                "modelPassesByCase": results["modelPassesByCase"],
                 "macOS": platform.mac_ver()[0],
                 "date": datetime.date.today().isoformat(),
             }, indent=2) + "\n")

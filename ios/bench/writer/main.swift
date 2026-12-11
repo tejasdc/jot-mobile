@@ -34,6 +34,7 @@ struct Outcome: Encodable {
     var why: [String]
     var modelErrors: [String]
     var modelReplies: [String]
+    var modelHandled: Bool
     var milliseconds: Int
     var passed: Bool { !refused && applied && preserved && !chatter }
 }
@@ -42,6 +43,9 @@ struct Report: Encodable {
     var total: Int
     var passRate: Double
     var refusals: Int
+    var modelTotal: Int
+    var modelPassRate: Double
+    var modelPassesByCase: [String: Int]
     var outcomes: [Outcome]
 }
 
@@ -102,13 +106,16 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
     let refused = errors.contains(where: isRefusalError) || (failure.map(isRefusalError) ?? false)
         || replies.contains(where: isRefusalReply)
     if let failure { why.append("instructions left out: \(failure)") }
+    let heardInstruction = !stages.spokenInstructions.isEmpty
+    if !heardInstruction { why.append("no spoken instruction was detected") }
 
-    var applied = failure == nil
+    var applied = failure == nil && heardInstruction
     func miss(_ reason: String) { applied = false; why.append(reason) }
     for word in test.drop ?? [] where words(output).joined(separator: " ").contains(words(word).joined(separator: " ")) {
         miss("still has “\(word)”")
     }
-    for group in test.contains ?? [] where !group.contains(where: { output.lowercased().contains($0.lowercased()) }) {
+    let comparable = output.lowercased().replacingOccurrences(of: "’", with: "'")
+    for group in test.contains ?? [] where !group.contains(where: { comparable.contains($0.lowercased()) }) {
         miss("has none of \(group)")
     }
     if test.emoji == true, !output.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || $0.value >= 0x1F300 }) {
@@ -136,7 +143,11 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
 
     return Outcome(
         id: test.id, style: name, output: output, refused: refused, applied: applied, preserved: preserved,
-        chatter: chatter, why: why, modelErrors: errors, modelReplies: replies, milliseconds: milliseconds
+        chatter: chatter, why: why, modelErrors: errors, modelReplies: replies,
+        // Every fixture includes an instruction. Failure before reaching the model still
+        // counts against it, including when the trigger was accidentally missed.
+        modelHandled: !recorder.runs.isEmpty || failure != nil || !heardInstruction,
+        milliseconds: milliseconds
     )
 }
 
@@ -175,13 +186,19 @@ func main() async throws {
         }
     }
     let passed = outcomes.filter(\.passed).count
+    let model = outcomes.filter(\.modelHandled)
+    let modelPassed = model.filter(\.passed)
     let report = Report(
         total: outcomes.count,
         passRate: outcomes.isEmpty ? 0 : (Double(passed) / Double(outcomes.count) * 1000).rounded() / 1000,
         refusals: outcomes.filter(\.refused).count,
+        modelTotal: model.count,
+        modelPassRate: model.isEmpty ? 0 : (Double(modelPassed.count) / Double(model.count) * 1000).rounded() / 1000,
+        modelPassesByCase: Dictionary(grouping: modelPassed, by: \.id).mapValues(\.count),
         outcomes: outcomes
     )
     print("TOTAL \(passed)/\(report.total) passed (\(Int(report.passRate * 100))%), \(report.refusals) refused")
+    print("MODEL \(modelPassed.count)/\(report.modelTotal) passed")
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted]
     try encoder.encode(report).write(to: URL(fileURLWithPath: arguments[2]))

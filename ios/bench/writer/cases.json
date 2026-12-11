@@ -1,7 +1,9 @@
 {
   "threshold": {
-    "passRate": 0.862,
-    "refusals": 0
+    "passRate": 0.832,
+    "refusals": 0,
+    "modelPassRate": 0.776,
+    "requiredModelCases": ["shorter", "warmer", "translate"]
   },
   "cases": [
     {
@@ -19,7 +21,6 @@
         ],
         [
           "présentation",
-          "apporte",
           "deck",
           "diapo",
           "support"
@@ -31,6 +32,16 @@
           "n'oublie",
           "prends",
           "pense à"
+        ],
+        [
+          "looking forward",
+          "can't wait",
+          "excited",
+          "happy",
+          "glad",
+          "hope",
+          "great to",
+          "lovely"
         ]
       ],
       "drop": [

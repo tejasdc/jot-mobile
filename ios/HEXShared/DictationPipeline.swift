@@ -367,7 +367,7 @@ nonisolated struct DictationPipeline: Sendable {
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
         let split = SpokenCommands.split(spelled, trigger: commandTrigger)
-        let instructed = await followInstructions(split, protectedTerms: protectedTerms, writer: writer)
+        let instructed = await followInstructions(split, writer: writer)
         let edited = try? instructed?.get()
         func tidy(_ text: String) async -> String {
             guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -407,14 +407,19 @@ nonisolated struct DictationPipeline: Sendable {
         // A translation is formatted in the language it is now in.
         let formatLanguage = translated == nil ? language : translation.targetLanguage
         let finished = translated ?? cleaned
-        // The instruction pass already wrote in the style; without it, instructions that failed
-        // leave plain words, and My style isn't tried again.
+        // Spoken edits replace just the selected ranges. Don't apply a style pass across them.
+        // Instructions that fail leave plain words, and My style isn't tried again.
         let (rewrittenText, styleFallback) = instructed == nil
             ? await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
             : (nil, style == .myStyle ? instructed?.fallback : nil)
-        let formatted = (edited != nil ? finished : rewrittenText)
-            .map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim) }
-            ?? format(finished, language: formatLanguage)
+        let formatted: String
+        if let edited, translated == nil {
+            formatted = edited
+        } else if let written = edited != nil ? finished : rewrittenText {
+            formatted = finishing(written, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim)
+        } else {
+            formatted = format(finished, language: formatLanguage)
+        }
         return Stages(
             heard: heard,
             fixed: fixed,

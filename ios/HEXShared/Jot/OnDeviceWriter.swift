@@ -132,9 +132,12 @@ struct AppleOnDeviceWriter: OnDeviceWriting {
                     guard !Task.isCancelled else { return }
                     let session = LanguageModelSession(model: Self.model, instructions: instructions)
                     do {
+                        let options = InstructionWriter.isSpokenEdit(instructions, prompt: prompt)
+                            ? GenerationOptions(sampling: .greedy)
+                            : GenerationOptions(temperature: 0.2)
                         let content = try await session.respond(
                             to: prompt,
-                            options: GenerationOptions(temperature: 0.2)
+                            options: options
                         ).content
                         if gate.claim() { continuation.resume(returning: content) }
                     } catch {

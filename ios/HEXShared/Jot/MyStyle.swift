@@ -284,28 +284,9 @@ extension DictationPipeline {
     @MainActor
     func followInstructions(
         _ split: SpokenCommands.Split,
-        protectedTerms: [String],
         writer: any OnDeviceWriting
     ) async -> Swift.Result<String, MyStyleFallbackError>? {
         guard !split.instructions.isEmpty else { return nil }
-        return await InstructionWriter.write(
-            split,
-            style: style,
-            language: language,
-            writer: writer,
-            // The deterministic steps that never remove words an instruction may refer to.
-            prepare: { speech in
-                guard style != .verbatim else { return speech }
-                let counted = SpokenCleanupRules.spokenCounts(
-                    in: SpokenCleanupRules.spokenSymbols(in: speech, language: language),
-                    language: language
-                )
-                let numbered = numbersAsDigits
-                    ? SpokenNumbers.digits(in: counted, language: language, protectedTerms: protectedTerms)
-                    : counted
-                return TranscriptFormatter.spoken(numbered, formatLists, spokenPunctuation, language)
-            },
-            unmarked: { format($0, language: language) }
-        )
+        return await InstructionWriter.write(split, style: style, language: language, writer: writer)
     }
 }

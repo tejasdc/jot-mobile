@@ -504,8 +504,7 @@ final class RecordingWriter: OnDeviceWriting {
     func respond(to prompt: String, instructions: String, budget: Duration) async throws -> String {
         let started = Date()
         var run = DictationRecord.ModelRun(
-            purpose: instructions.contains(InstructionWriter.rulesStart)
-                || instructions.contains(InstructionWriter.scopedRulesStart) ? .command : .myStyle,
+            purpose: InstructionWriter.isSpokenEdit(instructions, prompt: prompt) ? .command : .myStyle,
             instructions: instructions, input: prompt, milliseconds: 0
         )
         defer {
