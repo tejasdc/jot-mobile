@@ -138,6 +138,11 @@ def main():
         if median > 3000:
             problems.append(f"short dictations take {median} ms (median) to appear")
 
+    print("Why recording ended:", dict(count(r["endedBecause"] for r in records if r.get("endedBecause"))))
+    for r in [r for r in records if r.get("hides")][-10:]:
+        print(f"Keyboard hidden {r['_date']:%m-%d %H:%M}: {r['hides']} time(s), {r.get('hiddenSeconds', 0):.1f} s, "
+              f"audio from {r.get('hiddenAudioSeconds', 0):.1f} s of it, ended {r.get('endedBecause')}")
+
     # What was on the clipboard, by type name: how we learn what an app (Gmail) copies.
     for r in [r for r in records if r.get("clipboard")][-5:]:
         c = r["clipboard"]

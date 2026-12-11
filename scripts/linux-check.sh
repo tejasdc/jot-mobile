@@ -41,7 +41,7 @@ ios="$repo/ios/HEXShared"
 cp "$ios"/DictationPipeline.swift \
   "$ios"/OnceGate.swift "$ios"/Formatting/*.swift "$ios"/Romanizers/*.swift \
   "$ios"/Jot/SpokenCommands.swift "$ios"/Jot/MyStyle.swift "$ios"/Jot/OnDeviceWriter.swift \
-  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$ios"/Jot/JotHiddenText.swift "$ios"/Jot/JotClipboardText.swift \
+  "$ios"/Jot/DictationHistory.swift "$ios"/Jot/DictationDestination.swift "$ios"/Jot/LearnedPreferences.swift "$ios"/Jot/JotVocabulary.swift "$ios"/Jot/DictationRecord.swift "$ios"/Jot/JotSpeechList.swift "$ios"/Jot/JotRewrite.swift "$ios"/Jot/JotHiddenText.swift "$ios"/Jot/JotClipboardText.swift "$ios"/Jot/JotHiddenRecording.swift \
   "$repo"/ios/HEXMobile/Jot/DictationUploadQueue.swift "$repo"/ios/HEXMobile/Jot/DictationUploadAudio.swift \
   "$ios"/DictationEditInference.swift "$ios"/DictationEditTracker.swift "$ios"/Jot/JotWordDiff.swift "$ios"/Jot/JotDictationCopy.swift "$src/"
 cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$tests/"

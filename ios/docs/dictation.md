@@ -937,8 +937,10 @@ app, a warm session and the Action Button each kept 59.8 s.
   stays in the App Group; meanwhile both keyboards dictate in the keyboard, and
   after it a warm session's next start is Hex's Try again.
 - An in-keyboard dictation the keyboard is dismissed from (the screen locks,
-  or another app comes forward) stops its capture at once, keeps what was
-  said, and finishes without the keyboard; its text is held in the App Group
+  or another app comes forward) stays open for 30 s for a keyboard back in the
+  same field (`JotHiddenRecording`, see AGENTS.md). Past that it stops its
+  capture, keeps what was said, and finishes without the keyboard; its text is
+  held in the App Group
   (`keyboard.heldDictation`), goes into the same field if the keyboard
   comes back there within 30 s, and is offered as Paste dictation
   anywhere else or later. A capture that goes quiet for 6 s finishes with
