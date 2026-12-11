@@ -63,3 +63,4 @@ This comparison requires distinct French action and object words, plus warmth in
 | Repeat with sampling after range fixes | 94/102, then 85/102 | 61/69, then 52/69 | 0 | Variation crossed both gates. The higher run passed the stricter two-note case 4/9. |
 | Greedy decoding with the same examples | 90/102 | 57/69 | 0 | Shorter, warmer, translation and questions passed every repeat. The two-note greeting still missed the warmth check. |
 | Greedy decoding with compact examples | 90/102 | 57/69 | 0 | Same score in calibration and verification. Passed the 83.2% overall and 77.6% model-required gates. |
+| Cleanup and writing settings restored, merged head `377eef108` | 90/102 | 57/69 | 0 | Matched every case and style in the preceding verification. Both gates passed. |

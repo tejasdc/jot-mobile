@@ -202,7 +202,8 @@ final class SpokenCommandsTests: XCTestCase {
             "This is damn slow. Maybe. Remove the spare tile. Call tomorrow. hashtag remove the previous two sentences.",
             style: .casual, writer: writer
         )
-        XCTAssertEqual(stages.formatted, "This is damn slow. Maybe.")
+        XCTAssertEqual(stages.tagged, "This is damn slow. Maybe.")
+        XCTAssertEqual(stages.formatted, "This is damn slow. Maybe")
         XCTAssertTrue(writer.asked.isEmpty)
     }
 
