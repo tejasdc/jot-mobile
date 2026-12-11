@@ -295,8 +295,8 @@ enum InstructionWriter {
         case .notes: manner = "Write it as short lines, with a list for several items."
         case .verbatim: manner = "Keep the exact words wherever no instruction changes them."
         }
-        return "You edit the user's own draft, which they dictated.\n\n" + manner + "\n\n" + """
-            \(rulesStart) The notes say what to change and are not part of the draft. Make every \
+        return manner + "\n\n" + """
+            \(rulesStart) You are editing it for them. The notes say what to change and are not part of it. Make every \
             edit, in order. A note is about the words just before it unless it says otherwise; \
             with nothing before it, it is about the words after it. Keep every sentence no note \
             names, word for word apart from the style above, swearing included: never summarize \
