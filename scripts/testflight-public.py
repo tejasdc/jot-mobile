@@ -112,6 +112,8 @@ def main():
         sys.exit("Supply the public manifest, its IPA, and the paired private release directory.")
     manifest = None
     if len(sys.argv) == 4:
+        if not sys.argv[3].strip():
+            sys.exit("External assignment requires the paired private release directory.")
         inspect = runpy.run_path(str(pathlib.Path(__file__).with_name("testflight-verify-ipa.py")))["inspect"]
         manifest = inspect(sys.argv[1], sys.argv[2], True, sys.argv[3])
         if manifest.get("app") != APP:

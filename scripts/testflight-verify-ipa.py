@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 app = "Payload/Jot.app"
+bundle_id = "com.jot.mobile.Jot"
 keyboard = f"{app}/PlugIns/HEXKeyboard.appex"
 required = {f"{app}/jot-dictation.token", f"{keyboard}/jot-vocabulary.token"}
 required.update(
@@ -15,11 +16,18 @@ required.update(
     for kind in ("guide", "samples")
 )
 
+def owner_resource(name):
+    path = Path(name)
+    return (path.name.lower().endswith(".token")
+            or path.name.lower().startswith("my-style-")
+            or "personal" in (part.lower() for part in path.parts))
+
+
 def inspect(manifest_path, ipa_path, public, private_release=""):
     manifest_path = Path(manifest_path)
     manifest = json.loads(manifest_path.read_text())
-    if manifest["group"] != (None if public else "internal"):
-        sys.exit("The prepared release has the wrong distribution group.")
+    if manifest["bundle"] != bundle_id or manifest["group"] != (None if public else "internal"):
+        sys.exit("The prepared release is for the wrong app or distribution group.")
     options = plistlib.loads((manifest_path.parent.parent / "ExportOptions.plist").read_bytes())
     if options.get("testFlightInternalTestingOnly") is not (not public):
         sys.exit("The export does not have the expected TestFlight distribution restriction.")
@@ -27,12 +35,7 @@ def inspect(manifest_path, ipa_path, public, private_release=""):
         info = plistlib.loads(archive.read(f"{app}/Info.plist"))
         if (info["CFBundleIdentifier"], info["CFBundleVersion"]) != (manifest["bundle"], manifest["build"]):
             sys.exit("The IPA does not belong to the prepared release.")
-        resources = {
-            item.filename for item in archive.infolist()
-            if Path(item.filename).name.lower().endswith(".token")
-            or Path(item.filename).name.lower().startswith("my-style-")
-            or "personal" in (part.lower() for part in Path(item.filename).parts)
-        }
+        resources = {name for name in archive.namelist() if owner_resource(name)}
         if public and resources:
             sys.exit("The public IPA contains an owner-only resource.")
         if not public and any(name not in resources or not archive.getinfo(name).file_size for name in required):
@@ -47,8 +50,11 @@ def inspect(manifest_path, ipa_path, public, private_release=""):
             if private["revision"] != manifest["revision"] or int(private["build"]) <= int(manifest["build"]):
                 sys.exit("The paired private build needs the same revision and a higher build number.")
             with zipfile.ZipFile(private_ipas[0]) as private_archive:
-                private_bytes = {private_archive.read(name) for name in required}
-            private_bytes |= {value.strip() for value in private_bytes if value.strip()}
+                private_bytes = {
+                    private_archive.read(item).strip()
+                    for item in private_archive.infolist()
+                    if not item.is_dir() and owner_resource(item.filename)
+                } - {b""}
             for entry in archive.infolist():
                 if entry.is_dir():
                     continue
