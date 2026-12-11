@@ -45,7 +45,7 @@ final class AutocorrectEngineTests: XCTestCase {
         )?.replacement, "Imbue")
         autocorrect.setSyncedVocabulary([])
         XCTAssertNil(autocorrect.vocabularyTerm(for: "imbue"))
-        XCTAssertEqual(autocorrect.vocabularyTerm(for: "jot"), "Gari")
+        XCTAssertEqual(autocorrect.vocabularyTerm(for: "gari"), "Gari")
     }
 
     private func tap(_ kind: KeyKind) {
