@@ -36,14 +36,14 @@ nonisolated enum JotRecordingEnd: String, Codable, Sendable {
 /// background (iOS 27.2 Simulator), so the kind of box and the text at the cursor count too.
 /// Held in memory only. Two empty boxes of one kind look the same; nothing goes into either
 /// until he taps Done there.
-nonisolated struct JotField: Equatable, Sendable {
+nonisolated struct JotSeenField: Equatable, Sendable {
     var document: UUID?
     /// Keyboard type, return key, capitalization, autocorrection and content type.
     var kind: String
     /// The text before and after the cursor; nil where it can't be compared.
     var text: [String]?
 
-    func isSame(as other: JotField) -> Bool {
+    func isSame(as other: JotSeenField) -> Bool {
         if let document, document == other.document { return true }
         guard kind == other.kind else { return false }
         guard let text, let others = other.text else { return true }
@@ -52,7 +52,7 @@ nonisolated struct JotField: Equatable, Sendable {
 }
 
 #if canImport(UIKit)
-extension JotField {
+extension JotSeenField {
     @MainActor
     init(_ proxy: any UITextDocumentProxy, document: UUID?) {
         let traits: [Any?] = [
@@ -72,7 +72,7 @@ extension JotField {
 nonisolated struct JotRecordingNotes: Equatable, Sendable {
     var ended: JotRecordingEnd?
     /// The field as the keyboard last saw it while recording on screen.
-    var field: JotField?
+    var field: JotSeenField?
     private(set) var hides = 0
     private(set) var hiddenSeconds: TimeInterval = 0
     /// Audio that arrived while hidden: less than `hiddenSeconds` is what iOS withheld.
@@ -109,7 +109,7 @@ nonisolated enum JotHiddenRecording {
 
     /// What the keyboard now showing does with a hidden recording. Until its view is in a
     /// window (`onScreen`) its field may not be connected yet.
-    static func onReturn(startedIn: JotField?, now field: JotField, onScreen: Bool, hiddenFor: TimeInterval) -> Return {
+    static func onReturn(startedIn: JotSeenField?, now field: JotSeenField, onScreen: Bool, hiddenFor: TimeInterval) -> Return {
         if hiddenFor >= window { return .end(.keyboardHidden) }
         guard onScreen else { return .wait }
         guard let startedIn else { return .resume }

@@ -1390,7 +1390,7 @@ final class KeyboardLocalDictation {
 
     /// On every poll while this keyboard shows: notes the field being recorded in, and a
     /// recording hidden by it, or by an earlier keyboard in this process, carries on here or ends.
-    func jotFollowField(_ field: JotField, in host: UIView) {
+    func jotFollowField(_ field: JotSeenField, in host: UIView) {
         guard let hidden = Self.jotHidden, case .active(let state) = hidden.session,
               let since = state.job.jot.hiddenSince else {
             if case .active(let state) = session, state.job.jot.hiddenSince == nil {
