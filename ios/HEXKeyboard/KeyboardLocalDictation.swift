@@ -22,6 +22,7 @@ final class KeyboardLocalDictation {
         var recording: (fileName: String, seconds: TimeInterval)?
         /// Where the recording stopped when the keyboard closed during it.
         var stoppedAfter: TimeInterval?
+        var jot = JotRecordingNotes()
 
         init(id: String, document: UUID?, preferences: DictationPipeline.Preferences) {
             self.id = id
@@ -37,6 +38,9 @@ final class KeyboardLocalDictation {
         var live: KeyboardLiveDictation?
         /// Audio since a possible send (`holdForSend`), at most `KeyboardLiveTyping.sendConfirmation` of it.
         var sendHeld: [Data]?
+        /// What was said before the keyboard last hid, closed in its own file until the
+        /// recording ends and the two become one.
+        var earlier: URL?
 
         mutating func append(_ data: Data) {
             if sendHeld != nil {
@@ -56,6 +60,34 @@ final class KeyboardLocalDictation {
             stopLive()
             _ = pcmFile.close()
             try? FileManager.default.removeItem(at: pcmFile.url)
+            if let earlier { try? FileManager.default.removeItem(at: earlier) }
+        }
+
+        /// Puts `earlier` back in front of the closed `pcmFile`; the whole length in frames.
+        mutating func rejoin(_ closed: AVAudioFramePosition) -> AVAudioFramePosition {
+            guard let earlier, let all = JotHiddenRecording.join([earlier, pcmFile.url], into: pcmFile.url) else { return closed }
+            try? FileManager.default.removeItem(at: earlier)
+            self.earlier = nil
+            return all
+        }
+
+        /// Closes what was said so far into `earlier` and records on into a new file; its
+        /// length in frames, nil when it can't.
+        mutating func setAside() -> AVAudioFramePosition? {
+            let stem = pcmFile.url.deletingPathExtension()
+            let kept = stem.appendingPathExtension("kept.wav")
+            guard let next = try? KeyboardPCMFile(url: stem.appendingPathExtension("on.wav"), sampleRate: pcmFile.sampleRate) else { return nil }
+            _ = pcmFile.close()
+            guard let frames = JotHiddenRecording.join([earlier, pcmFile.url].compactMap { $0 }, into: kept) else {
+                _ = next.close()
+                try? FileManager.default.removeItem(at: next.url)
+                return nil
+            }
+            if let earlier, earlier != kept { try? FileManager.default.removeItem(at: earlier) }
+            try? FileManager.default.removeItem(at: pcmFile.url)
+            earlier = kept
+            pcmFile = next
+            return frames
         }
     }
 
@@ -509,6 +541,7 @@ final class KeyboardLocalDictation {
             return
         }
         guard !isActive else { return }
+        Self.jotHidden?.jotEndHidden(.newDictation)
         begin(in: host, microphone: microphone, pressedAt: pressedAt, armed: false)
     }
 
@@ -749,6 +782,7 @@ final class KeyboardLocalDictation {
             var stopAfterFirstChunk = false
             _ = mutateCapturing(jobID: jobID) { state in
                 state.watch.heardAudio(at: now)
+                if state.job.jot.hiddenSince != nil { state.job.jot.hiddenAudioBytes += data.count }
                 state.loudness = peak > 0 ? max(-62, 20 * log10(peak)) : -62
                 switch state.resources {
                 case .awaitingFirstAudio(var sink, let timeline):
@@ -783,7 +817,7 @@ final class KeyboardLocalDictation {
         case .stopped:
             finishRecording(jobID: jobID)
         case .failed(let message):
-            guard isCapturing(jobID) else { return }
+            guard isCapturing(jobID), !jotKeepWhatWasSaid(jobID, .captureFailed) else { return }
             capture?.stop(discardPendingBuffer: true)
             fail(
                 message.hasPrefix("NotAllowedError") ? "Allow the microphone in Gari first" : UserFacingError.Context.microphone.fallback,
@@ -793,6 +827,7 @@ final class KeyboardLocalDictation {
             // The next start needs a new web view; this one leaves the keyboard's view too,
             // instead of staying behind with its page.
             dropEndedCapture()
+            guard !jotKeepWhatWasSaid(jobID, .memory) else { return }
             // Only a capture loses anything: a later dictation's page may end while idle.
             guard isCapturing(jobID) else {
                 KeyboardProbeLog.shared.write("capture process ended while idle")
@@ -805,6 +840,10 @@ final class KeyboardLocalDictation {
     }
 
     func cancel() {
+        if let id = session.job?.id {
+            jotForgetHidden()
+            KeyboardInterruptedRecording.clear(jobID: id)
+        }
         switch session {
         case .armed(.capturing(var state)), .active(var state):
             state.resources.discard()
@@ -822,6 +861,7 @@ final class KeyboardLocalDictation {
 
     func stop() {
         guard case .active(var state) = session else { return }
+        state.job.jot.ended = .done
         switch state.resources {
         case .awaitingAudioSession, .awaitingPage, .awaitingFirstAudio:
             guard !state.stopRequested else { return }
@@ -889,7 +929,11 @@ final class KeyboardLocalDictation {
     /// exactly one dictation's file, so none is lost or transcribed twice.
     private func startAfresh(sink: inout AudioSink, startedAt: TimeInterval) -> TimeInterval? {
         let old = sink.pcmFile
-        let frames = old.close()
+        let frames = sink.rejoin(old.close())
+        if case .active(let state) = session {
+            KeyboardInterruptedRecording.clear(jobID: state.job.id)
+            state.job.jot = JotRecordingNotes()
+        }
         SentDictation.keepAudio(old.url, seconds: Date().timeIntervalSince1970 - startedAt)
         try? FileManager.default.removeItem(at: old.url)
         sink.stopLive()
@@ -910,17 +954,20 @@ final class KeyboardLocalDictation {
     }
 
     /// The keyboard is going away mid-dictation (dismissed, or another app came forward).
-    /// A touch still deciding is dropped; a recording stops and keeps what was said, without
-    /// waiting for the page (WebKit may not answer once the keyboard is gone); and the job's
-    /// text is held for the next keyboard instead of being lost with this one.
+    /// A touch still deciding is dropped; a recording stays open for a keyboard that comes
+    /// back (`jotKeepWhileHidden`), or else stops and keeps what was said, without waiting for
+    /// the page (WebKit may not answer once the keyboard is gone); and the job's text is held
+    /// for the next keyboard instead of being lost with this one.
     func keyboardWillHide() {
         keyboardHiding = true
         switch session {
         case .armed:
             discard(reason: "keyboard hidden")
         case .active(let state):
+            if jotKeepWhileHidden() { return }
             if state.resources.isStreaming {
                 state.job.interrupted = true
+                state.job.jot.ended = state.job.jot.ended ?? .keyboardHidden
                 KeyboardProbeLog.shared.write("keyboard hidden while recording: finishing with what was said")
                 stopAndListenWhileIdleIfOwned()
                 finishRecording(jobID: state.job.id)
@@ -952,8 +999,9 @@ final class KeyboardLocalDictation {
         runSimulatorScript()
         #endif
         switch session {
-        case .active(let state) where state.watch.isStalled(now: now):
+        case .active(let state) where state.job.jot.hiddenSince == nil && state.watch.isStalled(now: now):
             if state.resources.isStreaming {
+                state.job.jot.ended = state.watch.interruptedSince == nil ? .silence : .interruptionTimeout
                 if let since = state.watch.interruptedSince {
                     KeyboardProbeLog.shared.write("capture interrupted for \(Int(now - since)) s: finishing with what it heard")
                 } else {
@@ -984,7 +1032,8 @@ final class KeyboardLocalDictation {
     /// the screen was locked): transcribe it now and hold its text, as that keyboard would have.
     private func recoverLeftRecording(now: TimeInterval) {
         guard #available(iOS 26.0, *), let record = KeyboardInterruptedRecording.load(),
-              !Self.transcribingJobs.contains(record.jobID) else { return }
+              !Self.transcribingJobs.contains(record.jobID),
+              !JotHiddenRecording.isHeld(record.jobID, at: now) else { return }
         guard !record.isExpired(at: now), FileManager.default.fileExists(atPath: record.url.path) else {
             KeyboardInterruptedRecording.clear(jobID: record.jobID)
             return
@@ -995,6 +1044,7 @@ final class KeyboardLocalDictation {
         KeyboardProbeLog.shared.write("transcribing a recording an earlier keyboard left: \(String(format: "%.1f", record.seconds)) s")
         let dictation = UUID(uuidString: record.jobID)
         if let dictation { DictationRecords().recordingStopped(dictation, audio: record.url, seconds: record.seconds, style: preferences.style.rawValue, livePreview: nil) }
+        if let dictation { DictationRecords().foundLeft(dictation) }
         Task {
             defer {
                 Self.transcribingJobs.remove(record.jobID)
@@ -1088,8 +1138,16 @@ final class KeyboardLocalDictation {
         releaseAudioSession()
         let job = state.job
         let file = sink.pcmFile
-        let seconds = Date().timeIntervalSince1970 - startedAt
-        let frames = file.close()
+        var seconds = Date().timeIntervalSince1970 - startedAt
+        let frames = sink.rejoin(file.close())
+        job.jot.shown(at: Date().timeIntervalSince1970)
+        if job.jot.hides > 0 {
+            // The length of the audio there is: what iOS withheld while hidden isn't in it.
+            seconds = Double(frames) / file.sampleRate
+            jotForgetHidden()
+            JotHiddenRecording.hold(job.id, until: 0)
+            KeyboardInterruptedRecording.clear(jobID: job.id)
+        }
         KeyboardProbeLog.shared.write("stopped after \(String(format: "%.1f", seconds)) s, frames=\(frames) \(KeyboardProbeLog.memory())")
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
@@ -1123,6 +1181,7 @@ final class KeyboardLocalDictation {
         let hints = preferences.recognitionHints
         let dictation = UUID(uuidString: job.id)
         if let dictation { DictationRecords().recordingStopped(dictation, audio: url, seconds: seconds, style: preferences.style.rawValue, livePreview: liveText?.transcript?.text) }
+        if let dictation { DictationRecords().recordingEnded(dictation, job.jot, sampleRate: file.sampleRate) }
         Self.transcribingJobs.insert(job.id)
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
@@ -1250,6 +1309,168 @@ final class KeyboardLocalDictation {
         // For onboarding's practice only; the keyboard shows nothing.
         KeyboardBridge().lastEmptyDictationAt = Date().timeIntervalSince1970
         setSession(.idle)
+    }
+
+    // MARK: - Jot: a recording outlasts a brief hide (`JotHiddenRecording`)
+
+    /// The one dictation recording with its keyboard off screen, held here so it outlives that
+    /// keyboard's view controller (iOS usually makes a new one for the next appearance).
+    private static var jotHidden: KeyboardLocalDictation?
+    private var jotLetSleep: (@Sendable () -> Void)?
+
+    /// The keyboard is hiding: leaves the microphone and the dictation open. False where the
+    /// dictation should end now: no audio yet, Done already tapped, a Rewrite instruction
+    /// (its keyboard holds what it applies to), or the audio so far can't be set aside.
+    private func jotKeepWhileHidden() -> Bool {
+        releaseSend(sent: false)
+        guard case .active(var state) = session,
+              case .streaming(var sink, let startedAt) = state.resources else { return false }
+        if state.job.jot.hiddenSince != nil { return true }
+        guard !state.stopRequested, !JotRewrite.shared.isRecording else { return false }
+        sink.stopLive()
+        let frames = sink.setAside()
+        state.resources = .streaming(sink: sink, audioStartedAt: startedAt)
+        setSession(.active(state))
+        guard let frames, let earlier = sink.earlier else { return false }
+        let now = Date().timeIntervalSince1970
+        let job = state.job
+        job.jot.hid(at: now)
+        Self.jotHidden = self
+        // Should iOS end this keyboard, the next one transcribes what was said up to here.
+        JotHiddenRecording.hold(job.id, until: now + JotHiddenRecording.window)
+        KeyboardInterruptedRecording(
+            jobID: job.id,
+            fileName: earlier.lastPathComponent,
+            document: job.document,
+            seconds: Double(frames) / sink.pcmFile.sampleRate,
+            cutShort: true,
+            at: now
+        ).save()
+        jotLetSleep = JotHiddenRecording.stayAwake { [weak self] in self?.jotEndHidden(.suspending, hiddenAt: now) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + JotHiddenRecording.window) { [weak self] in
+            self?.jotEndHidden(.keyboardHidden, hiddenAt: now)
+        }
+        KeyboardProbeLog.shared.write("keyboard hidden while recording: keeping it for \(Int(JotHiddenRecording.window)) s \(KeyboardProbeLog.memory())")
+        return true
+    }
+
+    private func jotForgetHidden() {
+        jotLetSleep?()
+        jotLetSleep = nil
+        if Self.jotHidden === self { Self.jotHidden = nil }
+    }
+
+    /// The hidden dictation finishes with what was said, and its text waits for a keyboard.
+    /// `hiddenAt` limits a timer to the hide that set it.
+    private func jotEndHidden(_ reason: JotRecordingEnd, hiddenAt: TimeInterval? = nil) {
+        guard case .active(let state) = session, let since = state.job.jot.hiddenSince,
+              hiddenAt == nil || hiddenAt == since else { return }
+        KeyboardProbeLog.shared.write("hidden recording ends after \(Int(Date().timeIntervalSince1970 - since)) s: \(reason.rawValue)")
+        state.job.jot.ended = reason
+        state.job.interrupted = true
+        keyboardHiding = true
+        jotForgetHidden()
+        stopAndListenWhileIdleIfOwned()
+        finishRecording(jobID: state.job.id)
+        parkCapture()
+    }
+
+    /// A capture that breaks after the keyboard has hidden keeps what was said, never `fail`s.
+    private func jotKeepWhatWasSaid(_ jobID: String, _ reason: JotRecordingEnd) -> Bool {
+        guard case .active(let state) = session, state.job.id == jobID, state.job.jot.hides > 0 else { return false }
+        if state.job.jot.hiddenSince != nil {
+            jotEndHidden(reason)
+        } else {
+            state.job.jot.ended = reason
+            stopAndListenWhileIdleIfOwned()
+            finishRecording(jobID: jobID)
+        }
+        return true
+    }
+
+    /// On every poll while this keyboard shows: notes the field being recorded in, and a
+    /// recording hidden by it, or by an earlier keyboard in this process, carries on here or ends.
+    func jotFollowField(_ read: @autoclosure () -> JotSeenField, in host: UIView) {
+        guard let hidden = Self.jotHidden, case .active(let state) = hidden.session,
+              let since = state.job.jot.hiddenSince else {
+            if case .active(let state) = session, state.job.jot.hiddenSince == nil {
+                var seen = read()
+                // Type as I speak's words change the text and come out again as the keyboard hides.
+                if liveText?.typesIntoField == true { seen.text = nil }
+                // A field being let go reads as empty before the keyboard hides (Simulator).
+                if seen.isBlank, state.job.jot.field?.isBlank == false { return }
+                state.job.jot.field = seen
+            }
+            return
+        }
+        let field = read()
+        let was = state.job.jot.field
+        let decision = JotHiddenRecording.onReturn(
+            startedIn: was, now: field, onScreen: host.window != nil,
+            hiddenFor: Date().timeIntervalSince1970 - since
+        )
+        guard decision != .wait else { return }
+        KeyboardProbeLog.shared.write("returning to a hidden recording: same document \(was?.document == field.document), same kind \(was?.kind == field.kind), same text \(was?.text == field.text)")
+        switch decision {
+        case .wait:
+            return
+        case .end(let reason):
+            hidden.jotEndHidden(reason)
+        case .resume:
+            if hidden !== self {
+                guard !isActive else { return hidden.jotEndHidden(.newDictation) }
+                jotTake(from: hidden)
+            }
+            jotCarryOn(in: host)
+        }
+    }
+
+    private func jotTake(from other: KeyboardLocalDictation) {
+        guard case .active(let state) = other.session else { return }
+        capture = other.capture
+        other.capture = nil
+        if let capture, capture !== Self.sharedCapture {
+            Self.dedicatedCaptures.removeValue(forKey: other.ownerID)
+            Self.dedicatedCaptures[ownerID] = capture
+        } else {
+            Self.ownership.beginCapture(by: ownerID)
+        }
+        otherAudioAtStart = other.otherAudioAtStart
+        other.otherAudioAtStart = false
+        jotLetSleep = other.jotLetSleep
+        other.jotLetSleep = nil
+        setSession(.active(state))
+        other.setSession(.idle)
+        let jobID = state.job.id
+        let requestedAt = Date(timeIntervalSince1970: state.requestedAt)
+        capture?.onEvent = { [weak self] event in
+            self?.handle(event, jobID: jobID, requestedAt: requestedAt)
+        }
+    }
+
+    private func jotCarryOn(in host: UIView) {
+        guard case .active(var state) = session,
+              case .streaming(var sink, let startedAt) = state.resources else { return }
+        jotForgetHidden()
+        keyboardHiding = false
+        capture?.attach(to: host)
+        let now = Date().timeIntervalSince1970
+        let heard = Double(state.job.jot.hiddenAudioBytes / 2) / sink.pcmFile.sampleRate
+        KeyboardProbeLog.shared.write("keyboard back: the same dictation goes on, hidden \(Int(now - (state.job.jot.hiddenSince ?? now))) s, \(String(format: "%.1f", heard)) s of audio from hidden time so far")
+        state.job.jot.shown(at: now)
+        JotHiddenRecording.hold(state.job.id, until: now + 600)
+        // Quiet and interruption are counted from now; the page opens a muted microphone again.
+        var watch = KeyboardCaptureWatch(startedAt: now)
+        if state.watch.interruptedSince != nil {
+            _ = watch.page(KeyboardCapturePageState(cause: "return", context: "interrupted", muted: true, ended: false, at: now), at: now)
+        }
+        state.watch = watch
+        // Words typed live that the app couldn't take back wait for the final text to replace.
+        if LiveDictationSettings().leftover == nil {
+            sink.live = KeyboardLiveDictation.start(sampleRate: sink.pcmFile.sampleRate, text: liveText)
+        }
+        state.resources = .streaming(sink: sink, audioStartedAt: startedAt)
+        setSession(.active(state))
     }
 
     nonisolated private static func describe(_ error: Error) -> String {

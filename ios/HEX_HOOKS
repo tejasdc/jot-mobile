@@ -1,7 +1,7 @@
 {
- "HEXKeyboard/KeyboardLocalDictation.swift": 16,
+ "HEXKeyboard/KeyboardLocalDictation.swift": 33,
  "HEXKeyboard/KeyboardParakeet.swift": 10,
- "HEXKeyboard/KeyboardViewController.swift": 19,
+ "HEXKeyboard/KeyboardViewController.swift": 20,
  "HEXMobile/AcknowledgementsView.swift": 1,
  "HEXMobile/ContentView.swift": 4,
  "HEXMobile/DictationController.swift": 5,
@@ -30,5 +30,6 @@
  "HEXShared/KeyboardSurface.swift": 4,
  "HEXShared/LiveWordsView.swift": 3,
  "README.md": 1,
+ "docs/dictation.md": 1,
  "scripts/motion-capture.sh": 1
 }
