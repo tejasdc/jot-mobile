@@ -9,7 +9,7 @@ from pathlib import Path
 app = "Payload/Jot.app"
 bundle_id = "com.jot.mobile.Jot"
 keyboard = f"{app}/PlugIns/HEXKeyboard.appex"
-required = {f"{app}/jot-dictation.token", f"{keyboard}/jot-vocabulary.token"}
+required = {f"{app}/jot-dictation.token", f"{keyboard}/jot-vocabulary.token", f"{keyboard}/jot-codes.token"}
 required.update(
     f"{bundle}/my-style-{kind}.txt"
     for bundle in (app, keyboard)

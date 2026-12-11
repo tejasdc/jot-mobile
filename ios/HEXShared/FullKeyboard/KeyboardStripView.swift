@@ -240,7 +240,8 @@ final class KeyboardStripView: UIView {
         show(undoChip, showsUndo && !showsHint)
         let showsClipboard = showsClipboard
         var paste = pasteControl.configuration
-        let pasteTitle = clipboard == .dictation ? String(localized: "Paste dictation") : String(localized: "Paste")
+        let pasteTitle = clipboard?.jotCodeTitle ?? (clipboard == .dictation ? String(localized: "Paste dictation") : String(localized: "Paste"))
+        paste?.image = JotCodes.pasteImage(for: clipboard)
         if paste?.title != pasteTitle {
             paste?.title = pasteTitle
             pasteControl.configuration = paste
@@ -248,8 +249,8 @@ final class KeyboardStripView: UIView {
         show(pasteControl, showsPasteChip)
         show(nextKeyboardChip, showsNextKeyboardChip)
         var next = nextKeyboardChip.configuration
-        let logins = if case .passwords? = clipboard { true } else { false }
-        let nextTitle = logins ? String(localized: "Passwords") : String(localized: "Code from Messages")
+        let logins = clipboard?.jotOffersPasswords == true
+        let nextTitle = logins ? String(localized: "Passwords") : clipboard?.jotCodeTitle == nil ? String(localized: "Code from Messages") : String(localized: "Messages")
         if next?.title != nextTitle {
             next?.title = nextTitle
             next?.image = UIImage(
@@ -331,7 +332,7 @@ final class KeyboardStripView: UIView {
     /// Clipboard chips replace the empty strip; suggestions and status win.
     private var showsClipboard: Bool {
         guard let clipboard, !showsUndo, statusText == nil, !showsFullAccessHint, notice == nil else { return false }
-        if clipboard.leadsToAppleKeyboard { return true }
+        if clipboard.leadsToAppleKeyboard || clipboard.jotCodeTitle != nil { return true }
         return currentSuggestions.isEmpty
     }
 

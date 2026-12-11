@@ -92,7 +92,7 @@ auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
 provisioned=("$repo/ios/HEXKeyboard/Jot/Provisioned" "$repo/ios/HEXMobile/Jot/Provisioned")
 clear_provisioned() {
   for folder in "${provisioned[@]}"; do
-    for name in jot-vocabulary.token jot-dictation.token jot-vocabulary.token.new jot-dictation.token.new my-style-guide.txt my-style-samples.txt; do
+    for name in jot-vocabulary.token jot-dictation.token jot-codes.token jot-vocabulary.token.new jot-dictation.token.new jot-codes.token.newmy-style-guide.txt my-style-samples.txt; do
       if [[ -f "$folder/$name" ]]; then unlink "$folder/$name"; fi
     done
   done
@@ -100,9 +100,10 @@ clear_provisioned() {
 clear_provisioned
 trap clear_provisioned EXIT
 if [[ -z "$public" ]]; then
-  # Two credentials come from the server into his build only and are never committed: the
-  # keyboard's for his vocabulary, and the app's for sending dictation records, which can only
-  # write them. His writing guide goes with them. A build without them would silently not sync.
+  # Three credentials come from the server into his build only and are never committed: the
+  # keyboard's for his vocabulary and for reading the codes in his mail, and the app's for
+  # sending dictation records, which can only write them. His writing guide goes with them.
+  # A build without them would silently not sync.
   fetch_credential() { # name, folder
     local file="$repo/$2/Jot/Provisioned/$1"
     mkdir -p "$(dirname "$file")"
@@ -111,6 +112,7 @@ if [[ -z "$public" ]]; then
     mv "$file.new" "$file"
   }
   fetch_credential jot-vocabulary.token ios/HEXKeyboard
+  fetch_credential jot-codes.token ios/HEXKeyboard
   fetch_credential jot-dictation.token ios/HEXMobile
   for folder in "${provisioned[@]}"; do cp "$repo"/ios/personal/my-style-*.txt "$folder/"; done
 fi
