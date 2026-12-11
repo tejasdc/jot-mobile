@@ -46,7 +46,10 @@ page = Template((source / "index.template.html").read_text()).substitute(
 )
 
 files = ["index.html", "landing/style.css"]
-assets = {brand["icon"], brand["hero"], brand["closeArt"], brand["dictationShot"], brand["stylesShot"], "kannada.woff2", "OFL.txt"}
+assets = {
+    brand["icon"], brand["heroFilm"], brand["heroPoster"], brand["shareImage"], brand["stylesShot"],
+    "kannada.woff2", "OFL.txt",
+}
 for name in sorted(assets):
     if Path(name).name != name or not (source / "assets" / name).is_file():
         raise SystemExit(f"Missing landing page asset: {name}")

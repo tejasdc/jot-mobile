@@ -10,7 +10,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="$name: a dictation keyboard for iPhone">
   <meta property="og:description" content="Talk in any app and $name types it, cleaned up in your own writing style.">
-  <meta property="og:image" content="${url}landing/assets/$hero">
+  <meta property="og:image" content="${url}landing/assets/$shareImage">
   <meta property="og:url" content="$url">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="$paper">
@@ -29,6 +29,7 @@
       <nav class="nav__links" aria-label="Main">
         <a href="#dictation">Dictation</a>
         <a href="#writing">Writing styles</a>
+        <a href="#name">The name</a>
         <a href="#beta">Beta</a>
       </nav>
     </div>
@@ -38,14 +39,17 @@
       <div class="wrap">
         <div class="hero-text">
           <div class="hero__copy">
-          <h1 id="hero-title">$name, the iPhone keyboard you dictate with</h1>
-          <p class="hero__lead">Tap the $name key in any app and talk. Your speech becomes text on your iPhone, cleaned up in the writing style you chose and typed where your cursor is.</p>
-          <div class="actions">
-            $beta_hero
-          </div>
+            <h1 id="hero-title">$name, the iPhone keyboard you dictate with</h1>
+            <p class="hero__lead">Tap the $name key in any app and talk. Your speech becomes text on your iPhone, cleaned up in the writing style you chose and typed where your cursor is.</p>
+            <div class="actions">
+              $beta_hero
+            </div>
           </div>
           <div class="hero__art">
-            <img src="landing/assets/$hero" alt="$heroAlt" width="960" height="960" fetchpriority="high">
+            <video class="hero__film" id="hero-film" autoplay muted loop playsinline disablepictureinpicture preload="auto" width="512" height="512" poster="landing/assets/$heroPoster" aria-label="$heroAlt" tabindex="0">
+              <source src="landing/assets/$heroFilm" type="video/mp4">
+            </video>
+            <img class="hero__still" src="landing/assets/$heroPoster" alt="$heroAlt" width="512" height="512">
           </div>
         </div>
       </div>
@@ -56,28 +60,25 @@
         <div class="split__text">
           <h2 id="dictation-title">Dictation in every app</h2>
           <p class="lead">Messages, Mail, Notes, a search box. If you can type there, you can talk there.</p>
-          <ul class="features">
-            <li>
-              <h3>Dictation lands at your cursor</h3>
-              <p>Switch to the $name keyboard, tap its key and say it. You never leave the app you are in.</p>
-            </li>
-            <li>
-              <h3>Speech recognition on your iPhone</h3>
-              <p>Your words are turned into text on the phone itself.</p>
-            </li>
-            <li>
-              <h3>Undo dictation in one tap</h3>
-              <p>Undo dictation removes what $name just typed.</p>
-            </li>
-            <li>
-              <h3>A full keyboard when you type</h3>
-              <p>Autocorrect, swipe typing and emoji are there when you would rather type.</p>
-            </li>
-          </ul>
         </div>
-        <div class="shot">
-          <img src="landing/assets/$dictationShot" alt="$dictationShotAlt" width="1206" height="2622" loading="lazy">
-        </div>
+        <ul class="features features--wide">
+          <li>
+            <h3>Dictation lands at your cursor</h3>
+            <p>Switch to the $name keyboard, tap its key and say it. You never leave the app you are in.</p>
+          </li>
+          <li>
+            <h3>Speech recognition on your iPhone</h3>
+            <p>Your words are turned into text on the phone itself.</p>
+          </li>
+          <li>
+            <h3>Undo dictation in one tap</h3>
+            <p>Undo dictation removes what $name just typed.</p>
+          </li>
+          <li>
+            <h3>A full keyboard when you type</h3>
+            <p>Autocorrect, swipe typing and emoji are there when you would rather type.</p>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -111,22 +112,36 @@
       </div>
     </section>
 
-    <section class="section" id="beta" aria-labelledby="beta-title">
-      <div class="wrap close">
-        <div class="close__offer">
-          <h2 id="beta-title">Free public beta on TestFlight</h2>
-          <p class="lead">$name needs iOS 18 or later. Dictating inside the keyboard needs iOS 26, and My style and Rewrite need Apple Intelligence.</p>
-          <div class="actions">
-            $beta_close
-          </div>
-          <p class="close__word" lang="kn" aria-hidden="true">$kannada</p>
-          <p class="close__meaning"><span lang="kn">$kannada</span> (gari) means a feather in Kannada. D. R. Bendre’s poem of that name is about a feather carried on the wind.</p>
+    <section class="section" id="name" aria-labelledby="name-title">
+      <div class="wrap split">
+        <div class="split__text">
+          <h2 id="name-title">What $name means</h2>
+          <p class="name__word" lang="kn" aria-hidden="true">$kannada</p>
         </div>
-        <div class="close__art">
-          <img src="landing/assets/$closeArt" alt="$closeArtAlt" width="1024" height="1024" loading="lazy">
+        <div class="name__meanings">
+          <p class="name__lead"><span lang="kn">$kannada</span> (gari) means a feather, a palm leaf and a sheet of paper: the feather that writes, and the leaf or page it is written on.</p>
+          <div class="beta" id="beta">
+            <h3>$name is in free public beta</h3>
+            <p>It needs iOS 18 or later. Dictating inside the keyboard needs iOS 26, and My style and Rewrite need Apple Intelligence.</p>
+            <div class="actions">
+              $beta_close
+            </div>
+          </div>
         </div>
       </div>
     </section>
   </main>
+  <script>
+    (() => {
+      const film = document.getElementById('hero-film');
+      if (!film) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const rest = () => { if (still.matches) { film.removeAttribute('autoplay'); film.pause(); } };
+      rest(); still.addEventListener('change', rest);
+      const toggle = () => { film.paused ? film.play() : film.pause(); };
+      film.addEventListener('click', toggle);
+      film.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+    })();
+  </script>
 </body>
 </html>

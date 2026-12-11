@@ -3,10 +3,10 @@
   "kannada": "ಗರಿ",
   "url": "https://gari.tejas.nyc/",
   "icon": "gari-curled-icon.png",
-  "hero": "gari-curled-sheet-seamless.webp",
-  "heroAlt": "A barred brown feather writing on a sheet with two curled ends",
-  "closeArt": "gari-curled-sheet.webp",
-  "closeArtAlt": "The barred feather, its nib resting on the curled sheet",
+  "heroFilm": "gari-dictating.mp4",
+  "heroPoster": "gari-dictating.jpg",
+  "shareImage": "gari-curled-sheet-seamless.webp",
+  "heroAlt": "A barred brown feather writing on a sheet with two curled ends, new lines appearing under the nib as older ones fade",
   "paper": "#f8f5ed",
   "ink": "#25221c",
   "accent": "#ffb81a",
@@ -14,8 +14,6 @@
   "sans": "system-ui, sans-serif",
   "testFlight": "https://testflight.apple.com/join/26kKxD21",
   "testFlightStatus": "Public beta opens after Apple’s review.",
-  "dictationShot": "jot-dictation.png",
-  "dictationShotAlt": "The keyboard under a message it just typed from speech: Running 10 min late, should be home by 7:30. Start without me. An Undo dictation button sits above the keys.",
   "stylesShot": "jot-menu-light.png",
   "stylesShotAlt": "The menu that opens when you hold the dictation key: Polished, My style, Verbatim, Rewrite and More."
 }
