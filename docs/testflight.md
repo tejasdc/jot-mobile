@@ -26,9 +26,11 @@ The link offers builds after Apple clears them for external testing.
 
 For an independent package inspection, set a distinct build number and output folder
 for each variant and run `scripts/testflight.sh --prepare-only --public` and
-`scripts/testflight.sh --prepare-only`. With the same numbers and folders, run
-`--publish-prepared --public` followed by `--publish-prepared` after validating both
-packages. The upload step checks the IPA and its release manifest again.
+`scripts/testflight.sh --prepare-only`. With the same numbers and folders, set
+`JOT_PRIVATE_RELEASE` to the prepared private release folder and run
+`--publish-prepared --public`, then publish the private build with
+`--publish-prepared`. The public upload compares both packages and their release
+manifests. Apple restricts the private export to internal testing.
 
 ## Ship a build
 

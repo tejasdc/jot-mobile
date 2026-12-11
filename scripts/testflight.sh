@@ -26,18 +26,31 @@ if [[ -n "$publish_prepared" && ( -z "${JOT_RELEASE_DIR:-}" || -z "${JOT_BUILD_N
   echo "Supply the prepared release directory and build number." >&2
   exit 2
 fi
-public_failed=
 if [[ -z "$public$prepare_only$publish_prepared" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
-  public_out="$(mktemp -d)/public"
-  env -u JOT_BUILD_NUMBER JOT_RELEASE_DIR="$public_out" bash "${BASH_SOURCE[0]}" --public || public_failed=1
-  # The public upload becomes the last release, so his build carries the same notes.
-  if [[ -z "${TESTFLIGHT_NOTES_FILE:-}" && -z "$public_failed" ]]; then
+  pair_dir="$(mktemp -d)"
+  public_out="$pair_dir/public"
+  private_out="${JOT_RELEASE_DIR:-$pair_dir/private}"
+  public_number="${JOT_BUILD_NUMBER:-$(date -u +%Y%m%d%H%M)}"
+  JOT_RELEASE_DIR="$public_out" JOT_BUILD_NUMBER="$public_number" bash "${BASH_SOURCE[0]}" --prepare-only --public
+  if [[ -z "${TESTFLIGHT_NOTES_FILE:-}" ]]; then
     export TESTFLIGHT_NOTES_FILE="$public_out/notes.txt"
-    python3 -c 'import json,sys,glob; print(json.load(open(glob.glob(sys.argv[1]+"/testflight/*.json")[0]))["notes"])' \
-      "$public_out" > "$TESTFLIGHT_NOTES_FILE"
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["notes"])' \
+      "$public_out/testflight/$public_number.json" > "$TESTFLIGHT_NOTES_FILE"
   fi
-  sleep 61 # the next build number
-  unset JOT_BUILD_NUMBER
+  private_number="$(date -u +%Y%m%d%H%M)"
+  if [[ "$private_number" -le "$public_number" ]]; then
+    echo "The private build needs a higher build number. Retry with the current UTC build number." >&2
+    exit 1
+  fi
+  JOT_RELEASE_DIR="$private_out" JOT_BUILD_NUMBER="$private_number" bash "${BASH_SOURCE[0]}" --prepare-only
+  JOT_RELEASE_DIR="$public_out" JOT_BUILD_NUMBER="$public_number" JOT_PRIVATE_RELEASE="$private_out" \
+    bash "${BASH_SOURCE[0]}" --publish-prepared --public
+  JOT_RELEASE_DIR="$private_out" JOT_BUILD_NUMBER="$private_number" bash "${BASH_SOURCE[0]}" --publish-prepared
+  exit
+fi
+if [[ -n "$public" && -z "$prepare_only$publish_prepared" ]]; then
+  echo "Prepare both variants before publishing the public build." >&2
+  exit 1
 fi
 python3 "$repo/scripts/hex-footprint.py" check
 team="${JOT_DEVELOPMENT_TEAM:-6966SNKBNF}"
@@ -113,6 +126,8 @@ xcodebuild archive \
   "${auth[@]}" DEVELOPMENT_TEAM="$team" CURRENT_PROJECT_VERSION="$build" \
   > "$out/archive.log" 2>&1 || { grep -E "error:" "$out/archive.log" | sort -u | head -30; exit 1; }
 
+internal_only=true
+[[ -z "$public" ]] || internal_only=false
 printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
   '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
   '<plist version="1.0"><dict>' \
@@ -121,6 +136,7 @@ printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
   "<key>teamID</key><string>$team</string>" \
   '<key>signingStyle</key><string>automatic</string>' \
   '<key>manageAppVersionAndBuildNumber</key><false/>' \
+  "<key>testFlightInternalTestingOnly</key><$internal_only/>" \
   '</dict></plist>' > "$out/ExportOptions.plist"
 
 echo "== export"
@@ -130,13 +146,15 @@ xcodebuild -exportArchive -archivePath "$out/Jot.xcarchive" -exportPath "$out/ex
 fi
 ipa="$(find "$out/export" -maxdepth 1 -name '*.ipa' -print -quit)"
 [[ -n "$ipa" ]] || { echo "Export returned no IPA." >&2; exit 1; }
-"$python" "$repo/scripts/testflight-verify-ipa.py" "$manifest" "$ipa" "$public"
+private_release="${JOT_PRIVATE_RELEASE:-}"
+if [[ -n "$public" && -n "$publish_prepared" && -z "$private_release" ]]; then
+  echo "Supply JOT_PRIVATE_RELEASE to check both IPAs before public upload." >&2
+  exit 1
+fi
+"$python" "$repo/scripts/testflight-verify-ipa.py" "$manifest" "$ipa" "$public" "$private_release"
 if [[ -n "$prepare_only" ]]; then exit 0; fi
 (cd "$repo" && "$python" "$release_tool" upload "$manifest" "$ipa")
 if [[ -n "$public" ]]; then
-  "$python" "$repo/scripts/testflight-public.py" "$build"
+  "$python" "$repo/scripts/testflight-public.py" "$manifest" "$ipa" "$private_release"
 fi
 echo "Released build $build with verified notes. Logs in $out."
-if [[ -n "$public_failed" ]]; then
-  echo "error: his build is out, but the public build failed; run testflight.sh --public" >&2; exit 1
-fi

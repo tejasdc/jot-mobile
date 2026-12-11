@@ -2,13 +2,15 @@
 """Put an uploaded public build on Jot's public TestFlight link. Run on the Mac.
 
 Safe to repeat: makes the external group and its link if missing, fills what Apple's Beta App
-Review asks for, adds the build and submits it. `testflight-public.py <build number>`;
+Review asks for, adds the audited build and submits it. Supply its prepared manifest,
+exported IPA and paired private release directory;
 with no build number it only reports the link and the review state.
 """
 
 import importlib.machinery
 import importlib.util
 import pathlib
+import runpy
 import sys
 
 APP = "6763163205"
@@ -106,11 +108,19 @@ def submit(store, group_id, number):
 
 
 def main():
+    if len(sys.argv) not in (1, 4):
+        sys.exit("Supply the public manifest, its IPA, and the paired private release directory.")
+    manifest = None
+    if len(sys.argv) == 4:
+        inspect = runpy.run_path(str(pathlib.Path(__file__).with_name("testflight-verify-ipa.py")))["inspect"]
+        manifest = inspect(sys.argv[1], sys.argv[2], True, sys.argv[3])
+        if manifest.get("app") != APP:
+            sys.exit("The public IPA was not uploaded for Jot.")
     store = apple()
     public = group(store)
-    if len(sys.argv) > 1:
+    if manifest:
         describe(store)
-        submit(store, public["id"], sys.argv[1])
+        submit(store, public["id"], manifest["build"])
     print("PUBLIC LINK:", public["attributes"].get("publicLink"))
 
 
