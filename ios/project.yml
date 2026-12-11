@@ -159,6 +159,7 @@ targets:
       - HEXShared/HexTheme.swift
       - HEXShared/Jot/Ledger.swift
       - HEXShared/Jot/Art/JotArt.xcassets
+      - HEXShared/Jot/Art/gari-kannada.ttf
     info:
       path: HEXWidgets/Info.plist
       properties:

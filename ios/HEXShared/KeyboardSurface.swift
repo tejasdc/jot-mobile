@@ -273,7 +273,7 @@ private struct TrackpadSpaceKey: View {
     @State private var holdTask: Task<Void, Never>?
 
     var body: some View {
-        LedgerBarSpaceLabel(ink: palette.textBase, isDark: palette.isDark)
+        LedgerBarSpaceLabel(ink: palette.textBase)
             .lineLimit(1)
             .opacity(isTrackpad ? 0 : 1)
             .frame(minWidth: minWidth, maxWidth: .infinity)

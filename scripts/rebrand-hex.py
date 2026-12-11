@@ -68,16 +68,11 @@ KEEP_NAME = {"AcknowledgementsView.swift", "KeyboardWebCapture.swift",
 
 # Where Hex's files show the name as a name: file -> the exact text around it.
 WORDMARKS = {
-    "HEXMobile/Onboarding.swift": ('"Setting up {}"', '"{} is ready"'),
-    "HEXMobile/KeyboardSetup.swift": ('"{} is ready"',),
     "HEXMobile/ContentView.swift": ('.navigationTitle("{}")',),
     "HEXWidgets/HexDictationControl.swift": ('Text("{}")',),
     "HEXMobile/Info.plist": ("<key>CFBundleDisplayName</key>\n\t<string>{}</string>",),
     "HEXWidgets/Info.plist": ("<key>CFBundleDisplayName</key>\n\t<string>{}</string>",),
 }
-# String Catalog entries for those headings; their translations name the app too.
-WORDMARK_KEYS = ('Setting up {}', '{} is ready')
-CATALOG = "HEXMobile/Localizable.xcstrings"
 
 CODE_FOLDERS = ["HEXMobile", "HEXShared", "HEXKeyboard", "HEXWidgets", "HEXActivity", "HEXMobileTests"]
 SUFFIXES = {".swift", ".xcstrings", ".strings", ".plist", ".entitlements"}
@@ -112,16 +107,6 @@ def spell_wordmarks(ios):
                 raise ValueError(f"{name}: wordmark {anchor.format(PRODUCT)} not found")
         if text != original:
             path.write_text(text, encoding="utf-8")
-    path = ios / CATALOG
-    text = original = path.read_text(encoding="utf-8")
-    for key in WORDMARK_KEYS:
-        names = f"(?:{PRODUCT}|{SPELLED})"
-        entry = re.compile(rf'^    "{key.format(names)}" : \{{\n.*?^    \}}', re.MULTILINE | re.DOTALL)
-        text, found = entry.subn(lambda match: match[0].replace(PRODUCT, SPELLED), text)
-        if found != 1:
-            raise ValueError(f"{CATALOG}: expected one entry for {key.format(PRODUCT)}, found {found}")
-    if text != original:
-        path.write_text(text, encoding="utf-8")
 
 
 def main(ios):

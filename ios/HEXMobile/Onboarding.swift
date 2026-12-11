@@ -308,7 +308,7 @@ private struct OnboardingSetupPage: View {
                 HexMarkView(size: 56)
                     .padding(.bottom, 10)
                     .onboardingStagger(0)
-                OnboardingTitle("Setting up Ga·ri")
+                OnboardingTitle("Setting up Gari")
                     .onboardingStagger(1)
                 HStack(spacing: 6) {
                     Text(model.isReady ? "Ready" : model.downloads ? "Downloading" : "Preparing")
@@ -1013,7 +1013,7 @@ private struct OnboardingReadyPage: View {
                             HexMarkView(size: 56)
                                 .padding(.bottom, 10)
                         }
-                        OnboardingTitle(left == .nothing ? "Ga·ri is ready" : "Almost ready")
+                        OnboardingTitle(left == .nothing ? "Gari is ready" : "Almost ready")
                         subtitle
                             .font(.body)
                             .foregroundStyle(HexTheme.textMuted)

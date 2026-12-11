@@ -280,8 +280,8 @@ def chrome(ios):
     compact.change(
         "compact space signature",
         r'^        Text\("space"\)\n            \.font\([^\n]+\)\n            \.foregroundStyle\(palette\.textMuted\)$',
-        r"^        LedgerBarSpaceLabel\(ink: palette\.textBase, isDark: palette\.isDark\)$",
-        lambda _: "        LedgerBarSpaceLabel(ink: palette.textBase, isDark: palette.isDark)", "TrackpadSpaceKey",
+        r"^        LedgerBarSpaceLabel\(ink: palette\.textBase\)$",
+        lambda _: "        LedgerBarSpaceLabel(ink: palette.textBase)", "TrackpadSpaceKey",
     )
     change_line(compact, "compact return color",
                 r"guard model\.returnKey\.isAction, !isTrackpadActive else \{ return nil \}",

@@ -19,13 +19,12 @@ extension FullKeyboardPalette {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineBreakMode = .byTruncatingTail
-        let markFont = JotLedger.serifFont(size: min(18, frame.height * 0.44))
-        let mark = NSMutableAttributedString(
-            string: "Ga·ri",
+        // Kannada alone on the key. Smaller when the languages are written under it.
+        let markFont = JotLedger.kannadaFont(size: min(language == nil ? 18 : 15, frame.height * 0.42))
+        let mark = NSAttributedString(
+            string: JotLedger.kannadaName,
             attributes: [.font: markFont, .foregroundColor: keyText, .paragraphStyle: paragraph]
         )
-        mark.addAttribute(.foregroundColor, value: JotLedger.spacePeriod(isDark: isDark),
-                          range: NSRange(location: 2, length: 1))
         let languageFont = UIFont.systemFont(ofSize: min(12, frame.height * 0.30), weight: .medium)
         let captionHeight = language == nil ? 0 : languageFont.lineHeight
         let markFrame = CGRect(
@@ -49,13 +48,11 @@ extension FullKeyboardPalette {
 
 struct LedgerBarSpaceLabel: View {
     let ink: Color
-    let isDark: Bool
 
     var body: some View {
-        (Text("Ga").foregroundColor(ink)
-            + Text("·").foregroundColor(Color(uiColor: JotLedger.spacePeriod(isDark: isDark)))
-            + Text("ri").foregroundColor(ink))
-            .font(.system(size: 17, weight: .bold, design: .serif))
+        Text(verbatim: JotLedger.kannadaName)
+            .font(Font(JotLedger.kannadaFont(size: 17) as CTFont))
+            .foregroundStyle(ink)
             .accessibilityLabel("Space")
     }
 }

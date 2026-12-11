@@ -1689,12 +1689,12 @@
         }
       }
     },
-    "Ga·ri is ready" : {
+    "Gari is ready" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ga·ri 已就绪"
+            "value" : "Gari 已就绪"
           }
         }
       }
@@ -3721,12 +3721,12 @@
         }
       }
     },
-    "Setting up Ga·ri" : {
+    "Setting up Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在设置 Ga·ri"
+            "value" : "正在设置 Gari"
           }
         }
       }

@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -18,11 +19,6 @@ enum JotLedger {
 
     static let inkUI = uiColor(inkHex)
     static let amberUI = uiColor(amberHex)
-
-    /// The fine wordmark period needs the deeper amber on a paper key.
-    static func spacePeriod(isDark: Bool) -> UIColor {
-        isDark ? amberUI : uiColor(0x995D00)
-    }
 
     static func color(_ hex: UInt32) -> Color {
         Color(uiColor: uiColor(hex))
@@ -46,6 +42,22 @@ enum JotLedger {
         cooling ? SIMD3(0.85, 0.75, 0.54) : SIMD3(1.0, 0.72, 0.10)
     }
 
+    /// The name in Kannada: a feather, a palm leaf, a sheet of paper.
+    static let kannadaName = "ಗರಿ"
+
+    /// The landing page's lettering, Noto Serif Kannada SemiBold (OFL, bundled beside it);
+    /// the system's Kannada face if the file is missing.
+    static func kannadaFont(size: CGFloat) -> UIFont {
+        if let face = kannadaFace { return CTFontCreateWithFontDescriptor(face, size, nil) as UIFont }
+        return UIFont(name: "KannadaSangamMN-Bold", size: size) ?? .systemFont(ofSize: size, weight: .semibold)
+    }
+
+    // Read once and never changed.
+    nonisolated(unsafe) private static let kannadaFace: CTFontDescriptor? = Bundle.main
+        .url(forResource: "gari-kannada", withExtension: "ttf")
+        .flatMap { CTFontManagerCreateFontDescriptorsFromURL($0 as CFURL) as? [CTFontDescriptor] }?
+        .first
+
     static func serifFont(size: CGFloat) -> UIFont {
         let base = UIFont.systemFont(ofSize: size, weight: .bold)
         guard let serif = base.fontDescriptor.withDesign(.serif) else { return base }
@@ -53,14 +65,23 @@ enum JotLedger {
     }
 }
 
-/// "Ga·ri" as the app signs it: the middle dot, in amber, is its one dot.
+/// The app's signature: the name in Kannada, with "ga·ri" smaller beside it.
 struct JotWordmark: View {
-    var font: Font = .system(.title2, design: .serif).weight(.bold)
+    var size: CGFloat = 22
 
     var body: some View {
-        (Text("Ga").foregroundColor(.white) + Text("·").foregroundColor(JotLedger.amber) + Text("ri").foregroundColor(.white))
-            .font(font)
-            .accessibilityLabel("Gari")
+        HStack(alignment: .firstTextBaseline, spacing: size * 0.3) {
+            Text(verbatim: JotLedger.kannadaName)
+                .font(Font(JotLedger.kannadaFont(size: size) as CTFont))
+                .foregroundStyle(.white)
+            (Text("ga") + Text("·").foregroundColor(JotLedger.amber) + Text("ri"))
+                .font(.system(size: size * 0.64, weight: .semibold, design: .serif))
+                .foregroundStyle(.white.opacity(0.65))
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Gari")
     }
 }
 
@@ -82,13 +103,25 @@ struct JotLedgerRules: View {
 }
 
 /// Gari's curled sheet and feather at Hex's existing SwiftUI mark call sites, always in its
-/// own colours; `coreColor` adds the recording dot.
+/// own colours; `coreColor` adds the recording dot. At the size of the setup screens' hero it
+/// is signed with the wordmark.
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
     var coreColor: Color? = nil
 
     var body: some View {
+        if size >= 48 {
+            VStack(spacing: 12) {
+                picture
+                JotWordmark(size: size * 0.5)
+            }
+        } else {
+            picture
+        }
+    }
+
+    private var picture: some View {
         Image("gari-mark")
             .resizable()
             .scaledToFit()

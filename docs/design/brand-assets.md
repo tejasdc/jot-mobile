@@ -8,7 +8,16 @@
 
 ## 0. Gari (Dec 2026): name, icon, keyboard key, motion
 
-The app is named Gari [decision: product-name-is-gari]. Tejas chose the curled sheet and feather, in colour. It is the app icon, the key on both keyboards and the mark in setup and the Live Activity; the wordmark and space-bar signature read `Ga·ri` in Ledger's serif with the middle dot in its amber, and Ledger's colours stay. The old closing full stop is gone: with the middle dot it made two dots at two heights. The Home Screen name and setup headings use the same spelling so it is read "guh-ri"; sentences say Gari [decision: app-name-spelled-with-middle-dot]. Sections 1, 5 and 6 describe the retired `J.` icon and mark.
+The app is named Gari [decision: product-name-is-gari]. Tejas chose the curled sheet and feather, in colour. It is the app icon, the key on both keyboards and the mark in setup and the Live Activity; Ledger's colours stay. Sections 1, 5 and 6 describe the retired `J.` icon and mark.
+
+| Where | What it says |
+|---|---|
+| Space bar, both keyboards | ಗರಿ alone, no English, no dot |
+| App header, setup screens, Live Activity (Lock Screen and expanded island) | `JotWordmark`: ಗರಿ, then "ga·ri" smaller beside it, its middle dot amber |
+| Home Screen and widget name, Control Center label, back button | Ga·ri (one short line) [decision: app-name-spelled-with-middle-dot] |
+| Sentences, permission strings, Settings paths | Gari |
+
+ಗರಿ is set in Noto Serif Kannada SemiBold, the landing page's lettering (`ios/HEXShared/Jot/Art/gari-kannada.ttf`, converted from `landing/assets/kannada.woff2`; OFL beside it), read from the bundle at run time, with Kannada Sangam MN if the file is missing [decision: wordmarks-lead-with-kannada].
 
 Source and placement notes: [`gari/gpt-6.2-astra/production/`](./gari/gpt-6.2-astra/production/README.md). `python3 scripts/gari-art.py` (needs Pillow) cuts the app's pictures from its `composer/` layers; run it again when they change. It also repairs a smear the scroll layer has where the quill covered it.
 

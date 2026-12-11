@@ -124,9 +124,10 @@ def app_sources(text, upstream):
 
 
 def widget_sources(text):
-    """Ledger's values and the mark's picture, which the Live Activity draws."""
+    """Ledger's values, the mark's picture and its lettering, which the Live Activity draws."""
     anchor = "HEXShared/HexTheme.swift"
-    for source in ("HEXShared/Jot/Ledger.swift", "HEXShared/Jot/Art/JotArt.xcassets"):
+    for source in ("HEXShared/Jot/Ledger.swift", "HEXShared/Jot/Art/JotArt.xcassets",
+                   "HEXShared/Jot/Art/gari-kannada.ttf"):
         entry = rf"^      - {re.escape(source)}$"
         if re.search(entry, text, re.MULTILINE):
             one(text, entry, f"project.yml: HEXWidgets sources / {source}")
