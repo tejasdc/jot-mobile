@@ -96,9 +96,9 @@ final class DictationSSOTTests: XCTestCase {
         }
         XCTAssertNil(KeyboardDictationBlock.resolve(route: .opensHex(nil), language: nil, osMajorVersion: 18))
         XCTAssertEqual(KeyboardDictationBlock.resolve(route: .opensHex(.speechModel), language: nil, osMajorVersion: 27), .speechModel(language: "en-US"))
-        XCTAssertEqual(KeyboardDictationBlock.speechModel(language: "en-US").line, "Download English in Jot to dictate")
+        XCTAssertEqual(KeyboardDictationBlock.speechModel(language: "en-US").line, "Download English in Gari to dictate")
         XCTAssertEqual(KeyboardDictationBlock.memory.line, "Not enough memory to dictate here")
-        XCTAssertEqual(KeyboardDictationBlock.setUp.line, "Finish setting up Jot to dictate")
+        XCTAssertEqual(KeyboardDictationBlock.setUp.line, "Finish setting up Gari to dictate")
         // Apple has no model for it here: downloading in Hex can't help, so no Open Hex.
         XCTAssertEqual(KeyboardDictationBlock.languageUnavailable(language: "mt-MT").line, "Maltese isn't available on this iPhone yet")
         XCTAssertFalse(KeyboardDictationBlock.languageUnavailable(language: "mt-MT").opensHex)
@@ -127,7 +127,7 @@ final class DictationSSOTTests: XCTestCase {
 
         model.dictateWhereUnavailable()
         model.openHexForDictationBlock()
-        XCTAssertEqual(opened, [model.coldStartURL], "Open Jot records in Jot")
+        XCTAssertEqual(opened, [model.coldStartURL], "Open Gari records in Gari")
         XCTAssertNil(model.dictationBlock)
 
         // The second failure to get the speech model says so as a tap would; dictating here again puts it away.
@@ -144,7 +144,7 @@ final class DictationSSOTTests: XCTestCase {
     @MainActor
     func testFailedWarmSessionRetriesWarmWithBarAndFullKeyboardParity() {
         let t0 = 40_000.0
-        let errorText = "Jot couldn't start the microphone. Try again."
+        let errorText = "Gari couldn't start the microphone. Try again."
         let model = KeyboardViewModel()
         var warmTaps = 0
         var localTaps = 0
@@ -182,7 +182,7 @@ final class DictationSSOTTests: XCTestCase {
         full.layoutIfNeeded()
         XCTAssertTrue(full.hexKey.isWarm)
         full.hexKeyHeld()
-        XCTAssertEqual(warmTaps, 1, "full keyboard Jot key retries warm session")
+        XCTAssertEqual(warmTaps, 1, "full keyboard Gari key retries warm session")
         XCTAssertEqual(localTaps, 0)
         XCTAssertTrue(opened.isEmpty)
     }
@@ -190,7 +190,7 @@ final class DictationSSOTTests: XCTestCase {
     @MainActor
     func testLocalFailureStaysInKeyboardAndOneShotFailureRemainsVisibleInStatusSlot() throws {
         let t0 = 41_000.0
-        let errorText = "Jot couldn't start the microphone. Try again."
+        let errorText = "Gari couldn't start the microphone. Try again."
 
         // Local keyboard failure: heartbeat/expiresAt are 0, so route stays inKeyboard and both surfaces show it.
         let localModel = KeyboardViewModel()
@@ -536,7 +536,7 @@ final class DictationSSOTTests: XCTestCase {
         XCTAssertNil(unpicked(.multilingual, multilingual: (false, false)), "still downloading: English's stays and dictates")
         XCTAssertNil(unpicked(.multilingual, multilingual: (true, false)), "downloaded, not loaded yet")
         XCTAssertNil(unpicked(.multilingual, english: (false, false)), "nothing to remove")
-        XCTAssertNil(unpicked(.multilingual, hex: .parakeetV2), "Jot dictates with English's")
+        XCTAssertNil(unpicked(.multilingual, hex: .parakeetV2), "Gari dictates with English's")
         XCTAssertEqual(unpicked(.english), .parakeetUltra)
         XCTAssertNil(unpicked(.english, english: (true, false)))
         XCTAssertNil(unpicked(.english, english: (false, false)), "a download that failed leaves the multilingual one")
@@ -706,7 +706,7 @@ final class DictationSSOTTests: XCTestCase {
         XCTAssertEqual(
             selfDict.handoffReason(osMajorVersion: 26, hasMemoryToStart: true, includeRecentHandoff: false),
             .languageUnavailable,
-            "Jot found Apple has no model for the language here"
+            "Gari found Apple has no model for the language here"
         )
         languages.clearKeyboardNeedsHex()
         XCTAssertFalse(languages.keyboardLanguageUnavailable)

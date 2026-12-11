@@ -41,12 +41,12 @@
         }
       }
     },
-    "Controls other apps’ audio when Jot records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio." : {
+    "Controls other apps’ audio when Gari records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控制 Jot 在应用内、通过操作按钮或开启“保持麦克风预热”时录音期间其他应用的音频。未开启麦克风预热时，键盘内听写可能会暂停其他音频。"
+            "value" : "控制 Gari 在应用内、通过操作按钮或开启“保持麦克风预热”时录音期间其他应用的音频。未开启麦克风预热时，键盘内听写可能会暂停其他音频。"
           }
         }
       }
@@ -84,12 +84,12 @@
         }
       }
     },
-    "Allow Speech Recognition for Jot in Settings. It runs on this iPhone." : {
+    "Allow Speech Recognition for Gari in Settings. It runs on this iPhone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“设置”中允许 Jot 使用语音识别。识别在这台 iPhone 上进行。"
+            "value" : "请在“设置”中允许 Gari 使用语音识别。识别在这台 iPhone 上进行。"
           }
         }
       }
@@ -136,12 +136,12 @@
         }
       }
     },
-    "On iOS 18, dictations translate only with Jot open." : {
+    "On iOS 18, dictations translate only with Gari open." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 iOS 18 上，只有 Jot 打开时听写才会翻译。"
+            "value" : "在 iOS 18 上，只有 Gari 打开时听写才会翻译。"
           }
         }
       }
@@ -186,12 +186,12 @@
         }
       }
     },
-    "iOS 18 translates only with Jot open" : {
+    "iOS 18 translates only with Gari open" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 18 仅在 Jot 打开时翻译"
+            "value" : "iOS 18 仅在 Gari 打开时翻译"
           }
         }
       }
@@ -276,12 +276,12 @@
         }
       }
     },
-    "Opens Jot's Settings" : {
+    "Opens Gari's Settings" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Jot 的设置"
+            "value" : "打开 Gari 的设置"
           }
         }
       }
@@ -629,12 +629,12 @@
         }
       }
     },
-    "Add Jot and Allow Full Access" : {
+    "Add Gari and Allow Full Access" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加 Jot 并允许完全访问"
+            "value" : "添加 Gari 并允许完全访问"
           }
         }
       }
@@ -1146,22 +1146,22 @@
         }
       }
     },
-    "Delete what Jot learned" : {
+    "Delete what Gari learned" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除 Jot 学到的内容"
+            "value" : "删除 Gari 学到的内容"
           }
         }
       }
     },
-    "Delete what Jot learned?" : {
+    "Delete what Gari learned?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除 Jot 学到的内容？"
+            "value" : "删除 Gari 学到的内容？"
           }
         }
       }
@@ -1196,12 +1196,12 @@
         }
       }
     },
-    "Dictate with Jot" : {
+    "Dictate with Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 Jot 听写"
+            "value" : "用 Gari 听写"
           }
         }
       }
@@ -1226,12 +1226,12 @@
         }
       }
     },
-    "Dictation fixes Jot learned" : {
+    "Dictation fixes Gari learned" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 学到的听写修正"
+            "value" : "Gari 学到的听写修正"
           }
         }
       }
@@ -1496,12 +1496,12 @@
         }
       }
     },
-    "Fixes spelling, not words Jot mishears" : {
+    "Fixes spelling, not words Gari mishears" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修正拼写，而不是 Jot 听错的词"
+            "value" : "修正拼写，而不是 Gari 听错的词"
           }
         }
       }
@@ -1596,12 +1596,12 @@
         }
       }
     },
-    "General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Jot" : {
+    "General  ›  Keyboard  ›  Keyboards  ›  Add New Keyboard  ›  Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通用  ›  键盘  ›  键盘  ›  添加新键盘  ›  Jot"
+            "value" : "通用  ›  键盘  ›  键盘  ›  添加新键盘  ›  Gari"
           }
         }
       }
@@ -1626,105 +1626,105 @@
         }
       }
     },
-    "Jot" : {
+    "Gari" : {
       "shouldTranslate" : false
     },
-    "Jot closed while loading the speech model. Close other apps, then tap Set up." : {
+    "Gari closed while loading the speech model. Close other apps, then tap Set up." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 在加载语音模型时关闭了。请关闭其他 App，然后轻点“开始设置”。"
+            "value" : "Gari 在加载语音模型时关闭了。请关闭其他 App，然后轻点“开始设置”。"
           }
         }
       }
     },
-    "Jot couldn't download the speech model. Check your connection and try again." : {
+    "Gari couldn't download the speech model. Check your connection and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法下载语音模型。请检查网络连接后重试。"
+            "value" : "Gari 无法下载语音模型。请检查网络连接后重试。"
           }
         }
       }
     },
-    "Jot couldn't get speech recognition ready. Try again." : {
+    "Gari couldn't get speech recognition ready. Try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法准备好语音识别。请重试。"
+            "value" : "Gari 无法准备好语音识别。请重试。"
           }
         }
       }
     },
-    "Jot couldn't start the microphone. Try again." : {
+    "Gari couldn't start the microphone. Try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法启动麦克风。请重试。"
+            "value" : "Gari 无法启动麦克风。请重试。"
           }
         }
       }
     },
-    "Jot couldn't transcribe that. Try again." : {
+    "Gari couldn't transcribe that. Try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法转录这段内容。请重试。"
+            "value" : "Gari 无法转录这段内容。请重试。"
           }
         }
       }
     },
-    "Jot for Mac, Windows & Linux" : {
+    "Gari for Mac, Windows & Linux" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac、Windows 和 Linux 版 Jot"
+            "value" : "Mac、Windows 和 Linux 版 Gari"
           }
         }
       }
     },
-    "Jot is ready" : {
+    "Gari is ready" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 已就绪"
+            "value" : "Gari 已就绪"
           }
         }
       }
     },
-    "Jot key" : {
+    "Gari key" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 键"
+            "value" : "Gari 键"
           }
         }
       }
     },
-    "Jot Keyboard" : {
+    "Gari Keyboard" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot Keyboard"
+            "value" : "Gari Keyboard"
           }
         }
       }
     },
-    "The Jot keyboard will record each tap and the text you type or dictate, including text around the cursor, for 14 days. Logs stay on this iPhone. Password, code and card fields are never recorded." : {
+    "The Gari keyboard will record each tap and the text you type or dictate, including text around the cursor, for 14 days. Logs stay on this iPhone. Password, code and card fields are never recorded." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 键盘会记录每一次轻点，以及你输入或听写的文字（包括光标周围的文字），保留 14 天。日志保存在这台 iPhone 上。密码、验证码和银行卡字段永远不会被记录。"
+            "value" : "Gari 键盘会记录每一次轻点，以及你输入或听写的文字（包括光标周围的文字），保留 14 天。日志保存在这台 iPhone 上。密码、验证码和银行卡字段永远不会被记录。"
           }
         }
       }
@@ -1809,12 +1809,12 @@
         }
       }
     },
-    "Keeps the mic ready in Jot so keyboard dictation starts at once and your music keeps playing. Shows iOS’s orange mic indicator while active." : {
+    "Keeps the mic ready in Gari so keyboard dictation starts at once and your music keeps playing. Shows iOS’s orange mic indicator while active." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Jot 的麦克风保持就绪，键盘听写即刻开始，音乐继续播放。启用期间，iOS 会显示橙色麦克风指示灯。"
+            "value" : "让 Gari 的麦克风保持就绪，键盘听写即刻开始，音乐继续播放。启用期间，iOS 会显示橙色麦克风指示灯。"
           }
         }
       }
@@ -1889,12 +1889,12 @@
         }
       }
     },
-    "Keyboards  ›  Jot Keyboard  ›  Allow Full Access" : {
+    "Keyboards  ›  Gari Keyboard  ›  Allow Full Access" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "键盘  ›  Jot Keyboard  ›  允许完全访问"
+            "value" : "键盘  ›  Gari Keyboard  ›  允许完全访问"
           }
         }
       }
@@ -1919,12 +1919,12 @@
         }
       }
     },
-    "Learns on this iPhone from your taps and the words you use and fix in Jot" : {
+    "Learns on this iPhone from your taps and the words you use and fix in Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这台 iPhone 上从你的轻点以及你在 Jot 中使用和修正的词中学习"
+            "value" : "在这台 iPhone 上从你的轻点以及你在 Gari 中使用和修正的词中学习"
           }
         }
       }
@@ -2315,12 +2315,12 @@
         }
       }
     },
-    "Open Jot" : {
+    "Open Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Jot"
+            "value" : "打开 Gari"
           }
         }
       }
@@ -2335,22 +2335,22 @@
         }
       }
     },
-    "Downloads in Jot on Wi-Fi" : {
+    "Downloads in Gari on Wi-Fi" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Jot 中通过 Wi-Fi 下载"
+            "value" : "在 Gari 中通过 Wi-Fi 下载"
           }
         }
       }
     },
-    "Open Jot, then try again." : {
+    "Open Gari, then try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请打开 Jot，然后重试。"
+            "value" : "请打开 Gari，然后重试。"
           }
         }
       }
@@ -2385,12 +2385,12 @@
         }
       }
     },
-    "Not enough memory for the speech model. Jot is using Apple's on-device speech recognition." : {
+    "Not enough memory for the speech model. Gari is using Apple's on-device speech recognition." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内存不足，无法使用语音模型。Jot 正在使用 Apple 的设备端语音识别。"
+            "value" : "内存不足，无法使用语音模型。Gari 正在使用 Apple 的设备端语音识别。"
           }
         }
       }
@@ -2705,12 +2705,12 @@
         }
       }
     },
-    "New: Jot's own speech model" : {
+    "New: Gari's own speech model" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新功能：Jot 自带的语音模型"
+            "value" : "新功能：Gari 自带的语音模型"
           }
         }
       }
@@ -2725,22 +2725,22 @@
         }
       }
     },
-    "Settings › Apps › Jot › Paste from Other Apps › Allow" : {
+    "Settings › Apps › Gari › Paste from Other Apps › Allow" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 › App › Jot › 从其他App粘贴 › 允许"
+            "value" : "设置 › App › Gari › 从其他App粘贴 › 允许"
           }
         }
       }
     },
-    "To paste without being asked, go to Settings, Apps, Jot, Paste from Other Apps, and choose Allow." : {
+    "To paste without being asked, go to Settings, Apps, Gari, Paste from Other Apps, and choose Allow." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要粘贴时不再询问，请前往“设置”>“App”>“Jot”>“从其他App粘贴”，然后选择“允许”。"
+            "value" : "若要粘贴时不再询问，请前往“设置”>“App”>“Gari”>“从其他App粘贴”，然后选择“允许”。"
           }
         }
       }
@@ -2845,12 +2845,12 @@
         }
       }
     },
-    "Rate Jot on the App Store" : {
+    "Rate Gari on the App Store" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 App Store 为 Jot 评分"
+            "value" : "在 App Store 为 Gari 评分"
           }
         }
       }
@@ -2875,12 +2875,12 @@
         }
       }
     },
-    "Dictate once with the Jot keyboard, then check back here." : {
+    "Dictate once with the Gari keyboard, then check back here." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先用 Jot 键盘听写一次，再回来这里查看。"
+            "value" : "先用 Gari 键盘听写一次，再回来这里查看。"
           }
         }
       }
@@ -2995,12 +2995,12 @@
         }
       }
     },
-    "Set up Jot" : {
+    "Set up Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 Jot"
+            "value" : "设置 Gari"
           }
         }
       }
@@ -3125,12 +3125,12 @@
         }
       }
     },
-    "So Jot can hear you dictate" : {
+    "So Gari can hear you dictate" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Jot 能听到你的听写"
+            "value" : "让 Gari 能听到你的听写"
           }
         }
       }
@@ -3185,12 +3185,12 @@
         }
       }
     },
-    "Lets the keyboard dictate without opening Jot." : {
+    "Lets the keyboard dictate without opening Gari." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让键盘无需打开 Jot 即可听写。"
+            "value" : "让键盘无需打开 Gari 即可听写。"
           }
         }
       }
@@ -3305,22 +3305,22 @@
         }
       }
     },
-    "Change the spoken language from the Jot key." : {
+    "Change the spoken language from the Gari key." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可通过 Jot 键更改说话的语言。"
+            "value" : "可通过 Gari 键更改说话的语言。"
           }
         }
       }
     },
-    "Switch to Jot with %@, then tap the Jot key." : {
+    "Switch to Gari with %@, then tap the Gari key." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 %@ 切换到 Jot，然后轻点 Jot 键。"
+            "value" : "用 %@ 切换到 Gari，然后轻点 Gari 键。"
           }
         }
       }
@@ -3335,22 +3335,22 @@
         }
       }
     },
-    "Tap here, then switch to Jot with %@" : {
+    "Tap here, then switch to Gari with %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点这里，然后用 %@ 切换到 Jot"
+            "value" : "轻点这里，然后用 %@ 切换到 Gari"
           }
         }
       }
     },
-    "Tap the Jot key in any app to talk." : {
+    "Tap the Gari key in any app to talk." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任何 App 中轻点 Jot 键即可说话。"
+            "value" : "在任何 App 中轻点 Gari 键即可说话。"
           }
         }
       }
@@ -3578,12 +3578,12 @@
         }
       }
     },
-    "Warm Jot Keyboard" : {
+    "Warm Gari Keyboard" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Jot 键盘待命"
+            "value" : "让 Gari 键盘待命"
           }
         }
       }
@@ -3721,12 +3721,12 @@
         }
       }
     },
-    "Setting up Jot" : {
+    "Setting up Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在设置 Jot"
+            "value" : "正在设置 Gari"
           }
         }
       }
@@ -3771,22 +3771,22 @@
         }
       }
     },
-    "With Jot" : {
+    "With Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有了 Jot"
+            "value" : "有了 Gari"
           }
         }
       }
     },
-    "Tap the Jot key and say it." : {
+    "Tap the Gari key and say it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点 Jot 键，说出来。"
+            "value" : "轻点 Gari 键，说出来。"
           }
         }
       }
@@ -3821,22 +3821,22 @@
         }
       }
     },
-    "Let Jot hear you" : {
+    "Let Gari hear you" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "让 Jot 听见你"
+            "value" : "让 Gari 听见你"
           }
         }
       }
     },
-    "Jot listens only after you tap the Jot key." : {
+    "Gari listens only after you tap the Gari key." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你轻点 Jot 键后，Jot 才会聆听。"
+            "value" : "只有在你轻点 Gari 键后，Gari 才会聆听。"
           }
         }
       }
@@ -3911,12 +3911,12 @@
         }
       }
     },
-    "The Jot keyboard dictates with Apple's speech recognition until it downloads." : {
+    "The Gari keyboard dictates with Apple's speech recognition until it downloads." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载完成前，Jot 键盘使用 Apple 的语音识别听写。"
+            "value" : "下载完成前，Gari 键盘使用 Apple 的语音识别听写。"
           }
         }
       }
@@ -3941,12 +3941,12 @@
         }
       }
     },
-    "That's Jot" : {
+    "That's Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这就是 Jot"
+            "value" : "这就是 Gari"
           }
         }
       }
@@ -3971,22 +3971,22 @@
         }
       }
     },
-    "Jot didn't hear any words. Try speaking louder." : {
+    "Gari didn't hear any words. Try speaking louder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有听到任何字词。请大声一点说。"
+            "value" : "Gari 没有听到任何字词。请大声一点说。"
           }
         }
       }
     },
-    "Start using Jot" : {
+    "Start using Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始使用 Jot"
+            "value" : "开始使用 Gari"
           }
         }
       }
@@ -4001,22 +4001,22 @@
         }
       }
     },
-    "Add the Jot keyboard in Settings." : {
+    "Add the Gari keyboard in Settings." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“设置”中添加 Jot 键盘。"
+            "value" : "请在“设置”中添加 Gari 键盘。"
           }
         }
       }
     },
-    "Use the Jot keyboard once to finish." : {
+    "Use the Gari keyboard once to finish." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用一次 Jot 键盘即可完成。"
+            "value" : "使用一次 Gari 键盘即可完成。"
           }
         }
       }
@@ -4091,12 +4091,12 @@
         }
       }
     },
-    "Switch to Jot below to confirm." : {
+    "Switch to Gari below to confirm." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在下方切换到 Jot 即可确认。"
+            "value" : "在下方切换到 Gari 即可确认。"
           }
         }
       }
@@ -4111,12 +4111,12 @@
         }
       }
     },
-    "Switch to Jot with %@" : {
+    "Switch to Gari with %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 %@ 切换到 Jot"
+            "value" : "用 %@ 切换到 Gari"
           }
         }
       }
@@ -4271,12 +4271,12 @@
         }
       }
     },
-    "Not enough memory for the multilingual model. Jot is using its usual model." : {
+    "Not enough memory for the multilingual model. Gari is using its usual model." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内存不足，无法使用多语言模型。Jot 正在使用平时的模型。"
+            "value" : "内存不足，无法使用多语言模型。Gari 正在使用平时的模型。"
           }
         }
       }
@@ -4361,22 +4361,22 @@
         }
       }
     },
-    "Don't see the Jot key? Tap %@ until the Jot keyboard appears." : {
+    "Don't see the Gari key? Tap %@ until the Gari keyboard appears." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看不到 Jot 键？轻点 %@，直到出现 Jot 键盘。"
+            "value" : "看不到 Gari 键？轻点 %@，直到出现 Gari 键盘。"
           }
         }
       }
     },
-    "That wasn't Jot. Tap the Jot key on the Jot keyboard." : {
+    "That wasn't Gari. Tap the Gari key on the Gari keyboard." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这不是 Jot 输入的。请轻点 Jot 键盘上的 Jot 键。"
+            "value" : "这不是 Gari 输入的。请轻点 Gari 键盘上的 Gari 键。"
           }
         }
       }
@@ -4431,12 +4431,12 @@
         }
       }
     },
-    "When you switch to Jot" : {
+    "When you switch to Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换到 Jot 时"
+            "value" : "切换到 Gari 时"
           }
         }
       }
@@ -4551,12 +4551,12 @@
         }
       }
     },
-    "Jot closed while getting the multilingual model ready, likely short of memory." : {
+    "Gari closed while getting the multilingual model ready, likely short of memory." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 在准备多语言模型时关闭了，可能是内存不足。"
+            "value" : "Gari 在准备多语言模型时关闭了，可能是内存不足。"
           }
         }
       }
@@ -4651,12 +4651,12 @@
         }
       }
     },
-    "The multilingual model's download resumes when you open Jot." : {
+    "The multilingual model's download resumes when you open Gari." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Jot 后，多语言模型会继续下载。"
+            "value" : "打开 Gari 后，多语言模型会继续下载。"
           }
         }
       }
@@ -4671,12 +4671,12 @@
         }
       }
     },
-    "Until then, Jot uses its usual model." : {
+    "Until then, Gari uses its usual model." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此之前，Jot 使用平时的模型。"
+            "value" : "在此之前，Gari 使用平时的模型。"
           }
         }
       }
@@ -4741,32 +4741,32 @@
         }
       }
     },
-    "Settings › Apps › Jot › Keyboards" : {
+    "Settings › Apps › Gari › Keyboards" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 › App › Jot › 键盘"
+            "value" : "设置 › App › Gari › 键盘"
           }
         }
       }
     },
-    "Settings, Apps, Jot, Keyboards" : {
+    "Settings, Apps, Gari, Keyboards" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置，App，Jot，键盘"
+            "value" : "设置，App，Gari，键盘"
           }
         }
       }
     },
-    "Opens Jot's setup" : {
+    "Opens Gari's setup" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Jot 的设置步骤"
+            "value" : "打开 Gari 的设置步骤"
           }
         }
       }
@@ -4917,12 +4917,12 @@
         }
       }
     },
-    "Downloads after you first use the Jot keyboard." : {
+    "Downloads after you first use the Gari keyboard." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "首次使用 Jot 键盘后开始下载。"
+            "value" : "首次使用 Gari 键盘后开始下载。"
           }
         }
       }
@@ -5097,32 +5097,32 @@
         }
       }
     },
-    "It's with the Jot team. If they reply, you'll get an email at %@, and you'll need to confirm your address once from that email. Nothing has been emailed yet." : {
+    "It's with the Gari team. If they reply, you'll get an email at %@, and you'll need to confirm your address once from that email. Nothing has been emailed yet." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "反馈已送达 Jot 团队。如果团队回复，你会在 %@ 收到邮件，并需要通过那封邮件确认一次你的地址。目前还没有发送任何邮件。"
+            "value" : "反馈已送达 Gari 团队。如果团队回复，你会在 %@ 收到邮件，并需要通过那封邮件确认一次你的地址。目前还没有发送任何邮件。"
           }
         }
       }
     },
-    "It's with the Jot team. It was sent anonymously, so it can't be answered." : {
+    "It's with the Gari team. It was sent anonymously, so it can't be answered." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "反馈已送达 Jot 团队。这是匿名发送的，因此无法回复。"
+            "value" : "反馈已送达 Gari 团队。这是匿名发送的，因此无法回复。"
           }
         }
       }
     },
-    "It's with the Jot team." : {
+    "It's with the Gari team." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "反馈已送达 Jot 团队。"
+            "value" : "反馈已送达 Gari 团队。"
           }
         }
       }
@@ -5287,12 +5287,12 @@
         }
       }
     },
-    "Feedback is unavailable in this version of Jot." : {
+    "Feedback is unavailable in this version of Gari." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本的 Jot 暂时无法发送反馈。"
+            "value" : "此版本的 Gari 暂时无法发送反馈。"
           }
         }
       }
@@ -5307,32 +5307,32 @@
         }
       }
     },
-    "When you tap Send, Jot sends your message, the pictures above, your email, Jot's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, the screen you opened this from, and a random install ID that keeps your reports together, to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent." : {
+    "When you tap Send, Gari sends your message, the pictures above, your email, Gari's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, the screen you opened this from, and a random install ID that keeps your reports together, to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点“发送”后，Jot 会把你的留言、上面的图片、你的邮箱、Jot 的版本及其听写所用的语言和语音模型、你的 iPhone 型号、iOS 版本和语言、打开此页面的位置，以及一个把你的反馈归在一起的随机安装 ID 发送到 Anomaly 的反馈收件箱。你在别处听写或输入的内容都不会发送。"
+            "value" : "轻点“发送”后，Gari 会把你的留言、上面的图片、你的邮箱、Gari 的版本及其听写所用的语言和语音模型、你的 iPhone 型号、iOS 版本和语言、打开此页面的位置，以及一个把你的反馈归在一起的随机安装 ID 发送到 Anomaly 的反馈收件箱。你在别处听写或输入的内容都不会发送。"
           }
         }
       }
     },
-    "Jot sends nothing unless you tap Send in Send feedback. The form lists exactly what goes with it. Your dictations, what you type and what Jot learned are never included." : {
+    "Gari sends nothing unless you tap Send in Send feedback. The form lists exactly what goes with it. Your dictations, what you type and what Gari learned are never included." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "除非你在“发送反馈”中轻点“发送”，否则 Jot 不会发送任何内容。表单会列出随之发送的所有内容。你的听写、输入的内容以及 Jot 学到的内容都不会包含在内。"
+            "value" : "除非你在“发送反馈”中轻点“发送”，否则 Gari 不会发送任何内容。表单会列出随之发送的所有内容。你的听写、输入的内容以及 Gari 学到的内容都不会包含在内。"
           }
         }
       }
     },
-    "Jot downloads its own speech models from Hugging Face; that request carries nothing about you or what you say, though Hugging Face sees your internet address, as with any website." : {
+    "Gari downloads its own speech models from Hugging Face; that request carries nothing about you or what you say, though Hugging Face sees your internet address, as with any website." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 会从 Hugging Face 下载自己的语音模型；这个请求不包含任何关于你或你所说内容的信息，不过和访问任何网站一样，Hugging Face 会看到你的网络地址。"
+            "value" : "Gari 会从 Hugging Face 下载自己的语音模型；这个请求不包含任何关于你或你所说内容的信息，不过和访问任何网站一样，Hugging Face 会看到你的网络地址。"
           }
         }
       }
@@ -5347,12 +5347,12 @@
         }
       }
     },
-    "When you tap Send, Jot sends your message, the pictures above, Jot's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, and the screen you opened this from to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent." : {
+    "When you tap Send, Gari sends your message, the pictures above, Gari's version and the language and speech model it dictates with, your iPhone's model, iOS version and language, and the screen you opened this from to Anomaly's feedback inbox. Nothing you dictate or type elsewhere is sent." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点“发送”后，Jot 会把你的留言、上面的图片、Jot 的版本及其听写所用的语言和语音模型、你的 iPhone 型号、iOS 版本和语言，以及打开此页面的位置发送到 Anomaly 的反馈收件箱。你在别处听写或输入的内容都不会发送。"
+            "value" : "轻点“发送”后，Gari 会把你的留言、上面的图片、Gari 的版本及其听写所用的语言和语音模型、你的 iPhone 型号、iOS 版本和语言，以及打开此页面的位置发送到 Anomaly 的反馈收件箱。你在别处听写或输入的内容都不会发送。"
           }
         }
       }
@@ -5387,12 +5387,12 @@
         }
       }
     },
-    "Download %@ in Jot to dictate" : {
+    "Download %@ in Gari to dictate" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Jot 中下载%@语音后即可听写"
+            "value" : "在 Gari 中下载%@语音后即可听写"
           }
         }
       }
@@ -5407,22 +5407,22 @@
         }
       }
     },
-    "Finish setting up Jot to dictate" : {
+    "Finish setting up Gari to dictate" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成 Jot 设置后即可听写"
+            "value" : "完成 Gari 设置后即可听写"
           }
         }
       }
     },
-    "Opens Jot to dictate there" : {
+    "Opens Gari to dictate there" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Jot，在那里听写"
+            "value" : "打开 Gari，在那里听写"
           }
         }
       }
@@ -5597,12 +5597,12 @@
         }
       }
     },
-    "Made by a newer Jot. Anything this version doesn’t know is left out." : {
+    "Made by a newer Gari. Anything this version doesn’t know is left out." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由较新版本的 Jot 创建。此版本不认识的内容会被略过。"
+            "value" : "由较新版本的 Gari 创建。此版本不认识的内容会被略过。"
           }
         }
       }
@@ -5617,12 +5617,12 @@
         }
       }
     },
-    "Off, the words are added but Jot doesn’t use them until you turn it on." : {
+    "Off, the words are added but Gari doesn’t use them until you turn it on." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭时，词汇仍会添加，但在你打开之前 Jot 不会使用它们。"
+            "value" : "关闭时，词汇仍会添加，但在你打开之前 Gari 不会使用它们。"
           }
         }
       }
@@ -5777,82 +5777,82 @@
         }
       }
     },
-    "Jot didn’t open this file: it’s larger than 8 MB." : {
+    "Gari didn’t open this file: it’s larger than 8 MB." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：文件大于 8 MB。"
+            "value" : "Gari 没有打开此文件：文件大于 8 MB。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it isn’t text Jot can read." : {
+    "Gari didn’t open this file: it isn’t text Gari can read." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：它不是 Jot 能读取的文本。"
+            "value" : "Gari 没有打开此文件：它不是 Gari 能读取的文本。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it’s empty." : {
+    "Gari didn’t open this file: it’s empty." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：文件是空的。"
+            "value" : "Gari 没有打开此文件：文件是空的。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it’s nested too deeply to be a words file." : {
+    "Gari didn’t open this file: it’s nested too deeply to be a words file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：嵌套层级太深，不是词汇文件。"
+            "value" : "Gari 没有打开此文件：嵌套层级太深，不是词汇文件。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it names the same field twice." : {
+    "Gari didn’t open this file: it names the same field twice." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：同一个字段出现了两次。"
+            "value" : "Gari 没有打开此文件：同一个字段出现了两次。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it’s damaged or isn’t a words file." : {
+    "Gari didn’t open this file: it’s damaged or isn’t a words file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：文件已损坏，或不是词汇文件。"
+            "value" : "Gari 没有打开此文件：文件已损坏，或不是词汇文件。"
           }
         }
       }
     },
-    "Jot didn’t open this file: it isn’t a Jot words file." : {
+    "Gari didn’t open this file: it isn’t a Gari words file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：它不是 Jot 词汇文件。"
+            "value" : "Gari 没有打开此文件：它不是 Gari 词汇文件。"
           }
         }
       }
     },
-    "Jot didn’t open this file: its version isn’t one Jot understands." : {
+    "Gari didn’t open this file: its version isn’t one Gari understands." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 没有打开此文件：Jot 不认识它的版本。"
+            "value" : "Gari 没有打开此文件：Gari 不认识它的版本。"
           }
         }
       }
@@ -5897,12 +5897,12 @@
         }
       }
     },
-    "fields this Jot doesn’t know" : {
+    "fields this Gari doesn’t know" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本 Jot 不认识的字段"
+            "value" : "此版本 Gari 不认识的字段"
           }
         }
       }
@@ -5997,12 +5997,12 @@
         }
       }
     },
-    "Words Jot hears, and what to write instead" : {
+    "Words Gari hears, and what to write instead" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 听到的词，以及要改写成什么"
+            "value" : "Gari 听到的词，以及要改写成什么"
           }
         }
       }
@@ -6037,22 +6037,22 @@
         }
       }
     },
-    "Jot writes these instead of the words it hears, matching whole words, up to 8. Yours win over fixes Jot learned." : {
+    "Gari writes these instead of the words it hears, matching whole words, up to 8. Yours win over fixes Gari learned." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 听到这些词时会改写成你设定的内容，按整词匹配，最多 8 个词。你的设定优先于 Jot 学到的修正。"
+            "value" : "Gari 听到这些词时会改写成你设定的内容，按整词匹配，最多 8 个词。你的设定优先于 Gari 学到的修正。"
           }
         }
       }
     },
-    "Words Jot hears" : {
+    "Words Gari hears" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 听到的词"
+            "value" : "Gari 听到的词"
           }
         }
       }
@@ -6067,7 +6067,7 @@
         }
       }
     },
-    "The words Jot hears need a letter or digit." : {
+    "The words Gari hears need a letter or digit." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6167,12 +6167,12 @@
         }
       }
     },
-    "Include fixes Jot learned" : {
+    "Include fixes Gari learned" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含 Jot 学到的修正"
+            "value" : "包含 Gari 学到的修正"
           }
         }
       }
@@ -6197,22 +6197,22 @@
         }
       }
     },
-    "Exports your Custom vocabulary terms and Word replacements as hex-words.hexwords, which Jot on a Mac, a PC, an iPhone or an Android phone can open." : {
+    "Exports your Custom vocabulary terms and Word replacements as hex-words.hexwords, which Gari on a Mac, a PC, an iPhone or an Android phone can open." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将你的自定词汇和词语替换导出为 hex-words.hexwords，Mac、PC、iPhone 或 Android 手机上的 Jot 都能打开。"
+            "value" : "将你的自定词汇和词语替换导出为 hex-words.hexwords，Mac、PC、iPhone 或 Android 手机上的 Gari 都能打开。"
           }
         }
       }
     },
-    "Jot couldn’t write the file." : {
+    "Gari couldn’t write the file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法写入该文件。"
+            "value" : "Gari 无法写入该文件。"
           }
         }
       }
@@ -6369,12 +6369,12 @@
         }
       }
     },
-    "Jot couldn’t open that file." : {
+    "Gari couldn’t open that file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 无法打开该文件。"
+            "value" : "Gari 无法打开该文件。"
           }
         }
       }
@@ -6527,12 +6527,12 @@
         }
       }
     },
-    "What's new in Jot" : {
+    "What's new in Gari" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 新功能"
+            "value" : "Gari 新功能"
           }
         }
       }
@@ -6567,12 +6567,12 @@
         }
       }
     },
-    "Jot's Swedish keyboard, with the keys å, ä and ö." : {
+    "Gari's Swedish keyboard, with the keys å, ä and ö." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot 的瑞典语键盘，带有 å、ä 和 ö 键。"
+            "value" : "Gari 的瑞典语键盘，带有 å、ä 和 ö 键。"
           }
         }
       }
@@ -6607,12 +6607,12 @@
         }
       }
     },
-    "In Dictation › Custom vocabulary, tell Jot to write “GitHub” when it hears “jet hub”, and share your list as a file." : {
+    "In Dictation › Custom vocabulary, tell Gari to write “GitHub” when it hears “jet hub”, and share your list as a file." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“听写”›“自定词汇”中，让 Jot 听到“jet hub”时写成“GitHub”，还能把列表分享为文件。"
+            "value" : "在“听写”›“自定词汇”中，让 Gari 听到“jet hub”时写成“GitHub”，还能把列表分享为文件。"
           }
         }
       }
@@ -6667,12 +6667,12 @@
         }
       }
     },
-    "Jot's keyboard with burgundy keys." : {
+    "Gari's keyboard with burgundy keys." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按键为勃艮第红的 Jot 键盘。"
+            "value" : "按键为勃艮第红的 Gari 键盘。"
           }
         }
       }

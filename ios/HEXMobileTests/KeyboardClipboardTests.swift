@@ -101,7 +101,7 @@ final class KeyboardClipboardTests: XCTestCase {
             KeyboardClipboardTracker(defaults: defaults).shouldPointToAllowPaste(readDuration: 1.2, refused: false),
             "after a few, Ask is left alone: someone may want it"
         )
-        XCTAssertTrue(tracker.needsAllowPasteSetting, "Jot's app page still remembers iOS prompted")
+        XCTAssertTrue(tracker.needsAllowPasteSetting, "Gari's app page still remembers iOS prompted")
         XCTAssertTrue(tracker.shouldPointToAllowPaste(readDuration: 0.01, refused: true), "refused: the chip did nothing, always say why")
     }
 
@@ -158,7 +158,7 @@ final class KeyboardClipboardTests: XCTestCase {
             )
         }
         XCTAssertEqual(offer(appleKeyboard: true), .code(canPaste: false))
-        XCTAssertNil(offer(appleKeyboard: false), "Jot and Emoji only: the next keyboard gets no code (TestFlight build 56)")
+        XCTAssertNil(offer(appleKeyboard: false), "Gari and Emoji only: the next keyboard gets no code (TestFlight build 56)")
         pasteboard.string = "482913"
         XCTAssertEqual(offer(appleKeyboard: true), .code(canPaste: true))
         XCTAssertEqual(offer(appleKeyboard: false), .paste, "a copied code still pastes")
@@ -242,9 +242,9 @@ final class KeyboardClipboardTests: XCTestCase {
         XCTAssertEqual(offer(.newPassword), .passwords(canPaste: false))
         XCTAssertEqual(offer(.username, route: .list), .passwords(canPaste: false, opensList: true), "Emoji or another keyboard on")
         XCTAssertEqual(offer(.username, canSwitch: false), .passwords(canPaste: false, opensList: true), "the Duo split")
-        XCTAssertNil(offer(.username, route: nil), "only Jot: nothing to switch to")
+        XCTAssertNil(offer(.username, route: nil), "only Gari: nothing to switch to")
         XCTAssertNil(offer(.username, empty: false))
-        XCTAssertEqual(offer(.emailAddress), .passwords(canPaste: false), "Jot: sign-ins start with an email box")
+        XCTAssertEqual(offer(.emailAddress), .passwords(canPaste: false), "Gari: sign-ins start with an email box")
         XCTAssertNil(offer(nil))
         pasteboard.string = "ryan@example.com"
         XCTAssertEqual(offer(.username), .passwords(canPaste: true))

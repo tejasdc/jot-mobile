@@ -31,7 +31,7 @@ actor ParakeetUltraTranscriber: LocalTranscribing {
     static let name = DictationEngine.parakeetUltra.displayName
     /// After a load that ended Hex (`ParakeetLoadGuard`), beside Try again.
     nonisolated static var setAsideMessage: String {
-        String(localized: "Jot closed while getting the multilingual model ready, likely short of memory.")
+        String(localized: "Gari closed while getting the multilingual model ready, likely short of memory.")
     }
     /// `ParakeetLoadGuard`'s and `ParakeetCompileRecord`'s keys, apart from V2's.
     static let loadGuardModel = "parakeetUltra"

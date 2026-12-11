@@ -142,7 +142,7 @@ struct ExperimentsSettingsPage: View {
                 }
                 .accessibilityLabel(String(localized: "While dictating"))
             }
-            Text("Controls other apps’ audio when Jot records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
+            Text("Controls other apps’ audio when Gari records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)

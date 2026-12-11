@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put an uploaded public build on Jot's public TestFlight link. Run on the Mac.
+"""Put an uploaded public build on Gari's public TestFlight link. Run on the Mac.
 
 Safe to repeat: makes the external group and its link if missing, fills what Apple's Beta App
 Review asks for, adds the audited build and submits it. Supply its prepared manifest,
@@ -16,15 +16,15 @@ import sys
 APP = "6763163205"
 GROUP = "public"
 DESCRIPTION = (
-    "Jot is a keyboard that turns what you say into text on your iPhone, in any app. Speech "
-    "is recognised on the device. Hold the J. key to pick a writing style or to rewrite what "
+    "Gari is a keyboard that turns what you say into text on your iPhone, in any app. Speech "
+    "is recognised on the device. Hold the Gari key to pick a writing style or to rewrite what "
     "you just said. Built on the open-source Hex keyboard (MIT)."
 )
 REVIEW_NOTES = (
-    "No account or sign-in. To try it: open Jot, follow the setup to add the Jot keyboard in "
+    "No account or sign-in. To try it: open Gari, follow the setup to add the Gari keyboard in "
     "Settings and allow Full Access (needed for the microphone and to share settings between "
-    "the app and the keyboard), then in any text field switch to Jot and tap the J. key to "
-    "dictate. Hold the J. key for styles and Rewrite."
+    "the app and the keyboard), then in any text field switch to Gari and tap the Gari key to "
+    "dictate. Hold the Gari key for styles and Rewrite."
 )
 
 

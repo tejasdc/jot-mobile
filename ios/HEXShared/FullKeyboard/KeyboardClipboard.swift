@@ -114,7 +114,7 @@ struct KeyboardClipboardTracker {
 
     /// The strip's pointer to the setting that stops Allow Paste.
     static var allowPasteHint: String {
-        String(localized: "Settings › Apps › Jot › Paste from Other Apps › Allow")
+        String(localized: "Settings › Apps › Gari › Paste from Other Apps › Allow")
     }
 
     /// The two-line tappable strip notice after iOS asks Allow Paste or refuses a read:
@@ -128,7 +128,7 @@ struct KeyboardClipboardTracker {
     }
 
     static var allowPasteHintAnnouncement: String {
-        String(localized: "To paste without being asked, go to Settings, Apps, Jot, Paste from Other Apps, and choose Allow.")
+        String(localized: "To paste without being asked, go to Settings, Apps, Gari, Paste from Other Apps, and choose Allow.")
     }
 
     private enum Key {

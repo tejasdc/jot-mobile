@@ -238,7 +238,7 @@ final class KeyboardThemeTests: XCTestCase {
 
         settings.keyboardThemesEnabled = false
         view.syncSettings()
-        XCTAssertEqual(view.palette.theme, .ledger, "Turning off Key colors returns to Jot’s default")
+        XCTAssertEqual(view.palette.theme, .ledger, "Turning off Key colors returns to Gari’s default")
     }
 
     private func color(_ hex: UInt32) -> UIColor {

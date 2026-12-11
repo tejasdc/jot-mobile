@@ -27,7 +27,7 @@
  "HEXShared/KeyboardCaptureWatch.swift": 4,
  "HEXShared/KeyboardParakeetSettings.swift": 5,
  "HEXShared/KeyboardSurface+ViewModel.swift": 3,
- "HEXShared/KeyboardSurface.swift": 5,
+ "HEXShared/KeyboardSurface.swift": 4,
  "HEXShared/LiveWordsView.swift": 3,
  "README.md": 1,
  "docs/dictation.md": 1,

@@ -51,6 +51,16 @@ signing key from a bare SSH shell.
 
 The shared `testflight-release` command requires **What to Test** notes before uploading and verifies their exact text in App Store Connect. After the first verified release it collects `Update-note:` lines from the iOS changes since the previous release. For the first release, set `TESTFLIGHT_BASE_REVISION` to the verified revision of the previous beta. If the range includes older changes without notes, review the range and set `TESTFLIGHT_NOTES_FILE` to an absolute path on the Mac containing the complete text. The Mac job passes both settings to the uploader.
 
+### Landing page
+
+Every release decides whether it belongs on https://gari.tejas.nyc/, and the release refuses to start until that is stated in `JOT_LANDING_DECISION`. Small fixes and minor changes never change the page. Tejas, 2026-12-11: "I don't want smaller bug fixes and smaller changes to reflect on the page. Just start a release step that says: is it important enough? Look through the landing page and add this in the right place."
+
+1. Read the What to Test notes and ask: would someone deciding whether to try Gari care about this? A new ability or a visible change to a main one counts. A fix, a speed-up or a tweak does not.
+2. If not, release with `JOT_LANDING_DECISION='unchanged: <one line why>'`.
+3. If so, update the page first, on `main`, by hand. Read the page as it is now (`landing/` and `docs/landing-page.md`), and add the feature where it fits, in the page's own voice. A main feature can get its own section or tab with a short narrative and bullets. Every feature named must exist in the app. Publish through the route in `docs/landing-page.md`, then check the live page at desktop and phone width. Then release with `JOT_LANDING_DECISION='updated: <the main commit>'`. The release checks that the commit is on `origin/main` and changes `landing/`.
+
+Over SSH, put it before the command: `ssh … "JOT_LANDING_DECISION='unchanged: fixes only' bash -s -- testflight <branch>" < scripts/mac-build.sh`. The release prints the decision on its last line and keeps it in `landing-decision.txt` in the release folder. Report it to Tejas with the release.
+
 The uploader uses the shared command’s Python environment with PyJWT, cryptography and requests. An interrupted upload can resume with `testflight-release finish <manifest>` and the uploader’s App Store Connect credentials. The manifest is saved under the release directory in `testflight/<build>.json`. Keep the job running until Apple reports the notes verified and the build in testing. Jot’s automatic tester group may list a processed build while Apple is still saving the notes. The uploader flags that setting and fails the release if the notes cannot be read back.
 
 `bash -s -- build` compiles the app and its tests the same way. Running the tests takes a
