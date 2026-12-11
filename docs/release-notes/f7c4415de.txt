@@ -1,0 +1,1 @@
+Spoken edits are steadier. Say "hashtag" and a change, and Gari changes only the part you named and leaves the rest of your words as they were. "Remove the last two sentences" removes exactly those two. Edits that Apple's model used to refuse now go through. Turning on codes says what happens first and, if it fails, why. The app is called Ga·ri everywhere.
