@@ -1,8 +1,14 @@
 # Jot
 
-> **Speak, and it's written. Speak again, and it's rewritten.**
+Jot is an iPhone dictation app. Speak into its keyboard, then revise the draft with a spoken instruction like “make it shorter.” [Gari](https://gari.tejas.nyc/) is the working name for the public beta.
 
-Native iOS dictation. Tap the mic, speak, and the transcript lands on your clipboard — ready to paste anywhere. Then speak again within 30 seconds to rewrite it with your voice. Entirely on-device. No cloud. No accounts. No telemetry.
+## Install the beta
+
+Open [gari.tejas.nyc](https://gari.tejas.nyc/) on your iPhone. When the public beta opens, tap **Get it on TestFlight**, accept the invitation, and install the app in [Apple TestFlight](https://testflight.apple.com/).
+
+## Original Jot prototype
+
+The checkout below documents the original, on-device prototype. The [current iPhone rebuild](https://github.com/tejasdc/jot-mobile/tree/jot-on-hex) uses Hex as its base.
 
 ## How it works
 

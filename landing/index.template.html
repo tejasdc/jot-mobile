@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>$name · Dictation for iPhone</title>
+  <meta name="description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
+  <meta property="og:title" content="$name · Dictation for iPhone">
+  <meta property="og:description" content="Dictate from your iPhone keyboard and revise what you said with your voice.">
+  <meta property="og:image" content="${url}assets/$hero">
+  <meta property="og:url" content="$url">
+  <meta name="theme-color" content="$paper">
+  <link rel="canonical" href="$url">
+  <link rel="icon" href="assets/$icon">
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --paper: $paper; --ink: $ink; --accent: $accent; --serif: $serif; --sans: $sans; }</style>
+</head>
+<body>
+  <main>
+    <section class="hero frame" aria-labelledby="name">
+      <header class="masthead">
+        <a class="brand" href="./"><img src="assets/$icon" alt="" width="34" height="34">$name</a>
+        <a href="#dictation">See how it works <span aria-hidden="true">↓</span></a>
+      </header>
+      <div class="opening" data-enter>
+        <div class="introduce">
+          <p class="label">Dictation for iPhone</p>
+          <h1 id="name">$name <span lang="kn">$kannada</span></h1>
+          <p class="tagline">Think out loud.</p>
+          <p class="lede">Speak from your keyboard. When you want to change what you wrote, say the change out loud, too.</p>
+          <div class="beta">$beta</div>
+        </div>
+        <figure class="quill">
+          <img src="assets/$hero" alt="$heroAlt" width="1000" height="1000" fetchpriority="high">
+        </figure>
+      </div>
+    </section>
+    <section class="dictation" id="dictation" aria-labelledby="dictation-title">
+      <div class="frame folio">
+        <div class="example">
+          <p class="label">From the keyboard</p>
+          <h2 id="dictation-title">A second thought.</h2>
+          <p>Dictate where you’re already writing. Give an instruction aloud to turn a rough first pass into something you’d send.</p>
+          <dl>
+            <div><dt>Say</dt><dd>“Hey, I might be a little late. I’ll be there around seven fifteen, give or take.”</dd></div>
+            <div><dt>Revise</dt><dd>“Make it shorter.”</dd></div>
+          </dl>
+        </div>
+        <figure class="mockup" aria-label="Concept mockup of the dictation keyboard">
+          <div class="phone">
+            <div class="camera" aria-hidden="true"></div>
+            <p class="phone-title">New message</p>
+            <p class="message">Running a little late. I’ll be there around 7:15.</p>
+            <div class="keyboard" aria-hidden="true">
+              <div class="toolbar"><b>J.</b><span>Rewrite</span></div>
+              <div class="keys">$keys</div>
+            </div>
+          </div>
+          <figcaption class="label">Keyboard mockup</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="poem frame" aria-labelledby="poem-title">
+      <h2 class="label" id="poem-title">Feather <span lang="kn">$kannada</span></h2>
+      <blockquote cite="https://darabendreinenglish.wordpress.com/2016/04/26/feather-%E0%B2%97%E0%B2%B0%E0%B2%BF/">
+        <p>Upon this cloth of stretching sky<br>
+        that has neither start nor end,<br>
+        is forever and forever flying<br>
+        the ever-moving bird of wind.</p>
+      </blockquote>
+      <p class="credit"><a href="https://darabendreinenglish.wordpress.com/2016/04/26/feather-%E0%B2%97%E0%B2%B0%E0%B2%BF/">D. R. Bendre, translated by Madhav K. Ajjampur</a></p>
+    </section>
+  </main>
+  <footer class="frame footer">
+    <a href="https://tejas.nyc/">Made by Tejas Channappa</a>
+    <a href="https://github.com/tejasdc/jot-mobile">Source</a>
+  </footer>
+</body>
+</html>

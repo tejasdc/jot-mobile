@@ -1,0 +1,14 @@
+{
+  "name": "Gari",
+  "kannada": "ಗರಿ",
+  "url": "https://gari.tejas.nyc/",
+  "icon": "brush.webp",
+  "hero": "quill.webp",
+  "heroAlt": "A black quill touching the newest line of tiny Kannada lettering on paper",
+  "paper": "#f8f5ed",
+  "ink": "#25221c",
+  "accent": "#ffb81a",
+  "serif": "Georgia, serif",
+  "sans": "system-ui, sans-serif",
+  "testFlight": null
+}
