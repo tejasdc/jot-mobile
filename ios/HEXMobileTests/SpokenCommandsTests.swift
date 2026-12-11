@@ -99,7 +99,7 @@ final class SpokenCommandsTests: XCTestCase {
     func testOneNoteGetsOnlyItsPassageAndItsReplyIsFinal() async {
         let writer = AskedWriter("- milk\n- eggs\n- bread")
         let stages = await run("milk eggs and bread hashtag make that a list", writer: writer)
-        XCTAssertEqual(writer.asked.map(\.prompt), ["Instruction: make that a list\n\nMessage:\n<<<\nmilk eggs and bread\n>>>"])
+        XCTAssertEqual(writer.asked.map(\.prompt), ["Instruction: make that a list\n\nMessage:\n<<<\nMilk eggs and bread.\n>>>"])
         XCTAssertEqual(stages.formatted, "- milk\n- eggs\n- bread")
         XCTAssertEqual(stages.spokenInstructions, ["make that a list"])
         XCTAssertEqual(stages.commandFailures, [])
@@ -115,13 +115,13 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(stages.formatted, "See you! Bring the red jacket.")
     }
 
-    func testUntouchedPassageRetainsCasingAndPunctuation() async {
+    func testHisSettingsStillApplyToAnEditedDictation() async {
         let writer = AskedWriter("See you!")
         let pipeline = DictationPipeline(style: .casual, language: "en-US", lowercase: true,
                                          cleanupTagger: false, endsWithPeriod: false,
                                          commandTrigger: "hashtag", writer: writer)
         let stages = await pipeline.run("See you Friday. hashtag make that shorter.\n\nBring the RED jacket.")
-        XCTAssertEqual(stages.formatted, "See you!\n\nBring the RED jacket.")
+        XCTAssertEqual(stages.formatted, "see you!\n\nbring the red jacket")
     }
 
     func testLiteralMarkupIsEscapedInTheSelection() async {
@@ -153,7 +153,6 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertFalse(writer.asked[0].prompt.contains("See you Friday"))
         XCTAssertEqual(stages.formatted, "See you Friday. Apporte les clés.")
     }
-    #endif
 
     func testMultipleNotesUseSuccessiveSelectionsAndPreserveParagraphs() async {
         let writer = AskedWriter("We found the 🗝️.")
@@ -168,7 +167,6 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(stages.formatted, "We found the 🗝️. 🎉\n\nThe shop is closed.")
     }
 
-    #if canImport(NaturalLanguage)
     func testAReplacementAcrossPassagesBelongsToOnePassage() async {
         let writer = AskedWriter("Combined targets.")
         writer.answers = [.success("First target!"), .success("Joined targets.")]
@@ -281,6 +279,12 @@ final class SpokenCommandsTests: XCTestCase {
         XCTAssertEqual(stages.note, "Couldn't apply “be nice”: Apple's writing model declined it")
         XCTAssertEqual(stages.historyEntry.notes.count, 2, "the decline, then My style's own note")
         XCTAssertEqual(stages.instructionDecline?.errorCase, "GenerationError.guardrailViolation")
+    }
+
+    func testWordsNoNoteTouchesAreStillCleanedUp() async {
+        let writer = AskedWriter("See you Monday 😊")
+        let stages = await run("um see you Monday hashtag add an emoji.\n\nuh bring the keys", writer: writer)
+        XCTAssertEqual(stages.formatted, "See you Monday 😊\n\nBring the keys.")
     }
 
     func testOnlyRefusalsCountAsDeclines() async {

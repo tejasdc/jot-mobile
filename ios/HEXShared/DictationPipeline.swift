@@ -367,7 +367,7 @@ nonisolated struct DictationPipeline: Sendable {
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
         let split = SpokenCommands.split(spelled, trigger: commandTrigger)
-        let instructed = await followInstructions(split, writer: writer)
+        let instructed = await followInstructions(split, protectedTerms: protectedTerms, writer: writer)
         let edited = try? instructed?.get()
         func tidy(_ text: String) async -> String {
             guard style != .verbatim, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -412,14 +412,11 @@ nonisolated struct DictationPipeline: Sendable {
         let (rewrittenText, styleFallback) = instructed == nil
             ? await rewriteInMyStyle(finished, language: formatLanguage, writer: writer)
             : (nil, style == .myStyle ? instructed?.fallback : nil)
-        let formatted: String
-        if let edited, translated == nil {
-            formatted = edited
-        } else if let written = edited != nil ? finished : rewrittenText {
-            formatted = finishing(written, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim)
-        } else {
-            formatted = format(finished, language: formatLanguage)
-        }
+        let formatted = (edited != nil ? finished : rewrittenText)
+            // A Casual message ends without a full stop, edited or not.
+            .map { edited != nil && style == .casual ? TranscriptFormatter.droppingFinalFullStop($0) : $0 }
+            .map { finishing($0, language: formatLanguage, dropsFullStops: !endsWithPeriod && style != .verbatim) }
+            ?? format(finished, language: formatLanguage)
         return Stages(
             heard: heard,
             fixed: fixed,

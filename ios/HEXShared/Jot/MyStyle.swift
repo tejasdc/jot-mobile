@@ -284,9 +284,27 @@ extension DictationPipeline {
     @MainActor
     func followInstructions(
         _ split: SpokenCommands.Split,
+        protectedTerms: [String],
         writer: any OnDeviceWriting
     ) async -> Swift.Result<String, MyStyleFallbackError>? {
         guard !split.instructions.isEmpty else { return nil }
-        return await InstructionWriter.write(split, style: style, language: language, writer: writer)
+        // The words no note touches get what any dictation gets without the model: spoken
+        // punctuation, numbers, and Polished's removal of um and uh.
+        var prepared = split
+        if style != .verbatim {
+            for index in prepared.segments.indices {
+                let counted = SpokenCleanupRules.spokenCounts(
+                    in: SpokenCleanupRules.spokenSymbols(in: prepared.segments[index].speech, language: language),
+                    language: language
+                )
+                let numbered = numbersAsDigits
+                    ? SpokenNumbers.digits(in: counted, language: language, protectedTerms: protectedTerms)
+                    : counted
+                prepared.segments[index].speech = TranscriptFormatter.format(
+                    numbered, style: .polished, language: language, lists: formatLists, punctuation: spokenPunctuation
+                )
+            }
+        }
+        return await InstructionWriter.write(prepared, style: style, language: language, writer: writer)
     }
 }
