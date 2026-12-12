@@ -15,3 +15,12 @@ profile's `why`.
 - Rewrite prompt unchanged: one dictation shows the number preference, and none of the 17
   used My style.
 - Script guess agreed with the review on 4 of 5.
+
+## 2026-12-12
+
+- 8 new dictations, 4 word-level corrections in 2: one text replaced wholesale while testing
+  spoken instructions (rewording), one typing slip (spelling). No mishearings.
+- Speech list unchanged (3 terms). It ran on all 8 dictations and made 0 swaps, so nothing
+  to remove. Rewrite prompt unchanged: no style corrections.
+- Script guess agreed with the review on 3 of 4 (it read a typing slip as a mishearing);
+  running total 7 of 9.
