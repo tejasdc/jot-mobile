@@ -74,6 +74,13 @@ WORDMARKS = {
     "HEXWidgets/Info.plist": ("<key>CFBundleDisplayName</key>\n\t<string>{}</string>",),
 }
 
+# The bundle's short name, which iOS shows in its own dialogs ("Ga·ri" Wants to Use "thnkr.ing"
+# to Sign In); Hex leaves it as the product name, which for us is Jot.app (Dec 11 walkthrough).
+SHORT_NAMES = {
+    "HEXMobile/Info.plist": ("<key>CFBundleName</key>\n\t<string>$(PRODUCT_NAME)</string>",
+                             "<key>CFBundleName</key>\n\t<string>{}</string>"),
+}
+
 CODE_FOLDERS = ["HEXMobile", "HEXShared", "HEXKeyboard", "HEXWidgets", "HEXActivity", "HEXMobileTests"]
 SUFFIXES = {".swift", ".xcstrings", ".strings", ".plist", ".entitlements"}
 
@@ -107,6 +114,13 @@ def spell_wordmarks(ios):
                 raise ValueError(f"{name}: wordmark {anchor.format(PRODUCT)} not found")
         if text != original:
             path.write_text(text, encoding="utf-8")
+    for name, (hex_text, ours) in SHORT_NAMES.items():
+        path = ios / name
+        text = path.read_text(encoding="utf-8")
+        if hex_text in text:
+            path.write_text(text.replace(hex_text, ours.format(SPELLED)), encoding="utf-8")
+        elif ours.format(SPELLED) not in text:
+            raise ValueError(f"{name}: short name {hex_text!r} not found")
 
 
 def main(ios):
