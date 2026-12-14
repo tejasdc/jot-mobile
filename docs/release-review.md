@@ -12,7 +12,7 @@ other day … notify me if there's anything that needs my approval or anything w
 
 | Part | Where it runs | What it does |
 | --- | --- | --- |
-| "Gari release review" | Repeating Concierge conversation on the server (project jot-mobile, Claude Opus), daily at 10:00 New York | Runs the steps below. A release happens once 44 hours have passed since the last upload, so every other day. |
+| "Gari release review" (`session:WzIsMTE3NzMsMV0`) | Repeating Concierge conversation on the server (project jot-mobile, Claude Opus), daily at 10:00 New York | Runs the steps below. A release happens once 44 hours have passed since the last upload, so every other day. |
 | `scripts/release-review.py status` | Server | Reads the last upload (revision, time) from the Mac's upload receipt over SSH, lists the changes since, their update notes and the risk scan; says whether a release is due. |
 | `scripts/release-review.py record` | Server | Writes the review record `docs/release-reviews/<date>-<commit>.json`: the exact code (a hash of `ios/`, `build.sh`, `scripts/`), the range reviewed, verdict, findings, flags and changelog. |
 | `scripts/release-review.py check` | Mac, inside `scripts/testflight.sh` | Refuses a release unless a passing record matches this exact code, covers everything since the last upload, and the last upload is 44 h old (or the record is out of cycle). Writes the changelog as TestFlight's What to Test. |
