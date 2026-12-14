@@ -24,3 +24,11 @@ profile's `why`.
   to remove. Rewrite prompt unchanged: no style corrections.
 - Script guess agreed with the review on 3 of 4 (it read a typing slip as a mishearing);
   running total 7 of 9.
+
+## 2026-12-14
+
+- 6 new dictations, 1 word-level correction: a short word added at the end (rewording).
+  No mishearings, no style corrections.
+- Speech list unchanged (3 terms): it ran on all 6 dictations and made 0 swaps. Rewrite prompt
+  unchanged.
+- Script guess agreed with the review on 1 of 1; running total 8 of 10. Too early to retire.
