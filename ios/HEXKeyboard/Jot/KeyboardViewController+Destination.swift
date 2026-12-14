@@ -19,6 +19,7 @@ extension KeyboardViewController {
         let destination = DictationDestination.resolve(choice, for: field)
         KeyboardProbeLog.shared.write("destination \(destination.rawValue) (\(choice.rawValue)) box \(field.signature)")
         JotLearning.shared.lastDestination = destination.rawValue
+        JotLearning.shared.lastBox = field.signature
         return DictationDestination.format(text, as: destination)
     }
 

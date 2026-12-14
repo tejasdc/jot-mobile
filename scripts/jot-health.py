@@ -139,6 +139,9 @@ def main():
             problems.append(f"short dictations take {median} ms (median) to appear")
 
     print("Why recording ended:", dict(count(r["endedBecause"] for r in records if r.get("endedBecause"))))
+    # Which kinds of text box he dictates into (return key|keyboard type|content type): the only
+    # sign iOS gives of the app, so this shows whether Slack's box and iMessage's differ.
+    print("Boxes dictated into:", dict(count(f"{r['box']} -> {r.get('destination')}" for r in records if r.get("box"))))
     for r in [r for r in records if r.get("hides")][-10:]:
         print(f"Keyboard hidden {r['_date']:%m-%d %H:%M}: {r['hides']} time(s), {r.get('hiddenSeconds', 0):.1f} s, "
               f"audio from {r.get('hiddenAudioSeconds', 0):.1f} s of it, ended {r.get('endedBecause')}")

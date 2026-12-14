@@ -157,6 +157,9 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var failure: String?
     var inserted: String?
     var destination: String?
+    /// The text box's settings (return key | keyboard type | content type): all iOS shows a
+    /// keyboard of the app it is in, kept so his own use shows which apps' boxes can be told apart.
+    var box: String?
     var edits: [Edit] = []
     /// On the rewritten dictation's record, or on the instruction's own when it has none.
     var rewrites: [Rewrite]?
@@ -465,11 +468,12 @@ extension DictationRecords {
         }
     }
 
-    func inserted(_ id: String, text: String, destination: String) {
+    func inserted(_ id: String, text: String, destination: String, box: String? = nil) {
         guard let id = UUID(uuidString: id) else { return }
         update(id) {
             $0.inserted = text
             $0.destination = destination
+            $0.box = box
         }
     }
 

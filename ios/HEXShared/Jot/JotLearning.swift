@@ -17,6 +17,8 @@ final class JotLearning {
 
     /// Where the dictation now going in is headed, set as it is formatted.
     var lastDestination = "plain"
+    /// The settings of the box it is going into (`DictationDestination.Field.signature`).
+    var lastBox: String?
     private var latest: Inserted?
     private let ledger: LearningLedger
     private let records: DictationRecords

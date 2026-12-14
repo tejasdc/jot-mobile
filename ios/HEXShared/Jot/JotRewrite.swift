@@ -145,8 +145,8 @@ final class JotRewrite {
     // MARK: - The text
 
     /// A dictation went in: on its record, and kept as what Rewrite changes with no selection.
-    func inserted(_ resultID: String, text: String, before: String, after: String, destination: String) {
-        records.inserted(resultID, text: text, destination: destination)
+    func inserted(_ resultID: String, text: String, before: String, after: String, destination: String, box: String? = nil) {
+        records.inserted(resultID, text: text, destination: destination, box: box)
         // What was said about this dictation while speaking it: History holds it by the id.
         if let id = UUID(uuidString: resultID),
            let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }) {
