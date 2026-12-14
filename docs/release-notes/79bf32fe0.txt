@@ -1,0 +1,1 @@
+Gari now notes the kind of text box each dictation goes into, so formatting can later be tuned separately for Slack, iMessage and email. Nothing changes in how you dictate.
