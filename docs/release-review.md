@@ -16,7 +16,7 @@ other day … notify me if there's anything that needs my approval or anything w
 | `scripts/release-review.py status` | Server | Reads the last upload (revision, time) from the Mac's upload receipt over SSH, lists the changes since, their update notes and the risk scan; says whether a release is due. |
 | `scripts/release-review.py record` | Server | Writes the review record `docs/release-reviews/<date>-<commit>.json`: the exact code (a hash of `ios/`, `build.sh`, `scripts/`), the range reviewed, verdict, findings, flags and changelog. |
 | `scripts/release-review.py check` | Mac, inside `scripts/testflight.sh` | Refuses a release unless a passing record matches this exact code, covers everything since the last upload, and the last upload is 44 h old (or the record is out of cycle). Writes the changelog as TestFlight's What to Test. |
-| `scripts/mac-build.sh testflight <commit>` | Server → Mac over SSH | Ships exactly the reviewed commit, even if the branch moved on meanwhile. |
+| "Jot Ledger look: build, screenshots, TestFlight" (`mac/session:WzIsNDQxLDFd`, Codex on the Mac) | Mac | Asked by the review to run `scripts/mac-build.sh testflight <commit>`, which ships exactly the reviewed commit even if the branch moved on. Server agents cannot send that script to the Mac over SSH (a Concierge rule refuses it). |
 
 Software enforces the gate and the cadence; it cannot tell who wrote a record. Only the
 release review conversation writes records; an agent never reviews its own change.
@@ -36,10 +36,12 @@ release review conversation writes records; an agent never reviews its own chang
 4. `python3 scripts/writer-bench.py check` must pass; if the score is stale, ask the Mac session
    that does Gari releases to rerun the bench and commit it, and ship at the next firing.
 5. Pass: record with `--verdict pass`, commit the record alone ("Release review <date>"), `git push origin
-   HEAD:jot-on-hex` (rebase on conflict; the record's code hash is unaffected), then ship the
-   record's commit:
-   `ssh -i /root/.ssh/mac_ed25519 -o IdentitiesOnly=yes tejasdc@100.90.183.122 "JOT_LANDING_DECISION='…' bash -s -- testflight <full commit>" < scripts/mac-build.sh`
-   Decide the landing page per [the TestFlight runbook](testflight.md#landing-page).
+   HEAD:jot-on-hex` (rebase on conflict; the record's code hash is unaffected), then decide the landing
+   page per [the TestFlight runbook](testflight.md#landing-page) and ask the Mac release session
+   (`sessions ask mac/session:WzIsNDQxLDFd --requested-effect work --return-to-requester`) to
+   run, on the Mac, `JOT_LANDING_DECISION='…' bash scripts/mac-build.sh testflight <full commit>`
+   and reply with the last lines. Its reply comes back to this conversation; a failure there is
+   reported to Tejas with `response`.
 6. Hold: record with `--verdict hold`, push it, ship nothing. A problem an agent can fix goes as
    a work request to the session that made the change (or the Gari keyboard session); the next
    firing reviews the fix.
