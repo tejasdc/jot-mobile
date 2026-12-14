@@ -1,0 +1,1 @@
+iOS dialogs, such as the sign-in prompt, name the app Ga·ri.
