@@ -114,6 +114,16 @@ def spell_wordmarks(ios):
                 raise ValueError(f"{name}: wordmark {anchor.format(PRODUCT)} not found")
         if text != original:
             path.write_text(text, encoding="utf-8")
+    # XcodeGen rewrites Info.plist from project.yml on every build, putting the short name back
+    # to $(PRODUCT_NAME) (Jot) unless project.yml names it too (Dec 13 release refusal).
+    project = ios / "project.yml"
+    text = project.read_text(encoding="utf-8")
+    anchor = "      path: HEXMobile/Info.plist\n      properties:\n"
+    short = f"        CFBundleName: {SPELLED}\n"
+    if anchor + short not in text:
+        if anchor not in text:
+            raise ValueError("project.yml: HEXMobile info properties not found")
+        project.write_text(text.replace(anchor, anchor + short), encoding="utf-8")
     for name, (hex_text, ours) in SHORT_NAMES.items():
         path = ios / name
         text = path.read_text(encoding="utf-8")
