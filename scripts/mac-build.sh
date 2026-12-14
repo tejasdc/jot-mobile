@@ -18,8 +18,11 @@ export PATH="$cache/tools/xcodegen/bin:/opt/homebrew/bin:$PATH"
 
 mkdir -p "$cache/tools"
 git -C "$HOME/workspace/jot-mobile" fetch -q origin
-[[ -d "$src" ]] || git -C "$HOME/workspace/jot-mobile" worktree add -q --detach "$src" "origin/$branch"
-git -C "$src" checkout -q --force --detach "origin/$branch"
+# A full commit ID ships exactly that commit (the reviewed one), even if the branch moved on.
+ref="origin/$branch"
+[[ "$branch" =~ ^[0-9a-f]{40}$ ]] && ref="$branch"
+[[ -d "$src" ]] || git -C "$HOME/workspace/jot-mobile" worktree add -q --detach "$src" "$ref"
+git -C "$src" checkout -q --force --detach "$ref"
 echo "commit: $(git -C "$src" log --oneline -1)"
 
 # Hex's project needs XcodeGen 2.46; this copy leaves the Mac's own install alone.

@@ -48,6 +48,16 @@ if [[ -z "$publish_prepared" ]]; then
       exit 1 ;;
   esac
 fi
+# The keyboard sees everything he types: nothing ships without a passing security review of this
+# exact code, covering every change since the last upload, every other day
+# (docs/release-review.md). The review's plain changelog becomes the What to Test notes.
+if [[ -z "$publish_prepared" ]]; then
+  review_notes="$(mktemp)"
+  python3 "$repo/scripts/release-review.py" check --notes-out "$review_notes"
+  if [[ -z "${TESTFLIGHT_NOTES_FILE:-}" ]]; then
+    export TESTFLIGHT_NOTES_FILE="$review_notes"
+  fi
+fi
 if [[ -z "$public$prepare_only$publish_prepared" && "${JOT_PERSONAL_ONLY:-}" != 1 ]]; then
   pair_dir="$(mktemp -d)"
   public_out="$pair_dir/public"

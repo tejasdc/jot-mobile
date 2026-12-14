@@ -62,7 +62,10 @@ manifests. Apple restricts the private export to internal testing.
 
 ## Ship a build
 
-From any machine with the Mac SSH key, ship what is pushed on a branch:
+Only the "Gari release review" conversation ships, every other day, after a security review of
+everything since the last upload; the script refuses a build without a passing review record of
+that exact code, and uses the review's changelog as What to Test ([release review](release-review.md)).
+It ships the reviewed commit (a full commit ID in place of the branch):
 
 ```sh
 ssh -i /root/.ssh/mac_ed25519 -o IdentitiesOnly=yes tejasdc@100.90.183.122 \

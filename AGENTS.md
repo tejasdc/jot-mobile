@@ -26,7 +26,12 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 - Use a real iPhone for acceptance: the Simulator has no microphone or Neural Engine.
 - For iteration and “install it on my phone”, use the Mac direct install in
   [the TestFlight runbook](docs/testflight.md#install-directly-from-the-mac).
-- Public and daily known-good release: [the TestFlight runbook](docs/testflight.md), under Jot's existing App Store
+- **Agents do not release.** Push a finished change to `jot-on-hex` with its `Update-note:`;
+  every other day the "Gari release review" conversation reviews everything since the last
+  upload for keyboard security, writes the changelog and ships ([release review](docs/release-review.md)).
+  `scripts/testflight.sh` refuses any build without a passing review of that exact code. An
+  urgent fix: ask that conversation for an out-of-cycle review.
+- Public release mechanics: [the TestFlight runbook](docs/testflight.md), under Jot's existing App Store
   Connect app. Every release states whether it changed the landing page
   (`JOT_LANDING_DECISION`, runbook "Landing page"); the script refuses without it.
 
@@ -45,8 +50,8 @@ In a Jot worktree, run `python3 scripts/hex-sync.py merge ios-beta-appstore-<ver
 It rebrands both Hex releases before comparing them. A missing or ambiguous declaration stops
 the merge and names the affected rule. Resolve conflicts by keeping Hex's fixes and Jot's
 features, then stage the resolution and run the printed `finish` command. Ask Tejas
-only about conflicts that change what he gets. Check new screens for Ledger styling and use
-the [TestFlight runbook](docs/testflight.md) to ship.
+only about conflicts that change what he gets. Check new screens for Ledger styling and push; the
+[release review](docs/release-review.md) ships it.
 
 ## What differs from Hex
 
