@@ -32,3 +32,13 @@ profile's `why`.
 - Speech list unchanged (3 terms): it ran on all 6 dictations and made 0 swaps. Rewrite prompt
   unchanged.
 - Script guess agreed with the review on 1 of 1; running total 8 of 10. Too early to retire.
+
+## 2026-12-15
+
+- 5 new dictations, 1 word-level correction: the filler word "like" deleted once (a style
+  preference, one example so far: watch for it repeating before touching the rewrite prompt).
+  No mishearings.
+- Speech list unchanged (3 terms): it ran on all 5 dictations and made 0 swaps. Rewrite prompt
+  unchanged.
+- Script guess agreed with the review on 0 of 1 (it calls a deletion rewording); running total
+  8 of 11.
