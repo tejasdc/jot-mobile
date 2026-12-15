@@ -1,0 +1,1 @@
+Verification codes now leave the keyboard after five minutes, and the stored code is deleted too.
