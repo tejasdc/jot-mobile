@@ -62,7 +62,7 @@ microphone (`KeyboardWebCapture.swift`) stays as Hex has it.
 - **Keychain and App Group.** The keyboard has only `com.jot.mobile.Jot.codes`; never
   `com.jot.mobile.Jot.codekeys`. No new keychain group or App Group on any target.
 - **Codes.** A verification code is never logged, written to a dictation record, kept past its
-  ten minutes or typed more than once.
+  five minutes or typed more than once.
 - **Logs.** No new log line carries typed text, dictated text, clipboard contents or codes.
 - **Dictation records and uploads.** What leaves the phone changes only as the thinkering
   contract says; uploads stay out of the keyboard.
