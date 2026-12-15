@@ -49,7 +49,9 @@ protocol JotCodeStorage {
 /// deletes it once typed or too old. The value is never logged. It is a keychain item and not
 /// an App Group file because the App Store Connect key cannot give a new extension the group.
 struct JotCodeStore {
-    static let lifetime: TimeInterval = 10 * 60
+    /// At most five minutes on the keyboard (his words, Dec 15: "an expiration date, maybe 5
+    /// minutes at the max"); a code is meant to be typed within seconds of arriving.
+    static let lifetime: TimeInterval = 5 * 60
     /// The Darwin notification that tells a keyboard on screen to read again.
     static let arrived = "com.jot.mobile.Jot.codeArrived"
 

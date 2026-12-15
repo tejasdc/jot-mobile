@@ -40,7 +40,12 @@ final class JotCodes {
 
     func offer(on keyboard: FullKeyboardView, fullAccess: Bool) -> JotPushedCode? {
         // Without Full Access the keyboard cannot delete the code once typed.
-        guard keyboard === self.keyboard, fullAccess, let code, code.isFresh() else { return nil }
+        guard keyboard === self.keyboard, fullAccess, let code else { return nil }
+        guard code.isFresh() else {
+            // Past its lifetime: gone from memory and the keychain, not only from the strip.
+            self.code = store.current()
+            return nil
+        }
         return code
     }
 
@@ -73,9 +78,9 @@ final class JotCodes {
     }
 
     private func readAndShow() {
-        guard let keyboard else { return }
+        // Reading deletes a stale code from the keychain even with no keyboard to redraw.
         read()
-        keyboard.refreshStrip()
+        keyboard?.refreshStrip()
     }
 
     private func listen() {

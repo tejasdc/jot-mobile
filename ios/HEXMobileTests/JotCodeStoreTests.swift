@@ -40,13 +40,13 @@ final class JotCodeStoreTests: XCTestCase {
         for json in malformed { XCTAssertNil(JotPushedCode(plaintext: Data(json.utf8)), json) }
     }
 
-    func testACodeExpiresAfterTenMinutesAndIsDeleted() {
+    func testACodeExpiresAfterFiveMinutesAndIsDeleted() {
         let store = JotCodeStore(storage: memory)
         XCTAssertTrue(store.save(code(), now: now))
-        XCTAssertEqual(store.current(now: now.addingTimeInterval(599)), code())
-        XCTAssertNil(store.current(now: now.addingTimeInterval(600)))
+        XCTAssertEqual(store.current(now: now.addingTimeInterval(299)), code())
+        XCTAssertNil(store.current(now: now.addingTimeInterval(300)))
         XCTAssertNil(store.current(now: now), "the expired code is gone")
-        XCTAssertFalse(store.save(code(age: 600), now: now), "already too old")
+        XCTAssertFalse(store.save(code(age: 300), now: now), "already too old")
     }
 
     func testACodeIsConsumedOnce() {
