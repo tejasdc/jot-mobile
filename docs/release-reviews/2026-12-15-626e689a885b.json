@@ -1,0 +1,47 @@
+{
+  "fingerprint": "9754faded40199ca3f7c1dab11a66793d8943248d9b1f331845d0f821a15488a",
+  "base": "e415e80f7f92ac6ff91860d7359079c8096271d9",
+  "head": "626e689a885bb1ccdb4543715204c22c1619a4e1",
+  "reviewed_at": "2026-12-15T07:24:23+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": "Tejas asked Dec 15 for verification codes to leave the keyboard within 5 minutes; requested ship now",
+  "changelog": "Verification codes now leave the keyboard after five minutes instead of ten, and the stored code is deleted from the phone at that point too, not just hidden.\n\nWhat to try first: get a code sent by email or text, watch the chip appear above the keys, then come back after five minutes: the chip should be gone.",
+  "findings": "Range e415e80f7..626e689a8 (two commits), whole diff of ios, build.sh and scripts read.\n\nVerification codes changed (JotCodeStore.swift, JotCodes.swift, JotCodeStoreTests.swift): lifetime drops from 10 to 5 minutes. When the strip asks for the chip and the held code is past its lifetime, the keyboard now calls the store, which deletes the keychain item, instead of only hiding the chip. The expiry timer now reads (and so deletes) even when no keyboard is attached. Safe: no new network call, no new keychain group or App Group, no logging of the code, the code is still typed once (use() still consumes it). Tests moved to the 5-minute boundary (299 s fresh, 300 s gone, saving a 300 s old code refused).\n\nResidual, not a hold: (1) A stale code stays encrypted in the keyboard and extension's keychain group until the keyboard next appears or the next code arrives, because nothing else runs; it is never shown after 5 minutes. (2) Freshness uses the absolute time difference, so a server timestamp ahead of the phone's clock lengthens the window by that skew (NTP-synced, so seconds). A follow-up could stamp arrival with min(server time, phone time).\n\nRelease or signing scripts changed (mac-build.sh, testflight.sh, release-review.py; commit 093542e3c): this is the review gate itself. testflight.sh now refuses a release unless a passing review record matches the exact code hash and covers everything since the last upload, and uses its changelog as What to Test unless a notes file is already given. mac-build.sh accepts a full 40-character commit and ships exactly that commit; the regex keeps anything else treated as a branch. release-review.py only runs git and an ssh read of the Mac's upload receipt with fixed arguments (no shell). It adds refusals and no new path to ship; flagged to Tejas as a gate change per the checklist.\n\nwriter-bench.py check: passes (91.5%). linux-check.sh: 101 tests pass (does not cover the code store; Xcode on the Mac does).",
+  "flags": [
+    "The release gate itself changed (it now refuses builds without a passing review; the Mac build can ship an exact reviewed commit). Read as safe: it only adds refusals.",
+    "Released out of cycle: Tejas asked Dec 15 for verification codes to leave the keyboard within 5 minutes; requested ship now"
+  ],
+  "scan": [
+    {
+      "risk": "Verification codes changed",
+      "where": [
+        {
+          "file": "ios/HEXMobileTests/JotCodeStoreTests.swift"
+        },
+        {
+          "file": "ios/HEXShared/Jot/JotCodeStore.swift"
+        },
+        {
+          "file": "ios/HEXShared/Jot/JotCodes.swift"
+        }
+      ],
+      "count": 3
+    },
+    {
+      "risk": "Release or signing scripts changed",
+      "where": [
+        {
+          "file": "scripts/mac-build.sh"
+        },
+        {
+          "file": "scripts/release-review.py"
+        },
+        {
+          "file": "scripts/testflight.sh"
+        }
+      ],
+      "count": 3
+    }
+  ]
+}
