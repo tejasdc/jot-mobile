@@ -893,7 +893,8 @@ final class FullKeyboardView: UIView {
         if model.hasFullAccess, model.offeredDictation != nil {
             if clipboardOffer?.leadsToAppleKeyboard != true { clipboardOffer = .dictation }
         }
-        clipboardOffer = jotCodeOffer(over: clipboardOffer)
+        let emails = jotEmailChips()
+        clipboardOffer = jotCodeOffer(over: jotEmailPasswords(over: clipboardOffer, emails: emails))
         stripOffer = clipboardOffer
         let quiet = lastDictation != nil || status != nil || clipboardOffer != nil
         let contextTail = String((engine.typingContext ?? engine.textBefore ?? "").suffix(48))
@@ -929,7 +930,7 @@ final class FullKeyboardView: UIView {
             clipboard: clipboardOffer,
             fullAccessHint: showsFullAccessHint && !model.hasFullAccess,
             notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? modelNotice,
-            emails: jotEmailChips()
+            emails: emails
         )
     }
 

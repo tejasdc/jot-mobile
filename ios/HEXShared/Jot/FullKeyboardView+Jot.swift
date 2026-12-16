@@ -441,6 +441,13 @@ extension FullKeyboardView {
         )
     }
 
+    /// Keep the same route to Passwords while a partial address still has a match.
+    func jotEmailPasswords(over offer: KeyboardClipboardOffer?, emails: [String]) -> KeyboardClipboardOffer? {
+        guard offer == nil, !emails.isEmpty,
+              let route = KeyboardInputModes.route(numberPad: false) else { return offer }
+        return .passwords(canPaste: false, opensList: route == .list || currentPosture?.splitsKeyboard != false)
+    }
+
     /// Types what the tapped address still lacks. Like a pushed code, it is neither logged nor
     /// read as an edit of the last dictation.
     func jotTypeEmail(_ address: String) {

@@ -256,6 +256,7 @@ final class KeyboardStripView: UIView {
         show(pasteControl, showsPasteChip)
         show(nextKeyboardChip, showsNextKeyboardChip)
         show(jotEmails, showsEmails)
+        nextKeyboardChip.jotFitBesideEmailChips(showsEmails && clipboard?.jotOffersPasswords == true)
         var next = nextKeyboardChip.configuration
         let logins = clipboard?.jotOffersPasswords == true
         let nextTitle = logins ? String(localized: "Passwords") : clipboard?.jotCodeTitle == nil ? String(localized: "Code from Messages") : String(localized: "Messages")
@@ -460,7 +461,7 @@ final class KeyboardStripView: UIView {
             height: chipH
         ))
         if showsEmails {
-            jotPlaceEmails(beside: nextShown ? nextKeyboardChip : nil, centerX: midX, y: chipY, height: chipH)
+            jotPlaceEmails(beside: nextShown ? nextKeyboardChip : nil, appearance: nextKeyboardChip.configuration, centerX: midX, y: chipY, height: chipH)
         }
         pasteControl.touchArea = pasteShown && !nextShown && clipboard?.jotCodeTitle == nil ? barTouchFrame ?? bounds : nil
         // The hint's two lines and chip centre on the words' line, as everything in the strip.

@@ -4,6 +4,10 @@ import UIKit
 /// reports the address; the keyboard types what is missing (`FullKeyboardView.jotTypeEmail`).
 final class JotEmailChipsView: UIView {
     var onPick: ((String) -> Void)?
+    private static let titleFont = UIFont.systemFont(ofSize: 13)
+    private static let horizontalInset: CGFloat = 6
+    static let gap: CGFloat = 6
+
     private let buttons = [UIButton(type: .custom), UIButton(type: .custom)]
 
     /// Takes the addresses the strip should show; whether they differ from what showed.
@@ -44,9 +48,16 @@ final class JotEmailChipsView: UIView {
 
     private static func baseConfiguration() -> UIButton.Configuration {
         var configuration = UIButton.Configuration.plain()
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 13, bottom: 0, trailing: 13)
+        configuration.contentInsets = NSDirectionalEdgeInsets(
+            top: 0, leading: horizontalInset, bottom: 0, trailing: horizontalInset
+        )
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = titleFont
+            return attributes
+        }
         configuration.background.cornerRadius = 15
-        configuration.titleLineBreakMode = .byTruncatingMiddle
+        configuration.titleLineBreakMode = .byTruncatingTail
         return configuration
     }
 
@@ -61,25 +72,33 @@ final class JotEmailChipsView: UIView {
     }
 
     /// The width the chips want, each kept within `limit` together.
-    func width(fitting limit: CGFloat, height: CGFloat, gap: CGFloat) -> CGFloat {
-        let natural = buttons.prefix(addresses.count).map { $0.sizeThatFits(CGSize(width: limit, height: height)).width }
-        let total = natural.reduce(0, +) + gap * CGFloat(max(0, natural.count - 1))
-        return min(limit, total)
+    private var naturalWidths: [CGFloat] {
+        addresses.map {
+            let title = JotEmailChips.title($0) as NSString
+            return ceil(title.size(withAttributes: [.font: Self.titleFont]).width) + 2 * Self.horizontalInset
+        }
+    }
+
+    func width(fitting limit: CGFloat) -> CGFloat {
+        min(limit, naturalWidths.reduce(0, +) + Self.gap * CGFloat(max(0, addresses.count - 1)))
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let shown = buttons.prefix(addresses.count)
-        guard !shown.isEmpty else { return }
-        let gap: CGFloat = 8
-        let room = bounds.width - gap * CGFloat(shown.count - 1)
-        let natural = shown.map { $0.sizeThatFits(CGSize(width: bounds.width, height: bounds.height)).width }
-        let scale = min(1, room / max(1, natural.reduce(0, +)))
+        let widths = naturalWidths
+        let room = max(0, bounds.width - Self.gap * CGFloat(max(0, widths.count - 1)))
+        var assigned = widths
+        if widths.count == 2, widths[0] + widths[1] > room {
+            // Protect the shorter title while leaving room to recognize the longer one.
+            let shorter = widths[0] <= widths[1] ? 0 : 1
+            assigned[shorter] = min(widths[shorter], room * 0.6)
+            assigned[1 - shorter] = room - assigned[shorter]
+        }
         var x: CGFloat = 0
-        for (button, width) in zip(shown, natural) {
-            let w = width * scale
-            button.frame = CGRect(x: x, y: 0, width: w, height: bounds.height)
-            x += w + gap
+        for (index, width) in assigned.enumerated() {
+            let shownWidth = min(width, room)
+            buttons[index].frame = CGRect(x: x, y: 0, width: shownWidth, height: bounds.height)
+            x += shownWidth + Self.gap
         }
     }
 
@@ -92,12 +111,14 @@ final class JotEmailChipsView: UIView {
 extension KeyboardStripView {
     /// Lays the email chips out with the Passwords chip, the pair on the keyboard's middle. They
     /// take the room the Passwords chip leaves, so a long address is cut before the chip is.
-    func jotPlaceEmails(beside passwords: UIButton?, centerX: CGFloat, y: CGFloat, height: CGFloat) {
-        let gap: CGFloat = 8
+    func jotPlaceEmails(
+        beside passwords: UIButton?, appearance: UIButton.Configuration?, centerX: CGFloat, y: CGFloat, height: CGFloat
+    ) {
+        let gap = JotEmailChipsView.gap
         let passwordsW = passwords.map { $0.sizeThatFits(CGSize(width: bounds.width, height: height)).width } ?? 0
         let reserved = passwords == nil ? 0 : passwordsW + gap
-        jotEmails.match(passwords?.configuration)
-        let emailsW = jotEmails.width(fitting: max(0, bounds.width - 16 - reserved), height: height, gap: gap)
+        jotEmails.match(appearance)
+        let emailsW = jotEmails.width(fitting: max(0, bounds.width - 16 - reserved))
         let rowW = emailsW + reserved
         let x = max(8, min(bounds.width - 8 - rowW, centerX - rowW / 2))
         // Bounds and centre, as the strip places its other chips: they may be mid-scale.
@@ -106,5 +127,21 @@ extension KeyboardStripView {
         guard let passwords else { return }
         passwords.bounds = CGRect(x: 0, y: 0, width: passwordsW, height: height)
         passwords.center = CGPoint(x: x + emailsW + gap + passwordsW / 2, y: y + height / 2)
+    }
+}
+
+extension UIButton {
+    /// Keep Passwords legible while it shares the row with two addresses.
+    func jotFitBesideEmailChips(_ compact: Bool) {
+        let inset: CGFloat = compact ? 7 : 13
+        guard var chip = configuration, chip.contentInsets.leading != inset else { return }
+        chip.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset)
+        chip.imagePadding = compact ? 4 : 6
+        chip.titleTextAttributesTransformer = compact ? UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .systemFont(ofSize: 13)
+            return attributes
+        } : nil
+        configuration = chip
     }
 }
