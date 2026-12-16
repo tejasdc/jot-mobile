@@ -41,7 +41,14 @@ if [[ "$action" == testflight ]]; then
   launchctl submit -l "$label" -o "$job/out" -e "$job/out" -- /bin/bash -c \
     '[[ -e "$1/started" ]] && exit 0; touch "$1/started"
      export PATH="$2/tools/xcodegen/bin:/opt/homebrew/bin:$PATH"
-     export JOT_RELEASE_DIR="$2/release" JOT_DERIVED_DATA_PATH="$2/dd-release"
+     # Each release prepares into its own folder: a shared one kept the previous build'"'"'s
+     # manifest, and the IPA pair check wants exactly one. "release" points at the newest.
+     rel="$2/releases/$(date -u +%Y%m%d%H%M%S)"; mkdir -p "$rel"
+     [[ -d "$2/release" && ! -L "$2/release" ]] && mv "$2/release" "$2/releases/before-$(date -u +%Y%m%d%H%M%S)"
+     ln -sfn "$rel" "$2/release"
+     # Built IPAs are rebuilt on demand; keep the five newest releases for their logs.
+     ls -1dt "$2"/releases/*/ | tail -n +6 | while read -r old; do rm -rf "$old"; done
+     export JOT_RELEASE_DIR="$rel" JOT_DERIVED_DATA_PATH="$2/dd-release"
      export TESTFLIGHT_BASE_REVISION="$4" TESTFLIGHT_NOTES_FILE="$5" PYTHON="$6" JOT_LANDING_DECISION="$7"
      "$3/scripts/testflight.sh"; echo "JOB-EXIT=$?"' \
     jot-release "$job" "$cache" "$src" "${TESTFLIGHT_BASE_REVISION:-}" \
