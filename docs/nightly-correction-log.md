@@ -42,3 +42,14 @@ profile's `why`.
   unchanged.
 - Script guess agreed with the review on 0 of 1 (it calls a deletion rewording); running total
   8 of 11.
+
+## 2026-12-16
+
+- 9 new dictations, 2 word-level corrections: 1 mishearing (a three-letter slang word, heard as
+  a real word; he had also typed it into a dictation on 12-14), 1 rewording.
+- Speech list: added that word with the misheard form (revision `a011adbc`, now 4 terms). The
+  earlier 3 terms made 0 swaps in 22 dictations. Next run: read the new term's swaps; a real
+  word as the heard form can wrongly swap, so remove it if it does. (The published reason
+  names the wrong dictation for the earlier typing: it was 4025860c.)
+- Rewrite prompt unchanged: no style corrections.
+- Script guess agreed 2 of 2; running total 10 of 13.
