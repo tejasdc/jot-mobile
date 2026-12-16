@@ -115,6 +115,12 @@ final class KeyboardStripView: UIView {
     /// (`KeyboardClipboardTracker`).
     private let pasteControl = StripChip()
     private let nextKeyboardChip = UIButton(type: .custom)
+    /// Jot: his own addresses in an email box (`JotEmailChips`), before Passwords.
+    lazy var jotEmails: JotEmailChipsView = {
+        let chips = JotEmailChipsView()
+        addSubview(chips)
+        return chips
+    }()
     /// Between slots 0 and 1, slots 1 and 2, and beside the Hex key.
     private let dividers: [CALayer] = [CALayer(), CALayer(), CALayer()]
 
@@ -218,9 +224,10 @@ final class KeyboardStripView: UIView {
         statusText: String?,
         clipboard: KeyboardClipboardOffer? = nil,
         fullAccessHint: Bool = false,
-        notice: KeyboardStripNotice? = nil
+        notice: KeyboardStripNotice? = nil,
+        emails: [String] = []
     ) {
-        let changed = suggestions != currentSuggestions || showsUndo != self.showsUndo
+        let changed = jotEmails.accept(emails) || suggestions != currentSuggestions || showsUndo != self.showsUndo
             || statusText != self.statusText || clipboard != self.clipboard
             || fullAccessHint != showsFullAccessHint || notice != self.notice
         guard changed else { return }
@@ -248,6 +255,7 @@ final class KeyboardStripView: UIView {
         }
         show(pasteControl, showsPasteChip)
         show(nextKeyboardChip, showsNextKeyboardChip)
+        show(jotEmails, showsEmails)
         var next = nextKeyboardChip.configuration
         let logins = clipboard?.jotOffersPasswords == true
         let nextTitle = logins ? String(localized: "Passwords") : clipboard?.jotCodeTitle == nil ? String(localized: "Code from Messages") : String(localized: "Messages")
@@ -331,13 +339,19 @@ final class KeyboardStripView: UIView {
 
     /// Clipboard chips replace the empty strip; suggestions and status win.
     private var showsClipboard: Bool {
+        if showsEmails { return true }
         guard let clipboard, !showsUndo, statusText == nil, !showsFullAccessHint, notice == nil else { return false }
         if clipboard.leadsToAppleKeyboard || clipboard.jotCodeTitle != nil { return true }
         return currentSuggestions.isEmpty
     }
 
+    /// Email chips take the strip and Paste's place, unless Undo, a hint or a notice has it.
+    private var showsEmails: Bool {
+        !jotEmails.addresses.isEmpty && !showsUndo && !showsFullAccessHint && notice == nil
+    }
+
     private var showsPasteChip: Bool {
-        if clipboard?.canPaste == false { return false }
+        if clipboard?.canPaste == false || showsEmails { return false }
         return showsClipboard
     }
 
@@ -445,6 +459,9 @@ final class KeyboardStripView: UIView {
             width: nextSize.width,
             height: chipH
         ))
+        if showsEmails {
+            jotPlaceEmails(beside: nextShown ? nextKeyboardChip : nil, centerX: midX, y: chipY, height: chipH)
+        }
         pasteControl.touchArea = pasteShown && !nextShown && clipboard?.jotCodeTitle == nil ? barTouchFrame ?? bounds : nil
         // The hint's two lines and chip centre on the words' line, as everything in the strip.
         let hintHalf = min(midY, bounds.height - midY)

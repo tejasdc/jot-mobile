@@ -55,6 +55,9 @@ only about conflicts that change what he gets. Check new screens for Ledger styl
 
 ## What differs from Hex
 
+- Email boxes get his own saved addresses as one-tap strip chips before Passwords (`JotEmailChips`,
+  `JotEmailChipsView`; the list is edited in Settings › Keyboard and kept in the App Group; the
+  insert is never logged or learned).
 - [The rebrand](scripts/rebrand-hex.py) applies Gari's name and Jot's signing identifiers
   and removes Hex feedback, Anomaly links, What's New content, research targets, and release tooling.
 - [The brand assets](docs/design/brand-assets.md): Gari's curled sheet and feather, in colour, is

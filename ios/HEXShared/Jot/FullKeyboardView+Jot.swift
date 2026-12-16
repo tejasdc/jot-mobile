@@ -422,3 +422,37 @@ private final class JotTargetField: JotField {
     func deleteBackward() { target.deleteBackward() }
     func adjustTextPosition(byCharacterOffset offset: Int) { target.adjustTextPosition(byCharacterOffset: offset) }
 }
+
+/// His own addresses in an email box (`JotEmailChips`).
+@MainActor
+extension FullKeyboardView {
+    /// The addresses to offer now: only in an email box, with nothing selected, and never while
+    /// recording.
+    func jotEmailChips() -> [String] {
+        // Wired here, on first use, so Hex's strip setup keeps its lines.
+        stripView.jotEmails.onPick = { [weak self] in self?.jotTypeEmail($0) }
+        guard !showsRecording,
+              JotSignIn.startsWithEmail(textContentType: engine.target.textContentType, keyboardType: engine.target.keyboardType),
+              engine.target.isSecureTextEntry != true,
+              (engine.target.selectedText ?? "").isEmpty else { return [] }
+        return JotEmailChips.chips(
+            typedBefore: engine.target.documentContextBeforeInput ?? "",
+            saved: JotEmailChips.saved()
+        )
+    }
+
+    /// Types what the tapped address still lacks. Like a pushed code, it is neither logged nor
+    /// read as an edit of the last dictation.
+    func jotTypeEmail(_ address: String) {
+        let suffix = JotEmailChips.suffix(of: address, typed: engine.target.documentContextBeforeInput ?? "")
+        guard !suffix.isEmpty else { return refreshStrip() }
+        keyFeedback()
+        typingLog?.endSession(reason: "email_address")
+        JotCodes.shared.willType?()
+        engine.commitHangulComposition()
+        engine.forgetTextAroundKeys()
+        engine.target.insertText(suffix)
+        engine.textDidChange()
+        refreshStrip()
+    }
+}
