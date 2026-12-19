@@ -1,0 +1,25 @@
+{
+  "fingerprint": "db4c65bc9c96b36d16f2d4e27fc16c9b0c00d65a27d88581a99654f6c8589975",
+  "base": "5162e9af87a870964aaf2717adb8babd3965db95",
+  "head": "d58d996c6f6ec4d1bb0db01f75a29ebc6426004c",
+  "reviewed_at": "2026-12-19T15:00:33+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": null,
+  "changelog": "Nothing you will notice in this build: it only changes how builds are prepared on the Mac, so a release no longer trips over leftovers from the one before. The app and keyboard are the same as the last build.",
+  "findings": "Range 5162e9af8..d58d996c6. Only scripts/mac-build.sh changed in ios, build.sh and scripts (5b566991b); the other commit is the nightly review log (docs only). App and keyboard code are identical to build 202612160735.\n\nRelease or signing scripts changed (the gate itself, flagged): the Mac's release job now gives each release its own folder, releases/<UTC time> under the build cache, instead of reusing one shared folder whose leftover manifest from the previous build made the pair check refuse the 2026-12-16 release. The old shared folder is moved aside once (not deleted); 'release' becomes a link to the newest. Only the five newest release folders are kept: the pruning deletes only whole folders matched by $cache/releases/*/, and $cache is always set at the top of the script, so it cannot reach outside the build cache. It adds no new path to ship, does not touch the review check, testflight.sh or the pair verifier, and signs nothing differently. Safe.\n\nwriter-bench check passes (91.5%). No Swift changed, so the Linux check is not rerun. This release is also the first live run of the new folder handling.",
+  "flags": [
+    "The Mac's release step changed: each release now builds in its own folder so one release can't trip over the last. Read as safe; it ships nothing new in the app."
+  ],
+  "scan": [
+    {
+      "risk": "Release or signing scripts changed",
+      "where": [
+        {
+          "file": "scripts/mac-build.sh"
+        }
+      ],
+      "count": 1
+    }
+  ]
+}
