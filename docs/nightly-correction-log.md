@@ -53,3 +53,13 @@ profile's `why`.
   names the wrong dictation for the earlier typing: it was 4025860c.)
 - Rewrite prompt unchanged: no style corrections.
 - Script guess agreed 2 of 2; running total 10 of 13.
+
+## 2026-12-20
+
+- No new dictations; 2 corrections arrived late on one from 12-18: a two-word phrase heard
+  where a common word was meant (mishearing, a one-off, not a name) and a repeated sentence
+  deleted (rewording).
+- Speech list unchanged (4 terms): a common word is not worth a place on a list with a swap
+  risk; add it if it repeats. No swaps recorded since the last addition. Rewrite prompt
+  unchanged.
+- Script guess agreed 1 of 2; running total 11 of 15.
