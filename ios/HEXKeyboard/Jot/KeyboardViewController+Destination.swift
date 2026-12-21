@@ -26,8 +26,7 @@ extension KeyboardViewController {
     /// The occasion My style writes for in the box he is in now: what he chose for this kind of
     /// box, else what the box shows; its own style when that tells nothing.
     func jotRegister() -> WritingRegister {
-        let before = JotAutofillPrivacy.blocksHostTextRetention ? nil : textDocumentProxy.documentContextBeforeInput
-        let field = jotField(before: before)
+        let field = jotField(before: textDocumentProxy.documentContextBeforeInput)
         let choice = DictationDestination.choice(for: field, in: KeyboardBridge.sharedDefaults ?? .standard)
         return WritingRegister(DictationDestination.resolve(choice, for: field))
     }

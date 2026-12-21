@@ -116,7 +116,7 @@ final class JotAutofillKeyboardPanel: UIView {
 
     private func addDetail(_ detail: JotAutofillDetail, emphasized: Bool = false) {
         if detail.isMasked {
-            let label = detail.keyboardLabel + "  ·  " + String(localized: "Press and hold field › AutoFill › Gari")
+            let label = detail.keyboardLabel + "  ·  " + String(localized: "Press and hold field › AutoFill › Passwords › Ga·ri")
             rows.addArrangedSubview(button(label, enabled: false) {})
             return
         }

@@ -1,6 +1,12 @@
 import ObjectiveC
 import UIKit
 
+private struct JotAutofillStripChoice {
+    let detail: JotAutofillDetail
+    let form: JotAutofillForm?
+    let title: String
+}
+
 @MainActor
 private final class JotAutofillKeyboardController {
     weak var keyboard: FullKeyboardView?
@@ -18,17 +24,13 @@ private final class JotAutofillKeyboardController {
         self.keyboard = keyboard
         keyboard.stripView.addSubview(strip)
         strip.onFill = { [weak self] in self?.openPanel() }
-        strip.onChoose = { [weak self] detail in
+        strip.onChoose = { [weak self] choice in
             guard let self else { return }
-            let type = self.keyboard?.routedTarget.document.textContentType
-            let forms = detail.representations
-            let hinted: JotAutofillForm? = Self.hintedForm(type).flatMap { forms[$0] == nil ? nil : $0 }
-            let single = forms.count == 1 ? forms.keys.first : nil
-            guard !detail.isMasked, let form = hinted ?? single else {
+            guard let form = choice.form else {
                 self.openPanel()
                 return
             }
-            self.insert(detail, form: form)
+            self.insert(choice.detail, form: form)
         }
     }
 
@@ -55,16 +57,17 @@ private final class JotAutofillKeyboardController {
             && keyboard.vocabularyOffer == nil && keyboard.jotNotice == nil
         let emails = !keyboard.stripView.jotEmails.addresses.isEmpty
         let compact = emails || keyboard.stripOffer != nil || keyboard.engine.selectionPresentation != nil
-        let type = Self.hintedForm(target.textContentType)?.rawValue
+        let hint = Self.hintedForm(target.textContentType)
         let typed = target.documentContextBeforeInput ?? ""
         let items: [JotAutofillDetail]
         if let openGroupID {
             items = Array(openGroupDetails.prefix(2))
         } else {
-            items = ranked(contentType: type, prefix: typed)
+            items = ranked(contentType: hint?.rawValue, prefix: typed)
         }
         let groupTitle = openGroupID.flatMap { id in groups().first { $0.id == id }?.title }
-        strip.update(items: compact ? [] : items, visible: allowed, groupTitle: groupTitle,
+        let choices = compact ? [] : items.compactMap { Self.stripChoice(for: $0, hint: hint, prefix: typed) }
+        strip.update(items: choices, visible: allowed, groupTitle: groupTitle,
                      compact: compact, reservesEmailSpace: emails && allowed)
     }
 
@@ -206,6 +209,14 @@ private final class JotAutofillKeyboardController {
         guard let keyboard else { return }
         guard !displayed.isMasked,
               let detail = store.details().first(where: { $0.id == displayed.id && !$0.isMasked }) else { return }
+        guard displayed.value(for: form) == detail.value(for: form) else {
+            cachedDetails = nil
+            candidates = nil
+            if let openGroupID { openGroupDetails = store.groupTray(groupID: openGroupID) }
+            refreshPanel()
+            refreshStrip()
+            return
+        }
         keyboard.routedTarget.query = nil
         keyboard.engine.commitHangulComposition()
         // Re-read selection and both sides immediately before insertion. The text proxy replaces
@@ -241,6 +252,28 @@ private final class JotAutofillKeyboardController {
         keyboard.refreshReturnKey()
         keyboard.refreshStrip()
         keyboard.onTextEdit?()
+    }
+
+    private static func stripChoice(for detail: JotAutofillDetail, hint: JotAutofillForm?,
+                                    prefix: String) -> JotAutofillStripChoice? {
+        if detail.isMasked {
+            return JotAutofillStripChoice(detail: detail, form: nil, title: detail.keyboardLabel)
+        }
+        let forms = detail.representations
+        let available = JotAutofillForm.allCases.filter { forms[$0] != nil }
+        let hinted = hint.flatMap { forms[$0] == nil ? nil : $0 }
+        let matching = prefix.isEmpty ? nil : available.first {
+            forms[$0]?.range(of: prefix, options: [.anchored, .caseInsensitive]) != nil
+        }
+        let preferred: JotAutofillForm? = switch detail.kind {
+        case .person: .fullName
+        case .phone: .internationalPhone
+        case .address: .fullAddress
+        default: nil
+        }
+        let defaultForm = preferred.flatMap { forms[$0] == nil ? nil : $0 }
+        guard let form = hinted ?? matching ?? defaultForm ?? available.first, let title = forms[form] else { return nil }
+        return JotAutofillStripChoice(detail: detail, form: form, title: title)
     }
 
     private static func hintedForm(_ type: UITextContentType?) -> JotAutofillForm? {
@@ -288,8 +321,8 @@ extension FullKeyboardView {
 private final class JotAutofillStripOverlay: UIView {
     var palette = FullKeyboardPalette(isDark: false) { didSet { applyPalette() } }
     var onFill: (() -> Void)?
-    var onChoose: ((JotAutofillDetail) -> Void)?
-    private var items: [JotAutofillDetail] = []
+    var onChoose: ((JotAutofillStripChoice) -> Void)?
+    private var items: [JotAutofillStripChoice] = []
     private let fill = UIButton(type: .system)
     private let choices = [UIButton(type: .system), UIButton(type: .system)]
     private var compact = false
@@ -327,7 +360,7 @@ private final class JotAutofillStripOverlay: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func update(items: [JotAutofillDetail], visible: Bool, groupTitle: String?, compact: Bool, reservesEmailSpace: Bool) {
+    func update(items: [JotAutofillStripChoice], visible: Bool, groupTitle: String?, compact: Bool, reservesEmailSpace: Bool) {
         self.items = items
         self.compact = compact
         let newInset: CGFloat = reservesEmailSpace ? 54 : 0
@@ -342,11 +375,12 @@ private final class JotAutofillStripOverlay: UIView {
         for (index, button) in choices.enumerated() {
             guard index < items.count else { button.isHidden = true; continue }
             button.isHidden = false
-            button.setTitle(items[index].keyboardLabel, for: .normal)
+            let choice = items[index]
+            button.setTitle(choice.title, for: .normal)
             button.titleLabel?.font = .systemFont(ofSize: 13, weight: groupTitle != nil && index == 0 ? .semibold : .regular)
-            button.accessibilityLabel = items[index].isMasked
-                ? items[index].keyboardLabel + ". " + String(localized: "Press and hold field, AutoFill, Gari")
-                : items[index].keyboardLabel
+            button.accessibilityLabel = choice.detail.isMasked
+                ? choice.title + ". " + String(localized: "Press and hold field, AutoFill, Passwords, Ga·ri")
+                : choice.title
         }
         setNeedsLayout()
     }

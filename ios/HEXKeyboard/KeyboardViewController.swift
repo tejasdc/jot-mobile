@@ -1189,8 +1189,9 @@ final class KeyboardViewController: UIInputViewController {
         // Type as I speak's words come out first: the text goes in where and as it would without them.
         let liveContext = liveTyping.handOver()
         let context = JotAutofillPrivacy.blocksHostTextRetention ? editContext : (liveContext ?? editContext)
+        let formattingContext = liveContext?.before ?? textDocumentProxy.documentContextBeforeInput
         let insertion = TranscriptFormatter.insertionText(
-            for: jotDestinationFormatted(transcript, before: context.before),
+            for: jotDestinationFormatted(transcript, before: formattingContext),
             beforeContext: context.before,
             afterContext: context.after,
             isWord: dictationWordCheck()

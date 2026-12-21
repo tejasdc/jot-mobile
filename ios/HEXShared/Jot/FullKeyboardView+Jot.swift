@@ -78,8 +78,7 @@ extension FullKeyboardView {
             returnKey: engine.target.returnKeyType == .send ? "send" : engine.target.returnKeyType == .go ? "go" : "\(engine.target.returnKeyType?.rawValue ?? 0)",
             keyboardType: engine.target.keyboardType == .emailAddress ? "emailAddress" : engine.target.keyboardType == .URL ? "URL" : "\(engine.target.keyboardType?.rawValue ?? 0)",
             contentType: engine.target.textContentType?.rawValue ?? "",
-            before: JotAutofillPrivacy.blocksHostTextRetention
-                ? "" : engine.target.documentContextBeforeInput ?? ""
+            before: engine.target.documentContextBeforeInput ?? ""
         )
     }
 
