@@ -671,7 +671,7 @@ extension FullKeyboardEngine {
             changes.append(.init(from: fix.original, to: word, language: fixLanguage))
             if wasOwned { learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue) }
         }
-        recordCorrection(original: original, corrected: correctedPlain, ending: ending, changes: changes)
+        recordCorrection(original: original, corrected: correctedPlain, changes: changes, isOwned: wasOwned)
         retroactiveRepair.liveUndo = RetroactiveWordRepair.UndoUnit(
             wrong: revised.from, right: revised.to, next: word,
             restoredPlain: restoredPlain, correctedPlain: correctedPlain, ending: ending,
@@ -748,7 +748,7 @@ extension FullKeyboardEngine {
         )
         retroactiveRepair.unsuppress(wrong: unit.wrong, right: unit.right)
         recordCorrection(
-            original: unit.restoredPlain, corrected: unit.correctedPlain, ending: unit.ending,
+            original: unit.restoredPlain, corrected: unit.correctedPlain,
             changes: [.init(from: unit.wrong, to: unit.right, language: unit.language, isRetroactiveRevision: true)]
         )
         if var swiped = swipedWord, unit.ending.isEmpty {

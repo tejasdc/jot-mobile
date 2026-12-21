@@ -541,8 +541,13 @@ final class TypingLogger {
 
     nonisolated private static func safeUIFields(_ fields: [TypingLogField]) -> [TypingLogField] {
         fields.map { field in
-            guard case .string(let text) = field.value else { return field }
-            return TypingLogField(field.key, .string(redactNumericCharacters(in: JotAutofillPrivacy.redactCardNumbers(text))))
+            if field.key == "readings", case .array(let readings) = field.value {
+                return TypingLogField("readingLengths", .array(readings.map { reading in
+                    if case .string(let text) = reading { return .int(text.count) }
+                    return .null
+                }))
+            }
+            return TypingLogField(field.key, redactNumericCharacters(in: field.value))
         }
     }
 
