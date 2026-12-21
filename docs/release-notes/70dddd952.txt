@@ -1,0 +1,1 @@
+Autofill suggestions now show what a tap will type. For private details, the Fill panel shows where to find Ga·ri in the iOS AutoFill menu.
