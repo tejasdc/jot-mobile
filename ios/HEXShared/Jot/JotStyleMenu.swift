@@ -12,6 +12,7 @@ struct JotStyleMenu {
     /// Listen for this, or its undoing, for the selected word.
     var listenTitle: String?
     var onListen: (() -> Void)?
+    var onFill: (() -> Void)?
     var onUseApplePasswords: (() -> Void)?
     var destinationTitle: String?
     var onCycleDestination: (() -> Void)?
@@ -24,7 +25,7 @@ struct JotStyleMenu {
     }
 
     /// The first page holds only what is picked while dictating: Polished, My style, Verbatim
-    /// (and the chosen style, so its checkmark shows), Rewrite, the selection's rows, and More.
+    /// (and the chosen style, so its checkmark shows), Rewrite, the selection's rows, Fill, and More.
     /// `rows` are Hex's: a row for every style, then language, translation and Open Jot.
     func folded<View>(
         _ rows: [View], selected: DictationStyle, onMorePage: Bool,
@@ -39,8 +40,10 @@ struct JotStyleMenu {
         }
         let shown = first + (first.contains(selected) ? [] : [selected])
         let more = Row(title: String(localized: "More"), chevron: true, showsTopDivider: true) { show(.more) }
+        let fill = onFill.map { Row(title: String(localized: "Fill"), showsTopDivider: true, action: $0) }
         return shown.compactMap { style in styles.first { $0.0 == style }?.1 }
             + dictationRows.map(make)
+            + (fill.map { [make($0)] } ?? [])
             + [make(more)]
     }
 

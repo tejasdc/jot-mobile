@@ -55,7 +55,7 @@ only about conflicts that change what he gets. Check new screens for Ledger styl
 
 ## What differs from Hex
 
-- Settings › Autofill manages details used by the Fill and email chips. Private details use the iOS AutoFill provider and a separate, biometric Keychain group. See [Gari Autofill](docs/plans/2026-12-20-gari-autofill.md).
+- Settings › Autofill manages details for the Gari key’s hold menu › Fill and for field-matched suggestions. Private details use the iOS AutoFill provider and a separate, biometric Keychain group. See [Gari Autofill](docs/plans/2026-12-20-gari-autofill.md).
 - [The rebrand](scripts/rebrand-hex.py) applies Gari's name and Jot's signing identifiers
   and removes Hex feedback, Anomaly links, What's New content, research targets, and release tooling.
 - [The brand assets](docs/design/brand-assets.md): Gari's curled sheet and feather, in colour, is

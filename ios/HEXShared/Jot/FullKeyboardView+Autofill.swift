@@ -23,7 +23,7 @@ private final class JotAutofillKeyboardController {
     init(keyboard: FullKeyboardView) {
         self.keyboard = keyboard
         keyboard.stripView.addSubview(strip)
-        strip.onFill = { [weak self] in self?.openPanel() }
+        strip.onClearGroup = { [weak self] in self?.clearGroup() }
         strip.onChoose = { [weak self] choice in
             guard let self else { return }
             guard let form = choice.form else {
@@ -76,9 +76,14 @@ private final class JotAutofillKeyboardController {
                      compact: compact, reservesEmailSpace: emails && allowed)
     }
 
+    var canOpen: Bool {
+        guard let keyboard else { return false }
+        return panel == nil && keyboard.emojiPanel == nil && !keyboard.showsRecording
+            && keyboard.routedTarget.document.isSecureTextEntry != true
+    }
+
     func openPanel() {
-        guard let keyboard, panel == nil, keyboard.emojiPanel == nil,
-              !keyboard.showsRecording, keyboard.routedTarget.document.isSecureTextEntry != true else { return }
+        guard canOpen, let keyboard else { return }
         keyboard.engine.commitHangulComposition()
         keyboard.typingLog?.endSession(reason: "autofill_search")
         keyboard.engine.typingLog = nil
@@ -318,6 +323,8 @@ extension FullKeyboardView {
         return created
     }
 
+    var jotAutofillCanOpen: Bool { jotAutofillController.canOpen }
+    func jotAutofillOpen() { jotAutofillController.openPanel() }
     var jotAutofillIsOpen: Bool { jotAutofillController.isOpen }
     func jotAutofillRefreshStrip() { jotAutofillController.refreshStrip() }
     func jotAutofillLayout() { jotAutofillController.layout() }
@@ -330,10 +337,10 @@ extension FullKeyboardView {
 @MainActor
 private final class JotAutofillStripOverlay: UIView {
     var palette = FullKeyboardPalette(isDark: false) { didSet { applyPalette() } }
-    var onFill: (() -> Void)?
+    var onClearGroup: (() -> Void)?
     var onChoose: ((JotAutofillStripChoice) -> Void)?
     private var items: [JotAutofillStripChoice] = []
-    private let fill = UIButton(type: .system)
+    private let groupChip = UIButton(type: .system)
     private let choices = [UIButton(type: .system), UIButton(type: .system)]
     private var compact = false
     private var wantsToShow = false
@@ -343,8 +350,7 @@ private final class JotAutofillStripOverlay: UIView {
         super.init(frame: frame)
         backgroundColor = .clear
         var config = UIButton.Configuration.plain()
-        config.title = String(localized: "Fill")
-        config.image = UIImage(systemName: "rectangle.and.pencil.and.ellipsis",
+        config.image = UIImage(systemName: "xmark.circle",
                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
         config.titleLineBreakMode = .byTruncatingTail
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
@@ -354,9 +360,9 @@ private final class JotAutofillStripOverlay: UIView {
         }
         config.imagePadding = 2
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4)
-        fill.configuration = config
-        fill.addTarget(self, action: #selector(open), for: .touchUpInside)
-        addSubview(fill)
+        groupChip.configuration = config
+        groupChip.addTarget(self, action: #selector(clearGroup), for: .touchUpInside)
+        addSubview(groupChip)
         for (index, button) in choices.enumerated() {
             button.tag = index
             button.titleLabel?.font = .systemFont(ofSize: 13)
@@ -373,15 +379,16 @@ private final class JotAutofillStripOverlay: UIView {
     func update(items: [JotAutofillStripChoice], visible: Bool, groupTitle: String?, compact: Bool, reservesEmailSpace: Bool) {
         self.items = items
         self.compact = compact
-        let newInset: CGFloat = reservesEmailSpace ? 54 : 0
+        let newInset: CGFloat = reservesEmailSpace && groupTitle != nil ? 54 : 0
         if emailLeadingInset != newInset {
             emailLeadingInset = newInset
             superview?.setNeedsLayout()
         }
-        wantsToShow = visible
+        groupChip.isHidden = groupTitle == nil
+        wantsToShow = visible && (groupTitle != nil || !items.isEmpty)
         updateVisibility()
-        fill.configuration?.title = compact ? nil : groupTitle.map { "Fill · \($0)" } ?? String(localized: "Fill")
-        fill.accessibilityLabel = String(localized: "Fill")
+        groupChip.configuration?.title = compact ? nil : groupTitle
+        groupChip.accessibilityLabel = groupTitle.map { String(localized: "Clear group: \($0)") }
         for (index, button) in choices.enumerated() {
             guard index < items.count else { button.isHidden = true; continue }
             button.isHidden = false
@@ -398,24 +405,23 @@ private final class JotAutofillStripOverlay: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if compact {
-            fill.frame = CGRect(x: 4, y: 4, width: 46, height: max(0, bounds.height - 8))
+            groupChip.frame = CGRect(x: 4, y: 4, width: 46, height: max(0, bounds.height - 8))
             return
         }
-        guard let slots = (superview as? KeyboardStripView)?.slotFrames, slots.count >= 3 else {
-            fill.frame = CGRect(x: 4, y: 4, width: bounds.width / 3 - 8, height: bounds.height - 8)
-            for (index, button) in choices.enumerated() {
-                button.frame = CGRect(x: bounds.width * CGFloat(index + 1) / 3 + 2, y: 4,
-                                      width: bounds.width / 3 - 4, height: bounds.height - 8)
-            }
-            return
+        let stripSlots = (superview as? KeyboardStripView)?.slotFrames ?? []
+        let width = bounds.width / 3
+        let slots = stripSlots.count >= 3 ? stripSlots : (0..<3).map {
+            CGRect(x: CGFloat($0) * width, y: 0, width: width, height: bounds.height)
         }
-        fill.frame = slots[0].insetBy(dx: 5, dy: 4)
-        choices[0].frame = slots[1].insetBy(dx: 3, dy: 3)
-        choices[1].frame = slots[2].insetBy(dx: 3, dy: 3)
+        groupChip.frame = slots[0].insetBy(dx: 5, dy: 4)
+        let firstChoiceSlot = groupChip.isHidden ? 0 : 1
+        for (index, button) in choices.enumerated() {
+            button.frame = slots[firstChoiceSlot + index].insetBy(dx: 3, dy: 3)
+        }
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        if !fill.isHidden && fill.frame.contains(point) { return true }
+        if !groupChip.isHidden && groupChip.frame.contains(point) { return true }
         return choices.contains { !$0.isHidden && $0.frame.contains(point) }
     }
 
@@ -424,11 +430,11 @@ private final class JotAutofillStripOverlay: UIView {
     }
 
     private func applyPalette() {
-        fill.tintColor = palette.stripText
-        fill.configuration?.baseForegroundColor = palette.stripText
-        fill.configuration?.background.backgroundColor = palette.chipFill
-        fill.backgroundColor = palette.backdrop
-        fill.layer.cornerRadius = 10
+        groupChip.tintColor = palette.stripText
+        groupChip.configuration?.baseForegroundColor = palette.stripText
+        groupChip.configuration?.background.backgroundColor = palette.chipFill
+        groupChip.backgroundColor = palette.backdrop
+        groupChip.layer.cornerRadius = 10
         for button in choices {
             button.tintColor = palette.stripText
             button.backgroundColor = palette.backdrop
@@ -436,7 +442,7 @@ private final class JotAutofillStripOverlay: UIView {
         }
     }
 
-    @objc private func open() { onFill?() }
+    @objc private func clearGroup() { onClearGroup?() }
     @objc private func pick(_ sender: UIButton) {
         guard sender.tag < items.count else { return }
         onChoose?(items[sender.tag])

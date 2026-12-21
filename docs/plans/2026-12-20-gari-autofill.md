@@ -42,9 +42,7 @@ hint from Safari, his last name is two predictable taps away.
    WhenPasscodeSetThisDeviceOnly with biometryCurrentSet, read with a fresh Face ID each time. The keyboard
    holds only masked labels for them ("Amex ••1004"). Explicit access group on every keychain call; values
    never touch the clipboard, dictation records, typing logs, learning or the network.
-3. **Keyboard: Fill.** A Fill chip in a fixed place in the strip on every text field, plus up to two
-   suggestions ranked by: pinned details, strong content-type match, the open group's next item, prefix
-   match on what is typed, then his usage counts (stored per detail, never host text). Sensitive details
+3. **Keyboard: Fill.** Fill is on the first page of the Gari key’s hold menu, while the strip shows up to two relevant suggestions or the active group, whose title clears the tray. Sensitive details
    are never suggested automatically. Fill opens a panel in place of the keys with stable, pinnable
    places, a small suggestions area, and search typed into the panel (never into the field).
 4. **Groups as a tray, not a fixed order.** Choosing a group keeps its parts in the strip while he moves

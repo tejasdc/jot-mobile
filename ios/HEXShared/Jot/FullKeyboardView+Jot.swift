@@ -36,6 +36,10 @@ extension FullKeyboardView {
             onRewriteSelection: rewrite,
             listenTitle: listenTitle,
             onListen: listen,
+            onFill: jotAutofillCanOpen ? { [weak self] in
+                self?.dismissStyleMenu()
+                self?.jotAutofillOpen()
+            } : nil,
             onUseApplePasswords: { [weak self] in
                 self?.dismissStyleMenu()
                 self?.switchToApplePasswords()

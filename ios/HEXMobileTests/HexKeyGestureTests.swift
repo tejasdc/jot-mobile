@@ -87,18 +87,19 @@ final class HexKeyGestureTests: XCTestCase {
         let menu = HexStyleMenuView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
         var jot = JotStyleMenu()
         jot.onRewrite = {}
+        jot.onFill = {}
         jot.recentDictations = ["Hi"]
         menu.jotRows = jot
         func labels() -> [String] {
             func all(_ view: UIView) -> [UIView] { view.subviews + view.subviews.flatMap(all) }
             return all(menu).compactMap { ($0 as? UIControl)?.accessibilityLabel }
         }
-        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Rewrite", "More"])
+        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Rewrite", "Fill", "More"])
         menu.show(page: .more)
         XCTAssertEqual(labels(), ["Casual", "Notes", "History"])
         menu.style = .notes
         menu.show(page: .styles)
-        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Notes", "Rewrite", "More"])
+        XCTAssertEqual(labels(), ["Polished", "My style", "Verbatim", "Notes", "Rewrite", "Fill", "More"])
     }
 
     /// Lifting on the key closes the menu and picks nothing.
