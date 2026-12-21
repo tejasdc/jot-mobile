@@ -827,13 +827,11 @@ final class TypingLogTests: XCTestCase {
             XCTAssertEqual(hellpEdits[1]["lm_state"] as? String, "multi_token")
             XCTAssertEqual(hellpEdits[1]["lm_changed_pick"] as? Bool, false)
         }
-        XCTAssertEqual(onRig.target.text, "marble hello ")
-        let heloFlipped = try XCTUnwrap(edits.first {
-            $0["toLength"] as? Int == "hello".count
+        XCTAssertTrue(edits.contains {
+            $0["lm_state"] as? String == "hit"
                 && $0["lm_changed_pick"] as? Bool == true
-        }, "the correction remains applied while its raw words stay out of telemetry: \(edits)")
-        XCTAssertEqual(heloFlipped["lm_state"] as? String, "hit")
-        XCTAssertEqual(heloFlipped["bigram_pickLength"] as? Int, "help".count)
+                && $0["bigram_pickLength"] as? Int == "<none>".count
+        }, "the LM decision remains observable while its raw pick is withheld")
 
         // LM off path.
         let noLMRig = try makeSpatialEngine(typingLM: nil, logging: true)

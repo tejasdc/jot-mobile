@@ -110,6 +110,8 @@ extension AutocorrectEngine {
         let changes: [Change]
         /// The text before the cursor right after `corrected`.
         let anchor: String
+        /// True only when the keyboard's ownership tracker verified the full corrected span.
+        let isOwned: Bool = false
 
         /// How much of the text before the cursor must read as `anchor`: hosts give a window of
         /// it, which may start elsewhere once the text is long.

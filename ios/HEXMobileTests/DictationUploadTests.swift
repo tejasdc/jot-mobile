@@ -90,7 +90,10 @@ final class DictationUploadTests: XCTestCase {
             .first { $0.pathExtension == "json" })
         try JSONEncoder().encode(unsafe).write(to: recordFile, options: .atomic)
 
-        let upload = try Data(contentsOf: try XCTUnwrap(queue.file(for: item)))
+        XCTAssertNil(queue.file(for: item))
+        let retry = try XCTUnwrap(queue.pending().first)
+        XCTAssertGreaterThan(retry.revision, item.revision)
+        let upload = try Data(contentsOf: try XCTUnwrap(queue.file(for: retry)))
         XCTAssertFalse(String(decoding: upload, as: UTF8.self).contains("4111111111111111"))
         XCTAssertTrue(String(decoding: upload, as: UTF8.self).contains("ordinary words"))
     }

@@ -62,13 +62,10 @@ nonisolated struct DictationUploadQueue: Sendable {
     func file(for item: Item) -> URL? {
         switch item.piece {
         case .record:
-            // Upload files can outlive the build that created them. Rebuild from the sanitized
-            // record view and compare exact bytes before handing a cached body to URLSession.
-            // This prevents a pre-redaction body.json from bypassing DictationRecords' read view.
-            guard let record = records.record(item.id), let safeBody = body(record, revision: item.revision),
-                  let bodyURL = url(item.id, "body.json") else { return nil }
-            if (try? Data(contentsOf: bodyURL)) != safeBody, !write(safeBody, to: bodyURL) { return nil }
-            return bodyURL
+            // An older cached body may contain fields that the current view withholds.
+            // Reject changed bytes here; the next scan already issues a new revision for them.
+            guard matchesStored(item.id, revision: item.revision) else { return nil }
+            return url(item.id, "body.json")
         case .audio:
             guard let source = records.audio(item.id), let fitted = url(item.id, "fit.wav") else { return nil }
             // Kept until thnkr.ing has it, so a retry sends the same bytes.

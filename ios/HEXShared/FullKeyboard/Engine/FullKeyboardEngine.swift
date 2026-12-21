@@ -1244,11 +1244,12 @@ final class FullKeyboardEngine {
         defer { spaceDecodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000) }
         let before = typingContext ?? ""
         guard let token = AutocorrectEngine.currentToken(in: before) else { return false }
+        let undoneWasOwned = autocorrect.dismantledCorrection?.isOwned == true && ownsWord(token, before: before)
         if field.takesWords, target.autocorrectionType != .no,
            let undone = autocorrect.consumeDismantledRetype(beforeInput: before) {
             typingLog?.edit("autocorrect_undo", [TypingLogField("revertedVia", .string("retype"))])
             for change in undone {
-                if ownsWord(change.to, before: before) {
+                if undoneWasOwned {
                     learning?.record(.undone, typed: change.to, final: change.from, language: change.language?.rawValue)
                 }
             }
@@ -1343,7 +1344,10 @@ final class FullKeyboardEngine {
     func recordCorrection(original: String, corrected: String, ending: String, changes: [AutocorrectEngine.AppliedCorrection.Change]) {
         let before = typingContext ?? ""
         let anchor = before.range(of: corrected, options: .backwards).map { String(before[..<$0.upperBound]) } ?? before
-        autocorrect.recordAppliedCorrection(original: original, corrected: corrected, anchor: anchor, changes: changes)
+        autocorrect.recordAppliedCorrection(
+            original: original, corrected: corrected, anchor: anchor, changes: changes,
+            isOwned: ownsWord(corrected + ending, before: before) || ownsWord(corrected, before: before)
+        )
     }
 
     /// The taps of the word being typed when every letter came from a key, else nil.

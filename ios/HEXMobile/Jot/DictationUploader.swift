@@ -72,7 +72,10 @@ actor DictationUploader {
             var tries = 0
             sending: while true {
                 guard !Task.isCancelled, !(await Self.keyboardShown()) else { return false }
-                guard let file = queue.file(for: item) else { break }
+                guard let file = queue.file(for: item) else {
+                    if item.piece == .record { left = true }
+                    break
+                }
                 var request = URLRequest(url: Self.base
                     .appendingPathComponent(item.id.uuidString.lowercased())
                     .appendingPathComponent(item.piece.rawValue))
