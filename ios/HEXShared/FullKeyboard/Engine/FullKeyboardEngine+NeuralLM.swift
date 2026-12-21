@@ -245,7 +245,7 @@ extension FullKeyboardEngine {
             learning?.record(.autocorrected, typed: finished.text, final: replacement, language: language.rawValue)
         }
         recordCorrection(
-            original: finished.text + " " + (own?.original ?? word), corrected: correctedPlain, ending: ending,
+            original: finished.text + " " + (own?.original ?? word), corrected: correctedPlain,
             changes: [.init(from: finished.text, to: replacement, language: language, isRetroactiveRevision: true)] + (own?.changes ?? [])
         )
         let expectedBefore = prefixPlain + SmartPunctuation.plain(renderedCorrectedFull)

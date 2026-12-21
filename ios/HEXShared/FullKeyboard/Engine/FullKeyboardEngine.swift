@@ -1287,7 +1287,8 @@ final class FullKeyboardEngine {
             }
             noteOwnedReplacement(before: before, replaced: original, inserted: rendered, wasOwned: wasOwned)
             if wasOwned { learning?.record(.autocorrected, typed: token, final: merged, language: autocorrect.language.rawValue) }
-            recordCorrection(original: original, corrected: merged, ending: ending, changes: [.init(from: token, to: merged, language: autocorrect.language)])
+            recordCorrection(original: original, corrected: merged,
+                             changes: [.init(from: token, to: merged, language: autocorrect.language)], isOwned: wasOwned)
             swipedWord = nil
             return true
         }
@@ -1335,18 +1336,17 @@ final class FullKeyboardEngine {
         noteOwnedReplacement(before: before, replaced: fix.original, inserted: rendered, wasOwned: wasOwned)
         let changes: [AutocorrectEngine.AppliedCorrection.Change] = [.init(from: fix.original, to: word, language: fixLanguage)]
         if wasOwned { learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue) }
-        recordCorrection(original: fix.original, corrected: word, ending: ending, changes: changes)
+        recordCorrection(original: fix.original, corrected: word, changes: changes, isOwned: wasOwned)
         swipedWord = nil
         return true
     }
 
     /// Keeps the autocorrection just typed (`corrected` then `ending`) for the strip's revert.
-    func recordCorrection(original: String, corrected: String, ending: String, changes: [AutocorrectEngine.AppliedCorrection.Change]) {
+    func recordCorrection(original: String, corrected: String, changes: [AutocorrectEngine.AppliedCorrection.Change], isOwned: Bool = false) {
         let before = typingContext ?? ""
         let anchor = before.range(of: corrected, options: .backwards).map { String(before[..<$0.upperBound]) } ?? before
         autocorrect.recordAppliedCorrection(
-            original: original, corrected: corrected, anchor: anchor, changes: changes,
-            isOwned: ownsWord(corrected + ending, before: before) || ownsWord(corrected, before: before)
+            original: original, corrected: corrected, anchor: anchor, changes: changes, isOwned: isOwned
         )
     }
 
