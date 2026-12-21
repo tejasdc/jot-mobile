@@ -1,0 +1,1 @@
+A card number is now hidden from Gari's notes even when a year or another number sits right next to it.
