@@ -237,6 +237,7 @@ final class KeyboardStripView: UIView {
         self.clipboard = clipboard
         showsFullAccessHint = fullAccessHint
         self.notice = notice
+        jotAutofillUpdateVisibility()
 
         if fullAccessHint, fullAccessHintView == nil { _ = makeFullAccessHintView() }
         if let hint = fullAccessHintView { show(hint, fullAccessHint) }
@@ -344,6 +345,12 @@ final class KeyboardStripView: UIView {
         guard let clipboard, !showsUndo, statusText == nil, !showsFullAccessHint, notice == nil else { return false }
         if clipboard.leadsToAppleKeyboard || clipboard.jotCodeTitle != nil { return true }
         return currentSuggestions.isEmpty
+    }
+
+    /// Paste and verification offers have their own touch areas and VoiceOver controls.
+    var jotAllowsAutofillOverlay: Bool {
+        (clipboard == nil || clipboard?.jotOffersPasswords == true)
+            && !showsUndo && statusText == nil && !showsFullAccessHint && notice == nil
     }
 
     /// Email chips take the strip and Paste's place, unless Undo, a hint or a notice has it.

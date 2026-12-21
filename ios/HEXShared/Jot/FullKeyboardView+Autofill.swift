@@ -306,6 +306,7 @@ private final class JotAutofillStripOverlay: UIView {
     private let fill = UIButton(type: .system)
     private let choices = [UIButton(type: .system), UIButton(type: .system)]
     private var compact = false
+    private var wantsToShow = false
     private(set) var emailLeadingInset: CGFloat = 0
 
     override init(frame: CGRect) {
@@ -313,11 +314,17 @@ private final class JotAutofillStripOverlay: UIView {
         backgroundColor = .clear
         var config = UIButton.Configuration.plain()
         config.title = String(localized: "Fill")
-        config.image = UIImage(systemName: "rectangle.and.pencil.and.ellipsis")
+        config.image = UIImage(systemName: "rectangle.and.pencil.and.ellipsis",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
+        config.titleLineBreakMode = .byTruncatingTail
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 12, weight: .semibold)
+            return outgoing
+        }
         config.imagePadding = 2
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4)
         fill.configuration = config
-        fill.titleLabel?.font = .systemFont(ofSize: 12, weight: .semibold)
         fill.addTarget(self, action: #selector(open), for: .touchUpInside)
         addSubview(fill)
         for (index, button) in choices.enumerated() {
@@ -341,7 +348,8 @@ private final class JotAutofillStripOverlay: UIView {
             emailLeadingInset = newInset
             superview?.setNeedsLayout()
         }
-        isHidden = !visible
+        wantsToShow = visible
+        updateVisibility()
         fill.configuration?.title = compact ? nil : groupTitle.map { "Fill · \($0)" } ?? String(localized: "Fill")
         fill.accessibilityLabel = String(localized: "Fill")
         for (index, button) in choices.enumerated() {
@@ -380,6 +388,10 @@ private final class JotAutofillStripOverlay: UIView {
         return choices.contains { !$0.isHidden && $0.frame.contains(point) }
     }
 
+    func updateVisibility() {
+        isHidden = !wantsToShow || (superview as? KeyboardStripView)?.jotAllowsAutofillOverlay == false
+    }
+
     private func applyPalette() {
         fill.tintColor = palette.stripText
         fill.configuration?.baseForegroundColor = palette.stripText
@@ -403,5 +415,9 @@ private final class JotAutofillStripOverlay: UIView {
 extension KeyboardStripView {
     var jotAutofillEmailLeadingInset: CGFloat {
         subviews.compactMap { ($0 as? JotAutofillStripOverlay)?.emailLeadingInset }.first ?? 0
+    }
+
+    func jotAutofillUpdateVisibility() {
+        subviews.compactMap { $0 as? JotAutofillStripOverlay }.first?.updateVisibility()
     }
 }

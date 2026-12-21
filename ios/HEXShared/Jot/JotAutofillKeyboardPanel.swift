@@ -80,30 +80,30 @@ final class JotAutofillKeyboardPanel: UIView {
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
         scroll.contentOffset = .zero
         setNeedsLayout()
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
 
         if let openGroupID, !tray.isEmpty {
             addHeading(String(localized: "Group"))
-            for (index, detail) in tray.enumerated() { addDetail(detail, emphasized: index == 0) }
+            let matchedIDs = Set(details.map(\.id))
+            let visibleTray = needle.isEmpty ? tray : tray.filter { matchedIDs.contains($0.id) }
+            for (index, detail) in visibleTray.enumerated() { addDetail(detail, emphasized: index == 0) }
+            if visibleTray.isEmpty { addHeading(String(localized: "No saved details match")) }
             let clear = button(String(localized: "Close group")) { [weak self] in self?.onClearGroup?() }
             rows.addArrangedSubview(clear)
             return
         }
 
-        if !groups.isEmpty {
+        let visibleGroups = groups.filter { needle.isEmpty || $0.title.localizedLowercase.contains(needle) }
+        if !visibleGroups.isEmpty {
             addHeading(String(localized: "Places"))
-            for group in groups.sorted(by: { ($0.pinned ? 0 : 1, $0.title) < ($1.pinned ? 0 : 1, $1.title) }) {
+            for group in visibleGroups.sorted(by: { ($0.pinned ? 0 : 1, $0.title) < ($1.pinned ? 0 : 1, $1.title) }) {
                 rows.addArrangedSubview(button((group.pinned ? "★ " : "") + group.title) { [weak self] in self?.onPickGroup?(group) })
             }
         }
 
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
-        let matches = details.filter { detail in
-            needle.isEmpty || detail.keyboardLabel.localizedLowercase.contains(needle)
-                || detail.kind.rawValue.localizedLowercase.contains(needle)
-        }
         addHeading(needle.isEmpty ? String(localized: "Suggestions") : String(localized: "Matches"))
-        for detail in matches.prefix(12) { addDetail(detail) }
-        if matches.isEmpty { addHeading(String(localized: "No saved details match")) }
+        for detail in details.prefix(12) { addDetail(detail) }
+        if details.isEmpty { addHeading(String(localized: "No saved details match")) }
     }
 
     private func addHeading(_ text: String) {
@@ -121,7 +121,7 @@ final class JotAutofillKeyboardPanel: UIView {
             return
         }
         for form in JotAutofillForm.allCases where detail.value(for: form) != nil {
-            let label = "\(detail.keyboardLabel) · \(form.label)"
+            let label = detail.keyboardLabel == form.label ? form.label : "\(detail.keyboardLabel) · \(form.label)"
             let row = button(label) { [weak self] in self?.onPickDetail?(detail, form) }
             if emphasized { row.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold) }
             rows.addArrangedSubview(row)

@@ -28,7 +28,7 @@
  "HEXShared/FullKeyboard/Engine/SuggestionWorker.swift": 1,
  "HEXShared/FullKeyboard/HexKeyViews.swift": 32,
  "HEXShared/FullKeyboard/KeyboardClipboard.swift": 8,
- "HEXShared/FullKeyboard/KeyboardStripView.swift": 13,
+ "HEXShared/FullKeyboard/KeyboardStripView.swift": 14,
  "HEXShared/FullKeyboard/View/FullKeyboardView+FullAccess.swift": 2,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Recording.swift": 1,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Vocabulary.swift": 1,
