@@ -502,6 +502,7 @@ final class TypingLogTests: XCTestCase {
             TypingLogField("inserted", .string("4111111111111111")),
             TypingLogField("src", .string("key")),
         ])
+        logger.edit("autofill", [TypingLogField("inserted", .string("Jamie Quill"))])
         logger.dictation(source: "hex", resultID: nil, style: "as_spoken", stages: nil, delivered: "Dictated words stay available", inserted: "Dictated words stay available")
         logger.suggestionsChanged([KeyboardSuggestion(displayText: "ZX-7654321", replacement: "ZX-7654321", kind: .primary(autoReplace: false))])
         logger.endSession(reason: "test")
@@ -513,6 +514,7 @@ final class TypingLogTests: XCTestCase {
         XCTAssertFalse(raw.contains("host-after"))
         XCTAssertFalse(raw.contains("ZX-7654321"))
         XCTAssertFalse(raw.contains("4111111111111111"))
+        XCTAssertFalse(raw.contains("Jamie Quill"), "a filled saved detail keeps only its size")
         XCTAssertTrue(raw.contains("Gari typed Rivers"), "explicitly attributed keyboard context remains useful")
         XCTAssertTrue(raw.contains("Rivers"), "ordinary text inserted by Gari remains in the typing log")
         XCTAssertTrue(raw.contains("Dictated words stay available"), "dictation and its own inserted span remain in the log")

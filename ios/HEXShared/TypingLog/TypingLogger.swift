@@ -511,7 +511,8 @@ final class TypingLogger {
     nonisolated private static func safeEditFields(op: String, fields: [TypingLogField]) -> [TypingLogField] {
         let source = fields.first { $0.key == "src" }?.value
         let keyboardInsertion = source == .string("key") || source == .string("bar")
-        let ownInsertion = keyboardInsertion || op == "autofill"
+        // A Fill inserts a saved detail, not his typing: only its size is kept.
+        let ownInsertion = keyboardInsertion && op != "autofill"
         return fields.map { field in
             if ["before", "after", "deleted", "from", "typed", "raw", "text", "to", "replacement", "bigram_pick"].contains(field.key) {
                 switch field.value {
