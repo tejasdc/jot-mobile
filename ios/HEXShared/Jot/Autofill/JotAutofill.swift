@@ -521,7 +521,9 @@ struct JotAutofillStore {
                 let normalizedHint = hint.lowercased().filter { character in
                     character.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) }
                 }
-                let contentMatch = forms.keys.contains { form in form.contentTypeAliases.contains(normalizedHint) } && !hint.isEmpty
+                let contentMatch = !hint.isEmpty && forms.keys.contains { form in
+                    form.rawValue.lowercased() == normalizedHint || form.contentTypeAliases.contains(normalizedHint)
+                }
                 let prefixMatch = !prefix.isEmpty && forms.values.contains { $0.lowercased().hasPrefix(prefix) }
                 return [detail.pinned ? 1 : 0, contentMatch ? 1 : 0, detail.id == nextInGroup ? 1 : 0,
                         prefixMatch ? 1 : 0, detail.usageCount]

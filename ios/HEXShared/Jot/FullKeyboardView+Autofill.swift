@@ -21,11 +21,14 @@ private final class JotAutofillKeyboardController {
         strip.onChoose = { [weak self] detail in
             guard let self else { return }
             let type = self.keyboard?.routedTarget.document.textContentType
-            if detail.isMasked || (type == nil && detail.representations.count > 1) {
+            let forms = detail.representations
+            let hinted: JotAutofillForm? = Self.hintedForm(type).flatMap { forms[$0] == nil ? nil : $0 }
+            let single = forms.count == 1 ? forms.keys.first : nil
+            guard !detail.isMasked, let form = hinted ?? single else {
                 self.openPanel()
                 return
             }
-            self.insert(detail, form: self.preferredForm(for: detail, type: type))
+            self.insert(detail, form: form)
         }
     }
 
@@ -52,7 +55,7 @@ private final class JotAutofillKeyboardController {
             && keyboard.vocabularyOffer == nil && keyboard.jotNotice == nil
         let emails = !keyboard.stripView.jotEmails.addresses.isEmpty
         let compact = emails || keyboard.stripOffer != nil || keyboard.engine.selectionPresentation != nil
-        let type = target.textContentType?.rawValue
+        let type = Self.hintedForm(target.textContentType)?.rawValue
         let typed = target.documentContextBeforeInput ?? ""
         let items: [JotAutofillDetail]
         if let openGroupID {
@@ -204,6 +207,7 @@ private final class JotAutofillKeyboardController {
         guard !displayed.isMasked,
               let detail = store.details().first(where: { $0.id == displayed.id && !$0.isMasked }) else { return }
         keyboard.routedTarget.query = nil
+        keyboard.engine.commitHangulComposition()
         // Re-read selection and both sides immediately before insertion. The text proxy replaces
         // only its current selection; an explicit choice at any other cursor inserts without deleting.
         let target = keyboard.routedTarget.document
@@ -220,7 +224,6 @@ private final class JotAutofillKeyboardController {
         keyboard.typingLog?.endSession(reason: "autofill_insert")
         keyboard.engine.typingLog = nil
         JotCodes.shared.willType?()
-        keyboard.engine.commitHangulComposition()
         keyboard.engine.forgetTextAroundKeys()
         guard JotAutofillPrivacy.protectBeforeFill() else {
             closePanel()
@@ -240,38 +243,22 @@ private final class JotAutofillKeyboardController {
         keyboard.onTextEdit?()
     }
 
-    private func preferredForm(for detail: JotAutofillDetail, type: UITextContentType?) -> JotAutofillForm {
-        let hinted: JotAutofillForm? = switch type?.rawValue {
-        case "givenName": .firstName
-        case "middleName": .middleName
-        case "familyName": .lastName
-        case "name": .fullName
-        case "emailAddress": .email
-        case "telephoneNumber": .internationalPhone
-        case "streetAddressLine1": .street
-        case "streetAddressLine2": .unit
-        case "addressCity": .city
-        case "addressState": .state
-        case "postalCode": .postalCode
-        case "birthdate": .birthISO
+    private static func hintedForm(_ type: UITextContentType?) -> JotAutofillForm? {
+        guard let type else { return nil }
+        return switch type {
+        case .givenName: .firstName
+        case .middleName: .middleName
+        case .familyName: .lastName
+        case .name: .fullName
+        case .emailAddress: .email
+        case .telephoneNumber: .internationalPhone
+        case .streetAddressLine1: .street
+        case .streetAddressLine2: .unit
+        case .addressCity: .city
+        case .addressState: .state
+        case .postalCode: .postalCode
         default: nil
         }
-        if let hinted, detail.value(for: hinted) != nil { return hinted }
-        let preferred: JotAutofillForm = switch detail.kind {
-        case .person: .fullName
-        case .email: .email
-        case .phone: .internationalPhone
-        case .address: .fullAddress
-        case .birthDate: .birthMMDDYYYY
-        case .loyaltyNumber: .loyaltyNumber
-        case .travellerNumber: .travellerNumber
-        case .reservationCode: .reservationCode
-        case .snippet: .snippet
-        case .card: .cardholderName
-        case .passport: .passportNumber
-        }
-        return detail.value(for: preferred) == nil
-            ? (JotAutofillForm.allCases.first { detail.value(for: $0) != nil } ?? preferred) : preferred
     }
 }
 
