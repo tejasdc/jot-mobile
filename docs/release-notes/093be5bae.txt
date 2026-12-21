@@ -1,0 +1,1 @@
+In the typing log, a filled detail is now kept only as its length.
