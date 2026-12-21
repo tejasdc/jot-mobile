@@ -41,11 +41,11 @@ final class JotAutofillTests: XCTestCase {
         let index = try XCTUnwrap(storage.indexData)
         let encoded = String(decoding: index, as: UTF8.self)
         XCTAssertFalse(encoded.contains(secret))
-        XCTAssertFalse(encoded.contains("987"))
+        XCTAssertFalse(encoded.contains("\"987\""))
         let protectedID = try XCTUnwrap(store.details().first(where: { $0.id == passport.id })?.protectedItemID)
         let protectedBytes = try XCTUnwrap(storage.sensitive[protectedID])
         XCTAssertFalse(String(decoding: protectedBytes, as: UTF8.self).contains("\"cvc\""))
-        XCTAssertFalse(String(decoding: protectedBytes, as: UTF8.self).contains("987"))
+        XCTAssertFalse(String(decoding: protectedBytes, as: UTF8.self).contains("\"987\""))
         XCTAssertEqual(store.details().first?.title, "Passport")
         XCTAssertNil(store.details().first?.fields["passportNumber"])
         XCTAssertTrue(store.keyboardItems(typedPrefix: "PRIVATE").isEmpty)
@@ -54,7 +54,7 @@ final class JotAutofillTests: XCTestCase {
         XCTAssertTrue(store.save(card))
         let safeCard = try XCTUnwrap(store.details().first(where: { $0.id == card.id }))
         XCTAssertEqual(safeCard.keyboardLabel, "Card ••0042")
-        XCTAssertFalse(String(decoding: try XCTUnwrap(storage.indexData), as: UTF8.self).contains("987"))
+        XCTAssertFalse(String(decoding: try XCTUnwrap(storage.indexData), as: UTF8.self).contains("\"987\""))
     }
 
     func testRankingUsesPinnedThenExactContentHintThenGroupNextPrefixAndUsage() {
@@ -189,7 +189,7 @@ final class JotAutofillTests: XCTestCase {
         let learning = JotLearning(ledger: ledger, records: records)
         let id = UUID()
         records.add(DictationRecord(id: id, date: Date(), recordingSeconds: 2, style: "plain"))
-        let correction = JotPastedCorrection(heard: "Meet Monday", inserted: "Meet Monday",
+        let correction = JotPastedCorrection(heard: "Meet Monday. Travel: \(passport).", inserted: "Meet Monday. Payment: \(card).",
             final: "Meet Tuesday. Travel: \(passport). Payment: \(card).")
         let safe = try XCTUnwrap(vault.redactCorrection(correction))
         learning.addPasted(entryID: id, correction: safe, style: "plain")

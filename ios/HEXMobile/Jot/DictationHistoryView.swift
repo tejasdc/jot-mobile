@@ -266,8 +266,15 @@ private struct CorrectionView: View {
 
     private func teach() {
         let correction = JotPastedCorrection(heard: entry.original, inserted: entry.text, final: corrected)
+        let authentication = JotAutofillCorrectionAuthentication()
         teaching = Task {
-            let redacted = await Task.detached { JotAutofillStore().redactCorrection(correction) }.value
+            let redacted = await withTaskCancellationHandler {
+                await Task.detached {
+                    JotAutofillStore(correctionAuthentication: authentication).redactCorrection(correction)
+                }.value
+            } onCancel: {
+                authentication.invalidate()
+            }
             guard !Task.isCancelled else { return }
             teaching = nil
             guard let redacted else {

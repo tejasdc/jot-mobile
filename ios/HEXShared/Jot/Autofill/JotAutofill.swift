@@ -228,6 +228,11 @@ struct JotAutofillStore {
     init() {
         self.init(storage: JotAutofillKeychain())
     }
+    #if JOT_AUTOFILL_SENSITIVE
+    init(correctionAuthentication: JotAutofillCorrectionAuthentication) {
+        self.init(storage: JotAutofillKeychain(correctionAuthentication: correctionAuthentication))
+    }
+    #endif
     #endif
 
     /// Safe catalog: private records contain a display label only, never their form values.
@@ -368,6 +373,7 @@ struct JotAutofillStore {
         for payload in payloads {
             guard let detail = try? JSONDecoder().decode(JotAutofillDetail.self, from: payload), detail.isPrivate else { return nil }
             privateValues.formUnion(detail.fields.values)
+            if detail.title != detail.kind.defaultTitle { privateValues.insert(detail.title) }
             privateValues.formUnion(JotAutofillForm.allCases.compactMap { JotAutofillDetail.makeSensitiveValue(detail, form: $0) })
         }
         guard privateItems() == ids else { return nil }
@@ -611,8 +617,26 @@ enum JotAutofillKeychainGroups {
     private static let prefix = Bundle.main.object(forInfoDictionaryKey: "JotAutofillKeychainPrefix") as? String ?? ""
 }
 
+#if JOT_AUTOFILL_SENSITIVE
+/// One background reader owns the context. The UI may only invalidate it to interrupt that read.
+final class JotAutofillCorrectionAuthentication: @unchecked Sendable {
+    fileprivate let context = LAContext()
+
+    init() { context.localizedReason = "Check this correction for private Autofill details" }
+
+    func invalidate() { context.invalidate() }
+}
+#endif
+
 struct JotAutofillKeychain: JotAutofillStorage {
     private let indexService = "com.jot.mobile.Jot.autofill.index"
+    #if JOT_AUTOFILL_SENSITIVE
+    private let correctionAuthentication: JotAutofillCorrectionAuthentication?
+
+    init(correctionAuthentication: JotAutofillCorrectionAuthentication? = nil) {
+        self.correctionAuthentication = correctionAuthentication
+    }
+    #endif
     private func query(group: String, service: String, account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrAccessGroup as String: group,
          kSecAttrService as String: service, kSecAttrAccount as String: account]
@@ -674,8 +698,8 @@ struct JotAutofillKeychain: JotAutofillStorage {
     }
     func readSensitive(ids: [UUID], reason: String) -> [Data]? {
         guard !ids.isEmpty else { return [] }
-        let context = LAContext()
-        context.localizedReason = reason
+        let context = correctionAuthentication?.context ?? LAContext()
+        if correctionAuthentication == nil { context.localizedReason = reason }
         defer { context.invalidate() }
         var values: [Data] = []
         for id in ids {
