@@ -176,6 +176,30 @@ struct JotAutofillInsertionPlan: Equatable, Sendable {
     let replacesSelection: Bool
 }
 
+/// The text box as iOS describes it to a keyboard: `UIKeyboardType`, `UIReturnKeyType` (raw values) and
+/// `UITextContentType`. A keyboard sees no label, placeholder, app or site, so this is all there is.
+struct JotAutofillBox: Equatable, Sendable {
+    var keyboardType: Int
+    var returnKey: Int
+    var contentType: String
+
+    init(keyboardType: Int = 0, returnKey: Int = 0, contentType: String = "") {
+        self.keyboardType = keyboardType
+        self.returnKey = returnKey
+        self.contentType = contentType
+    }
+
+    /// Boxes with the same settings count as the same kind of box.
+    var signature: String { "\(keyboardType)|\(returnKey)|\(contentType)" }
+
+    /// Search, web address and message boxes: a saved detail is never suggested there unless iOS
+    /// says the box wants it. Keyboard types URL 3, twitter 9, webSearch 10; return keys google 2,
+    /// join 3, route 5, search 6, send 7, yahoo 8.
+    var isQueryOrMessage: Bool {
+        [3, 9, 10].contains(keyboardType) || [2, 3, 5, 6, 7, 8].contains(returnKey)
+    }
+}
+
 /// Keychain-independent seam for deterministic domain tests.
 protocol JotAutofillStorage {
     func readIndex() -> JotAutofillIndexRead
@@ -186,6 +210,9 @@ protocol JotAutofillStorage {
     func readUsage(id: UUID) -> Int
     func writeUsage(_ count: Int, id: UUID) -> Bool
     func deleteUsage(id: UUID)
+    /// Kinds of box (`JotAutofillBox.signature`) each detail has been filled into.
+    func readBoxes(id: UUID) -> Set<String>
+    func writeBoxes(_ boxes: Set<String>, id: UUID) -> Bool
     func clearLegacyExternalInsertion() -> Bool
     #if JOT_AUTOFILL_SENSITIVE
     func readSensitive(ids: [UUID], reason: String) -> [Data]?
@@ -331,6 +358,7 @@ struct JotAutofillStore {
         guard writeIndex(index) else { return false }
         if let protectedID { storage.deleteSensitive(id: protectedID) }
         storage.deleteUsage(id: id)
+        _ = storage.writeBoxes([], id: id)
         return true
     }
 
@@ -401,10 +429,11 @@ struct JotAutofillStore {
     #endif
 
     /// The keyboard gets ordinary values and private labels only; private values never rank.
-    func keyboardItems(contentType: String? = nil, typedPrefix: String = "", openGroupID: UUID? = nil, limit: Int = 2) -> [JotAutofillDetail] {
+    func keyboardItems(contentType: String? = nil, typedPrefix: String = "", openGroupID: UUID? = nil,
+                       box: JotAutofillBox = JotAutofillBox(), limit: Int = 2) -> [JotAutofillDetail] {
         let nextInGroup = openGroupID.flatMap { nextGroupDetail(groupID: $0)?.id }
         return Self.rank(keyboardCandidates(), contentType: contentType, typedPrefix: typedPrefix,
-                         nextInGroup: nextInGroup, limit: limit)
+                         nextInGroup: nextInGroup, box: box, usedIn: { storage.readBoxes(id: $0) }, limit: limit)
     }
 
     func keyboardCandidates() -> [JotAutofillDetail] {
@@ -433,9 +462,15 @@ struct JotAutofillStore {
     /// group naturally through per-detail counts without storing host-field history.
     func nextGroupDetail(groupID: UUID) -> JotAutofillDetail? { groupTray(groupID: groupID).first }
 
+    func boxes(id: UUID) -> Set<String> { storage.readBoxes(id: id) }
+
     @discardableResult
-    func recordUse(id: UUID) -> Bool {
-        storage.writeUsage(storage.readUsage(id: id) + 1, id: id)
+    func recordUse(id: UUID, box: JotAutofillBox? = nil) -> Bool {
+        if let box, !box.isQueryOrMessage {
+            var boxes = storage.readBoxes(id: id)
+            if boxes.insert(box.signature).inserted { _ = storage.writeBoxes(boxes, id: id) }
+        }
+        return storage.writeUsage(storage.readUsage(id: id) + 1, id: id)
     }
 
     /// Must be called immediately before insertion with freshly-read proxy text/selection.
@@ -539,21 +574,37 @@ struct JotAutofillStore {
         }
     }
 
+    /// Suggestions beside Fill. A detail is suggested only with a reason the box wants it: iOS names
+    /// what the box wants, it is the open group's next part, he has typed its first two letters, or he
+    /// filled it into this kind of box before. Search, web address and message boxes get suggestions
+    /// only when iOS names what they want. Pinning and usage order suggestions but never add one:
+    /// before Dec 21 they did, and his address and name showed in a browser's search box.
     static func rank(_ details: [JotAutofillDetail], contentType: String?, typedPrefix: String,
-                             nextInGroup: UUID?, limit: Int) -> [JotAutofillDetail] {
+                     nextInGroup: UUID?, box: JotAutofillBox = JotAutofillBox(),
+                     usedIn: (UUID) -> Set<String> = { _ in [] }, limit: Int) -> [JotAutofillDetail] {
         let hint = contentType?.lowercased() ?? ""
         let prefix = typedPrefix.lowercased()
-        return details.filter { !$0.isPrivate }.sorted { lhs, rhs in
+        let trimmedPrefix = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedHint = hint.filter { character in
+            character.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) }
+        }
+        func hinted(_ detail: JotAutofillDetail) -> Bool {
+            !normalizedHint.isEmpty && detail.representations.keys.contains { form in
+                form.rawValue.lowercased() == normalizedHint || form.contentTypeAliases.contains(normalizedHint)
+            }
+        }
+        func fits(_ detail: JotAutofillDetail) -> Bool {
+            if hinted(detail) || detail.id == nextInGroup { return true }
+            if box.isQueryOrMessage { return false }
+            if trimmedPrefix.count >= 2, detail.representations.values.contains(where: { $0.lowercased().hasPrefix(prefix) }) {
+                return true
+            }
+            return usedIn(detail.id).contains(box.signature)
+        }
+        return details.filter { !$0.isPrivate && fits($0) }.sorted { lhs, rhs in
             func score(_ detail: JotAutofillDetail) -> [Int] {
-                let forms = detail.representations
-                let normalizedHint = hint.lowercased().filter { character in
-                    character.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) }
-                }
-                let contentMatch = !hint.isEmpty && forms.keys.contains { form in
-                    form.rawValue.lowercased() == normalizedHint || form.contentTypeAliases.contains(normalizedHint)
-                }
-                let prefixMatch = !prefix.isEmpty && forms.values.contains { $0.lowercased().hasPrefix(prefix) }
-                return [detail.pinned ? 1 : 0, contentMatch ? 1 : 0, detail.id == nextInGroup ? 1 : 0,
+                let prefixMatch = !prefix.isEmpty && detail.representations.values.contains { $0.lowercased().hasPrefix(prefix) }
+                return [detail.pinned ? 1 : 0, hinted(detail) ? 1 : 0, detail.id == nextInGroup ? 1 : 0,
                         prefixMatch ? 1 : 0, detail.usageCount]
             }
             let left = score(lhs), right = score(rhs)
@@ -685,6 +736,32 @@ struct JotAutofillKeychain: JotAutofillStorage {
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
     func deleteUsage(id: UUID) { SecItemDelete(usageQuery(id) as CFDictionary) }
+    private func boxesQuery(_ id: UUID) -> [String: Any] {
+        query(group: JotAutofillKeychainGroups.everyday, service: "com.jot.mobile.Jot.autofill.boxes", account: id.uuidString)
+    }
+    func readBoxes(id: UUID) -> Set<String> {
+        var request = boxesQuery(id)
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data, let boxes = try? JSONDecoder().decode(Set<String>.self, from: data) else { return [] }
+        return boxes
+    }
+    func writeBoxes(_ boxes: Set<String>, id: UUID) -> Bool {
+        let request = boxesQuery(id)
+        guard !boxes.isEmpty else {
+            let status = SecItemDelete(request as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        guard let data = try? JSONEncoder().encode(boxes) else { return false }
+        let status = SecItemUpdate(request as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return true }
+        guard status == errSecItemNotFound else { return false }
+        var item = request
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
     func clearLegacyExternalInsertion() -> Bool {
         let request = query(group: JotAutofillKeychainGroups.everyday, service: "com.jot.mobile.Jot.autofill.provider-insertion", account: "latest")
         let status = SecItemDelete(request as CFDictionary)

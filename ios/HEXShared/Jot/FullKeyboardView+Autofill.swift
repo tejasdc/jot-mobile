@@ -179,7 +179,16 @@ private final class JotAutofillKeyboardController {
         let values = candidates ?? store.keyboardCandidates()
         candidates = values
         return JotAutofillStore.rank(values, contentType: contentType, typedPrefix: prefix,
-                                     nextInGroup: nil, limit: 2)
+                                     nextInGroup: nil, box: currentBox, usedIn: { [store] in store.boxes(id: $0) },
+                                     limit: 2)
+    }
+
+    /// The box as iOS describes it to the keyboard.
+    private var currentBox: JotAutofillBox {
+        let target = keyboard?.routedTarget.document
+        return JotAutofillBox(keyboardType: target?.keyboardType?.rawValue ?? 0,
+                              returnKey: target?.returnKeyType?.rawValue ?? 0,
+                              contentType: target?.textContentType?.rawValue ?? "")
     }
 
     private func chooseGroup(_ group: JotAutofillGroup) {
@@ -236,7 +245,7 @@ private final class JotAutofillKeyboardController {
         keyboard.engine.forgetTextAroundKeys()
         target.insertText(plan.text)
         keyboard.typingLog?.edit("autofill", [TypingLogField("inserted", .string(plan.text))])
-        store.recordUse(id: detail.id)
+        store.recordUse(id: detail.id, box: currentBox)
         if let openGroupID { openGroupDetails = store.groupTray(groupID: openGroupID) }
         candidates = nil
         cachedDetails = nil

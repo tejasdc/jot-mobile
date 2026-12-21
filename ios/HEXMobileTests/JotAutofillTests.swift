@@ -66,14 +66,42 @@ final class JotAutofillTests: XCTestCase {
         XCTAssertTrue(store.save(email)); XCTAssertTrue(store.save(first)); XCTAssertTrue(store.save(last))
         let group = JotAutofillGroup(title: "Trip", detailIDs: [last.id])
         XCTAssertTrue(store.save(group))
-        XCTAssertEqual(store.keyboardItems(contentType: "emailAddress", limit: 3).first?.id, first.id)
-        XCTAssertEqual(store.keyboardItems(contentType: "username", limit: 3).first?.id, first.id)
-        XCTAssertEqual(store.keyboardItems(typedPrefix: "Pa", openGroupID: group.id, limit: 3).first?.id, first.id)
+        // Only details with a reason to fit are suggested; pinning and usage only order them.
+        XCTAssertEqual(store.keyboardItems(contentType: "emailAddress", limit: 3).map(\.id), [email.id])
+        XCTAssertEqual(store.keyboardItems(contentType: "username", limit: 3).map(\.id), [])
+        XCTAssertEqual(store.keyboardItems(typedPrefix: "Pa", openGroupID: group.id, limit: 3).map(\.id), [last.id])
         XCTAssertEqual(store.groupTray(groupID: group.id).map(\.id), [last.id])
         var edited = last
         edited.groupIDs.insert(group.id)
         XCTAssertTrue(store.save(edited))
         XCTAssertEqual(store.groupTray(groupID: group.id).map(\.id), [last.id])
+    }
+
+    func testSuggestionsNeedAReasonAndNeverFillSearchOrMessageBoxes() {
+        let storage = TestAutofillStorage()
+        let store = JotAutofillStore(storage: storage)
+        let address = JotAutofillDetail(kind: .address, fields: ["street": "201 E 21st St", "postalCode": "10010"],
+                                        title: "Home", pinned: true, usageCount: 12)
+        let person = JotAutofillDetail(kind: .person, fields: ["first": "Ari", "last": "Rivers"], title: "Me", usageCount: 30)
+        XCTAssertTrue(store.save(address)); XCTAssertTrue(store.save(person))
+        let addressBar = JotAutofillBox(keyboardType: 10, returnKey: 1)   // webSearch keyboard, Go
+        let searchField = JotAutofillBox(keyboardType: 0, returnKey: 6)   // type=search
+        let chat = JotAutofillBox(keyboardType: 0, returnKey: 7)          // Send
+        let form = JotAutofillBox(keyboardType: 0, returnKey: 4)          // Next, no content type
+        // The Dec 21 screenshot: his address and name in a browser's search box.
+        XCTAssertTrue(store.keyboardItems(box: addressBar).isEmpty)
+        XCTAssertTrue(store.keyboardItems(typedPrefix: "Ri", box: searchField).isEmpty, "typing in a search box suggests nothing")
+        XCTAssertTrue(store.keyboardItems(box: chat).isEmpty)
+        XCTAssertTrue(store.keyboardItems(box: form).isEmpty, "pinned and often-used details alone are no reason")
+        XCTAssertEqual(store.keyboardItems(typedPrefix: "Ri", box: form).map(\.id), [person.id])
+        XCTAssertEqual(store.keyboardItems(contentType: "familyName", box: form).map(\.id), [person.id])
+        // Filling a detail into a kind of box makes it a suggestion in that kind of box afterwards,
+        // but never teaches search or message boxes.
+        XCTAssertTrue(store.recordUse(id: address.id, box: form))
+        XCTAssertTrue(store.recordUse(id: person.id, box: addressBar))
+        XCTAssertEqual(store.keyboardItems(box: form).map(\.id), [address.id])
+        XCTAssertTrue(store.keyboardItems(box: addressBar).isEmpty)
+        XCTAssertTrue(store.keyboardItems(box: JotAutofillBox(keyboardType: 7, returnKey: 4)).isEmpty, "a different kind of box")
     }
 
     func testInsertionRechecksCurrentContextRules() {
@@ -244,6 +272,7 @@ private final class TestAutofillStorage: JotAutofillStorage {
     var indexData: Data?
     var sensitive: [UUID: Data] = [:]
     var usage: [UUID: Int] = [:]
+    var boxes: [UUID: Set<String>] = [:]
     var marker: Bool?
     var clearLegacyMarkerCalls = 0
     var failNextIndexWrite = false
@@ -269,6 +298,8 @@ private final class TestAutofillStorage: JotAutofillStorage {
     func readUsage(id: UUID) -> Int { usage[id, default: 0] }
     func writeUsage(_ count: Int, id: UUID) -> Bool { usage[id] = count; return true }
     func deleteUsage(id: UUID) { usage.removeValue(forKey: id) }
+    func readBoxes(id: UUID) -> Set<String> { boxes[id, default: []] }
+    func writeBoxes(_ value: Set<String>, id: UUID) -> Bool { boxes[id] = value; return true }
     func clearLegacyExternalInsertion() -> Bool {
         clearLegacyMarkerCalls += 1
         marker = nil
