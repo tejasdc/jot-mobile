@@ -1,0 +1,1 @@
+History once again lets you paste a corrected dictation and tap Teach Gari. Gari checks private Autofill details and withholds them and card numbers before saving what it learned.
