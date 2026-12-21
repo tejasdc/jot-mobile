@@ -103,6 +103,7 @@ manifest="$out/testflight/$build.json"
 }
 export ASC_KEY_ID="$key_id" ASC_ISSUER_ID="$issuer" ASC_KEY_PATH="$key"
 if [[ -z "$publish_prepared" ]]; then
+"$python" "$repo/scripts/testflight-autofill-signing.py"
 note_args=()
 if [[ -n "${TESTFLIGHT_BASE_REVISION:-}" ]]; then
   note_args+=(--base "$TESTFLIGHT_BASE_REVISION")

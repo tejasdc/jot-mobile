@@ -14,6 +14,7 @@ struct HEXMobileApp: App {
 
     init() {
         DictationHistory().importOldJotHistory()
+        JotAutofillStore().migrateLegacyEmails(defaults: KeyboardBridge.sharedDefaults)
         DictationUploader.start()
         TypingLogSettings().turnOffOnce()
         #if DEBUG

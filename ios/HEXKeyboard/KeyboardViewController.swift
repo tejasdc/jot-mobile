@@ -164,6 +164,7 @@ final class KeyboardViewController: UIInputViewController {
         fullKeyboard?.prepareForField()
         isShown = true
         Self.onScreen.appeared(keyboardID, in: currentDocument)
+        adoptSystemAutofillPrivacy()
         updateBackdrop()
         beginTypingLogSession(trigger: "appear")
         syncFromBridge(animated: false)
@@ -360,6 +361,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        adoptSystemAutofillPrivacy()
         if isShown || isRetired { Self.onScreen.moved(keyboardID, to: currentDocument) }
         updateKeyboardTraits()
         followTypingLogField()
@@ -378,15 +380,23 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Record typing logs
 
+    private func adoptSystemAutofillPrivacy() {
+        guard JotAutofillPrivacy.blocksHostTextRetention else { return }
+        dictationEdits.finish(nil)
+        endTypingLogSession(reason: "autofill", settleDictation: nil)
+    }
+
     /// Starts a session for the field the keyboard is in, while the experiment is on. A
     /// field that must not be logged gets a `skipped` line and nothing else.
     private func beginTypingLogSession(trigger: String) {
+        guard !JotAutofillPrivacy.blocksHostTextRetention else { return }
         guard let log = TypingLogger.sharedIfEnabled() else {
             typingLog = nil
             TypingLogger.observeTypingModel(nil, on: .shared)
             return
         }
         typingLog = log
+        log.allowsRecording = { !JotAutofillPrivacy.blocksHostTextRetention }
         log.contextSource = { [weak self] in
             self?.typingLogContext ?? TypingLogContext(before: nil, after: nil, hasText: false)
         }
@@ -465,7 +475,10 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var typingLogContext: TypingLogContext {
-        TypingLogContext(
+        if JotAutofillPrivacy.blocksHostTextRetention {
+            return TypingLogContext(before: nil, after: nil, hasText: textDocumentProxy.hasText)
+        }
+        return TypingLogContext(
             before: textDocumentProxy.documentContextBeforeInput,
             after: textDocumentProxy.documentContextAfterInput,
             hasText: textDocumentProxy.hasText
@@ -526,14 +539,17 @@ final class KeyboardViewController: UIInputViewController {
     /// Dictations are followed only while Learn how I type is on, in text and web search
     /// fields that allow autocorrect.
     private var learnsFromDictation: Bool {
-        guard TypingJournalSettings().isEnabled,
+        guard !JotAutofillPrivacy.blocksHostTextRetention, TypingJournalSettings().isEnabled,
               case .keys(let kind, _) = KeyboardFieldRouting.route(for: textDocumentProxy.keyboardType)
         else { return false }
         return TypingJournal.allows(field: kind, target: documentTarget)
     }
 
     private var editContext: DictationEditTracker.Context {
-        DictationEditTracker.Context(
+        if JotAutofillPrivacy.blocksHostTextRetention {
+            return .init(before: nil, after: nil, hasText: textDocumentProxy.hasText, document: currentDocument)
+        }
+        return DictationEditTracker.Context(
             before: textDocumentProxy.documentContextBeforeInput,
             after: textDocumentProxy.documentContextAfterInput,
             hasText: textDocumentProxy.hasText,
@@ -543,6 +559,11 @@ final class KeyboardViewController: UIInputViewController {
 
     private func observeDictationEdits(fromKeys: Bool) {
         guard dictationEdits.isTracking || logDictationEdits.isTracking else { return }
+        guard !JotAutofillPrivacy.blocksHostTextRetention else {
+            dictationEdits.finish(nil)
+            logDictationEdits.finish(nil)
+            return
+        }
         let context = editContext
         if logDictationEdits.isTracking { logDictationEdits.observe(context, fromKeys: fromKeys) }
         if dictationEdits.isTracking { dictationEdits.observe(context, fromKeys: fromKeys) }
@@ -1166,7 +1187,8 @@ final class KeyboardViewController: UIInputViewController {
         fullKeyboard?.engine.commitHangulComposition()
         fullKeyboard?.applyPendingSelectionDictation()
         // Type as I speak's words come out first: the text goes in where and as it would without them.
-        let context = liveTyping.handOver() ?? editContext
+        let liveContext = liveTyping.handOver()
+        let context = JotAutofillPrivacy.blocksHostTextRetention ? editContext : (liveContext ?? editContext)
         let insertion = TranscriptFormatter.insertionText(
             for: jotDestinationFormatted(transcript, before: context.before),
             beforeContext: context.before,

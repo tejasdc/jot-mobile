@@ -6,6 +6,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$repo/scripts/hex-footprint.py" check
+python3 "$repo/scripts/testflight-autofill-signing.py" --entitlements-only
 work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
 # This run owns its scratch folder and removes it however the run ends, passing or failing.
 # The container writes as another user on some machines, so a container clears what the host
@@ -40,7 +41,7 @@ ios="$repo/ios/HEXShared"
 
 # The list scripts/writer-bench.py compiles too.
 (cd "$repo" && cp $(cat scripts/pipeline-sources.txt) "$src/")
-cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$repo/ios/HEXMobileTests/JotCodeStoreTests.swift" "$repo/ios/HEXMobileTests/JotEmailChipsTests.swift" "$tests/"
+cp "$repo/ios/HEXMobileTests/SpokenCommandsTests.swift" "$repo/ios/HEXMobileTests/MyStyleTests.swift" "$repo/ios/HEXMobileTests/DictationDestinationTests.swift" "$repo/ios/HEXMobileTests/LearnedPreferencesTests.swift" "$repo/ios/HEXMobileTests/JotVocabularyTests.swift" "$repo/ios/HEXMobileTests/DictationRecordTests.swift" "$repo/ios/HEXMobileTests/JotSpeechListTests.swift" "$repo/ios/HEXMobileTests/JotRewriteTests.swift" "$repo/ios/HEXMobileTests/DictationUploadTests.swift" "$repo/ios/HEXMobileTests/JotDictationCopyTests.swift" "$repo/ios/HEXMobileTests/JotClipboardTextTests.swift" "$repo/ios/HEXMobileTests/JotCodeStoreTests.swift" "$repo/ios/HEXMobileTests/JotEmailChipsTests.swift" "$repo/ios/HEXMobileTests/JotAutofillTests.swift" "$tests/"
 cp "$repo/scripts/linux-check-stubs.swift" "$src/Stubs.swift"
 # Linux XCTest can't run a synchronous main-actor test.
 sed -i -E 's/(func test[A-Za-z0-9]*\(\)) throws \{/\1 async throws {/; s/(func test[A-Za-z0-9]*\(\)) \{/\1 async {/' "$tests"/*.swift
@@ -53,4 +54,4 @@ printf '%s\n' '// swift-tools-version: 6.0' 'import PackageDescription' \
   'let package = Package(name: "HEX", targets: [.target(name: "HEX"), .testTarget(name: "HEXTests", dependencies: ["HEX"])])' \
   > "$work/Package.swift"
 
-docker run --rm --cpus 6 -v "$work:/work" -w /work swift:6.1 swift test 2>&1
+docker run --rm --cpus 6 -v "$work:/work" -w /work swift:6.1 swift test -Xswiftc -DJOT_AUTOFILL_SENSITIVE 2>&1

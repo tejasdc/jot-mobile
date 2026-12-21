@@ -287,7 +287,8 @@ final class FullKeyboardView: UIView {
         engine.onEdit = { [weak self] in
             guard let self else { return }
             if self.routedTarget.isSearching {
-                self.refreshEmojiSearch()
+                self.jotAutofillSearchDidChange()
+                if !self.jotAutofillIsOpen { self.refreshEmojiSearch() }
                 return
             }
             self.hideUndo()
@@ -602,6 +603,7 @@ final class FullKeyboardView: UIView {
         applyAppearance()
         // While you search emoji the keys still type the query, whatever the host changed.
         if routedTarget.isSearching {
+            jotAutofillSearchDidChange()
             refreshReturnKey()
             return
         }
@@ -627,6 +629,7 @@ final class FullKeyboardView: UIView {
     func prepareForField() {
         stripView.appearing = true
         closeEmojiPanel()
+        jotAutofillClose()
         refreshLanguageSignals()
         syncSettings()
         engine.journal?.refreshNow()
@@ -658,6 +661,7 @@ final class FullKeyboardView: UIView {
     func keyboardDidDisappear() {
         JotCodes.shared.hidden(self)
         closeEmojiPanel()
+        jotAutofillClose()
         dismissStyleMenu()
         plane.cancelAllTouches()
         endCalloutLinger()
@@ -766,6 +770,7 @@ final class FullKeyboardView: UIView {
             globeButton.isHidden = true
         }
         layoutEmoji(content: content, lift: lift)
+        jotAutofillLayout()
 
         if let panel = recordingPanel {
             panel.frame = recordingPanelFrame
@@ -932,6 +937,7 @@ final class FullKeyboardView: UIView {
             notice: dictationBlockNotice ?? allowPasteNotice ?? vocabularyNotice ?? stoppedNotice ?? translationNotice ?? modelNotice,
             emails: emails
         )
+        jotAutofillRefreshStrip()
     }
 
     private struct StripEmojiCacheKey: Equatable {

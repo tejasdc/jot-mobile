@@ -78,7 +78,8 @@ extension FullKeyboardView {
             returnKey: engine.target.returnKeyType == .send ? "send" : engine.target.returnKeyType == .go ? "go" : "\(engine.target.returnKeyType?.rawValue ?? 0)",
             keyboardType: engine.target.keyboardType == .emailAddress ? "emailAddress" : engine.target.keyboardType == .URL ? "URL" : "\(engine.target.keyboardType?.rawValue ?? 0)",
             contentType: engine.target.textContentType?.rawValue ?? "",
-            before: engine.target.documentContextBeforeInput ?? ""
+            before: JotAutofillPrivacy.blocksHostTextRetention
+                ? "" : engine.target.documentContextBeforeInput ?? ""
         )
     }
 
@@ -100,8 +101,11 @@ extension FullKeyboardView {
         let after = engine.target.documentContextAfterInput
         let insertion = TranscriptFormatter.insertionText(for: text, beforeContext: before, afterContext: after)
         engine.target.insertText(insertion)
-        didInsertDictation(insertion, before: before ?? "", after: after ?? "")
-        JotRewrite.shared.remember(JotLastDictation(text: insertion, before: before ?? "", after: after ?? ""))
+        let retainContext = !JotAutofillPrivacy.blocksHostTextRetention
+        let safeBefore = retainContext ? before ?? "" : ""
+        let safeAfter = retainContext ? after ?? "" : ""
+        didInsertDictation(insertion, before: safeBefore, after: safeAfter)
+        JotRewrite.shared.remember(JotLastDictation(text: insertion, before: safeBefore, after: safeAfter))
     }
 
     private func rewriteSelection(_ selected: String) {
@@ -183,6 +187,9 @@ extension FullKeyboardView {
     /// there before the last change.
     func reviseWriting(_ instructions: [String], language: String, record: UUID?) {
         guard !JotRewrite.shared.isReplacing else { return }
+        if JotAutofillPrivacy.blocksHostTextRetention, !(engine.target.selectedText ?? "").isEmpty {
+            return showJotNote("Spoken revisions can use Gari’s last dictation. For other text, use Rewrite.")
+        }
         engine.commitHangulComposition()
         engine.clearPendingSelectionDictation()
         if let bookmark = instructions.first.flatMap(SpokenMark.bookmark) {
@@ -448,17 +455,22 @@ extension FullKeyboardView {
         return .passwords(canPaste: false, opensList: route == .list || currentPosture?.splitsKeyboard != false)
     }
 
-    /// Types what the tapped address still lacks. Like a pushed code, it is neither logged nor
-    /// read as an edit of the last dictation.
+    /// Types the legacy strip chip's remaining address without treating host text as learning or
+    /// dictation input. Address values now live in the shared detail store after migration.
     func jotTypeEmail(_ address: String) {
-        let suffix = JotEmailChips.suffix(of: address, typed: engine.target.documentContextBeforeInput ?? "")
-        guard !suffix.isEmpty else { return refreshStrip() }
         keyFeedback()
         typingLog?.endSession(reason: "email_address")
         JotCodes.shared.willType?()
         engine.commitHangulComposition()
         engine.forgetTextAroundKeys()
-        engine.target.insertText(suffix)
+        let target = engine.target
+        guard (target.selectedText ?? "").isEmpty else { return refreshStrip() }
+        let suffix = JotEmailChips.suffix(of: address, typed: target.documentContextBeforeInput ?? "")
+        guard !suffix.isEmpty else { return refreshStrip() }
+        guard JotAutofillPrivacy.protectBeforeFill() else {
+            return showJotNote("Couldn't protect that email address, so nothing was inserted. Try again.")
+        }
+        target.insertText(suffix)
         engine.textDidChange()
         refreshStrip()
     }

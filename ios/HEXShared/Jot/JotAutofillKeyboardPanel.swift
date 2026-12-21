@@ -1,0 +1,135 @@
+import UIKit
+
+/// A small local picker above the normal keys. Search text stays in the keyboard process and is
+/// routed away from the host field by `EmojiRoutedTarget` while the panel is open.
+@MainActor
+final class JotAutofillKeyboardPanel: UIView {
+    var palette = FullKeyboardPalette(isDark: false) { didSet { render() } }
+    var onClose: (() -> Void)?
+    var onPickDetail: ((JotAutofillDetail, JotAutofillForm) -> Void)?
+    var onPickGroup: ((JotAutofillGroup) -> Void)?
+    var onClearGroup: (() -> Void)?
+    private(set) var query = ""
+    private(set) var groups: [JotAutofillGroup] = []
+    private(set) var details: [JotAutofillDetail] = []
+    private(set) var tray: [JotAutofillDetail] = []
+    private(set) var openGroupID: UUID?
+    private let title = UILabel()
+    private let close = UIButton(type: .system)
+    private let scroll = UIScrollView()
+    private let rows = UIStackView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.text = String(localized: "Fill")
+        close.setTitle(String(localized: "Done"), for: .normal)
+        close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        rows.axis = .vertical
+        rows.spacing = 5
+        scroll.alwaysBounceVertical = true
+        addSubview(title)
+        addSubview(close)
+        addSubview(scroll)
+        scroll.addSubview(rows)
+        render()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func update(query: String, groups: [JotAutofillGroup], details: [JotAutofillDetail],
+                openGroupID: UUID?, tray: [JotAutofillDetail]) {
+        self.query = query
+        self.groups = groups
+        self.details = details
+        self.openGroupID = openGroupID
+        self.tray = tray
+        render()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        title.frame = CGRect(x: 16, y: 5, width: max(0, bounds.width - 100), height: 28)
+        close.frame = CGRect(x: bounds.width - 72, y: 3, width: 60, height: 32)
+        scroll.frame = CGRect(x: 8, y: 38, width: max(0, bounds.width - 16), height: max(0, bounds.height - 42))
+        rows.frame = CGRect(origin: .zero, size: CGSize(width: scroll.bounds.width, height: rows.sizeThatFits(CGSize(width: scroll.bounds.width, height: .greatestFiniteMagnitude)).height))
+        scroll.contentSize = rows.bounds.size
+    }
+
+    private func render() {
+        title.textColor = palette.stripText
+        close.tintColor = palette.stripText
+        rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
+
+        let search = UILabel()
+        search.font = .systemFont(ofSize: 14)
+        search.textColor = palette.textMuted
+        search.text = query.isEmpty ? String(localized: "Search using the keys below") : String(localized: "Search: \(query)")
+        rows.addArrangedSubview(search)
+
+        if let openGroupID, !tray.isEmpty {
+            addHeading(String(localized: "Group"))
+            for (index, detail) in tray.enumerated() { addDetail(detail, emphasized: index == 0) }
+            let clear = button(String(localized: "Close group")) { [weak self] in self?.onClearGroup?() }
+            rows.addArrangedSubview(clear)
+            return
+        }
+
+        if !groups.isEmpty {
+            addHeading(String(localized: "Places"))
+            for group in groups.sorted(by: { ($0.pinned ? 0 : 1, $0.title) < ($1.pinned ? 0 : 1, $1.title) }) {
+                rows.addArrangedSubview(button((group.pinned ? "★ " : "") + group.title) { [weak self] in self?.onPickGroup?(group) })
+            }
+        }
+
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
+        let matches = details.filter { detail in
+            needle.isEmpty || detail.keyboardLabel.localizedLowercase.contains(needle)
+                || detail.kind.rawValue.localizedLowercase.contains(needle)
+        }
+        addHeading(needle.isEmpty ? String(localized: "Suggestions") : String(localized: "Matches"))
+        for detail in matches.prefix(12) { addDetail(detail) }
+        if matches.isEmpty { addHeading(String(localized: "No saved details match")) }
+    }
+
+    private func addHeading(_ text: String) {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 12, weight: .semibold)
+        label.textColor = palette.textMuted
+        label.text = text
+        rows.addArrangedSubview(label)
+    }
+
+    private func addDetail(_ detail: JotAutofillDetail, emphasized: Bool = false) {
+        if detail.isMasked {
+            let label = detail.keyboardLabel + "  ·  " + String(localized: "Press and hold field › AutoFill › Gari")
+            rows.addArrangedSubview(button(label, enabled: false) {})
+            return
+        }
+        for form in JotAutofillForm.allCases where detail.value(for: form) != nil {
+            let label = "\(detail.keyboardLabel) · \(form.rawValue)"
+            let row = button(label) { [weak self] in self?.onPickDetail?(detail, form) }
+            if emphasized { row.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold) }
+            rows.addArrangedSubview(row)
+        }
+    }
+
+    private func button(_ text: String, enabled: Bool = true, action: @escaping () -> Void) -> UIButton {
+        let result = UIButton(type: .system)
+        result.contentHorizontalAlignment = .leading
+        result.titleLabel?.font = .systemFont(ofSize: 14)
+        result.setTitle(text, for: .normal)
+        result.setTitleColor(palette.stripText, for: .normal)
+        result.isEnabled = enabled
+        result.backgroundColor = palette.chipFill
+        result.layer.cornerRadius = 8
+        result.contentEdgeInsets = UIEdgeInsets(top: 5, left: 9, bottom: 5, right: 9)
+        result.heightAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
+        result.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return result
+    }
+
+    @objc private func closeTapped() { onClose?() }
+}

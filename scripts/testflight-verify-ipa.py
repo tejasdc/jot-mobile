@@ -37,6 +37,17 @@ def inspect(manifest_path, ipa_path, public, private_release=""):
             sys.exit("The IPA does not belong to the prepared release.")
         if f"{app}/PlugIns/HEXNotifications.appex/Info.plist" not in archive.namelist():
             sys.exit("The IPA is missing the notification extension that receives codes.")
+        provider_path = f"{app}/PlugIns/HEXAutoFill.appex/Info.plist"
+        if provider_path not in archive.namelist():
+            sys.exit("The IPA is missing Gari's AutoFill credential provider.")
+        provider = plistlib.loads(archive.read(provider_path))
+        extension = provider.get("NSExtension", {})
+        if (
+            provider.get("CFBundleIdentifier") != f"{bundle_id}.AutoFill"
+            or extension.get("NSExtensionPointIdentifier") != "com.apple.authentication-services-credential-provider-ui"
+            or extension.get("NSExtensionAttributes", {}).get("ASCredentialProviderExtensionCapabilities", {}).get("ProvidesTextToInsert") is not True
+        ):
+            sys.exit("The IPA's Gari AutoFill extension is not configured to offer text.")
         resources = {name for name in archive.namelist() if owner_resource(name)}
         if public and resources:
             sys.exit("The public IPA contains an owner-only resource.")

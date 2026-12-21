@@ -18,7 +18,7 @@ final class TypingLogger {
 
     /// The one logger this process writes while the experiment is on; nil while it is off.
     static func sharedIfEnabled(settings: TypingLogSettings = TypingLogSettings()) -> TypingLogger? {
-        guard settings.isEnabled else {
+        guard settings.isEnabled, !JotAutofillPrivacy.blocksHostTextRetention else {
             shared?.endSession(reason: "disabled")
             shared = nil
             return nil
@@ -35,6 +35,7 @@ final class TypingLogger {
     var monoClock: () -> TimeInterval = { CACurrentMediaTime() }
     /// The host's text around the cursor (`documentContextBeforeInput`/`AfterInput`).
     var contextSource: (() -> TypingLogContext)?
+    var allowsRecording: () -> Bool = { true }
 
     private struct LayoutInputs: Equatable {
         var width: CGFloat
@@ -460,7 +461,7 @@ final class TypingLogger {
 
     @discardableResult
     private func emit(_ type: String, _ fields: [TypingLogField], detail: TypingLogEvent.Detail? = nil, force: Bool = false) -> Int? {
-        guard var current = session, force || !current.skipped else { return nil }
+        guard allowsRecording(), var current = session, force || !current.skipped else { return nil }
         current.seq += 1
         let seq = current.seq
         session = current

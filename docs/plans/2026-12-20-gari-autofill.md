@@ -60,6 +60,12 @@ hint from Safari, his last name is two predictable taps away.
 
 ## How it is checked
 
+The provider has no field identifier, and iOS may complete the fill while Apple's keyboard is
+active. Before a fill, Gari stores a device-only flag without the filled value or field. Subsequent
+typing logs and correction learning skip surrounding text, including after a keyboard restart or
+switching fields. Gari can still dictate and revise its own last dictation. The Settings page
+discloses this privacy behavior.
+
 Simulator on the Mac (no phone automation): the AA form structure, a native form with content types, a
 card form; screenshots of the strip, panel, group tray and the AutoFill menu with Gari's picker. Tests for
 ranking, representations, group tray and insertion rules; a test that the keyboard target cannot read the

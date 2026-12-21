@@ -58,8 +58,12 @@
 	<false/>
 	<key>JOTPushEnvironment</key>
 	<string>$(JOT_PUSH_ENVIRONMENT)</string>
+	<key>JotAutofillKeychainPrefix</key>
+	<string>$(AppIdentifierPrefix)</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock a private Autofill detail with Face ID.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

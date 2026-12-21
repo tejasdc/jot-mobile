@@ -448,6 +448,8 @@ struct ContentView: View {
                 needsAllowPasteSetting: setupMonitor.needsAllowPasteSetting,
                 onDismissAllowPasteSetting: { setupMonitor.dismissAllowPasteSetting() }
             )
+        case .autofill:
+            JotAutofillSettingsPage()
         case .privacy:
             PrivacySettingsPage()
         case .experiments:

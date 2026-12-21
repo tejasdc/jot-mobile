@@ -37,6 +37,8 @@ targets:
         embed: true
       - target: HEXNotifications
         embed: true
+      - target: HEXAutoFill
+        embed: true
     info:
       path: HEXMobile/Info.plist
       properties:
@@ -71,6 +73,8 @@ targets:
                 - application/vnd.anomaly.hex-words+json
         NSMicrophoneUsageDescription: Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.
         NSSpeechRecognitionUsageDescription: Gari uses Apple's on-device speech recognition to turn what you say into text.
+        NSFaceIDUsageDescription: Unlock a private Autofill detail with Face ID.
+        JotAutofillKeychainPrefix: $(AppIdentifierPrefix)
         JOTPushEnvironment: $(JOT_PUSH_ENVIRONMENT)
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -96,6 +100,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: HEXMobile/HEXMobile.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) JOT_AUTOFILL_SENSITIVE
         CURRENT_PROJECT_VERSION: 7
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: 0.2.0
@@ -131,6 +136,7 @@ targets:
       path: HEXKeyboard/Info.plist
       properties:
         CFBundleDisplayName: Gari Keyboard
+        JotAutofillKeychainPrefix: $(AppIdentifierPrefix)
         NSMicrophoneUsageDescription: Gari turns what you say into text on this iPhone. Gari keeps your recent keyboard recordings, and a build set up with your own server sends them there.
         NSSpeechRecognitionUsageDescription: Gari uses Apple's on-device speech recognition to turn what you say into text.
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -217,6 +223,40 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jot.mobile.Jot.Notifications
         PRODUCT_NAME: HEXNotifications
         SKIP_INSTALL: YES
+  # Gari supplies user-selected text through iOS AutoFill, including secure fields.
+  HEXAutoFill:
+    type: app-extension
+    platform: iOS
+    sources:
+      - HEXAutoFill/Jot
+      - HEXShared/Jot/Autofill
+    info:
+      path: HEXAutoFill/Info.plist
+      properties:
+        CFBundleDisplayName: Gari
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        JotAutofillKeychainPrefix: $(AppIdentifierPrefix)
+        NSFaceIDUsageDescription: Unlock a private Autofill detail with Face ID.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.authentication-services-credential-provider-ui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).JotAutoFillProviderViewController
+          NSExtensionAttributes:
+            ASCredentialProviderExtensionCapabilities:
+              ProvidesTextToInsert: true
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: HEXAutoFill/HEXAutoFill.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 7
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: 0.2.0
+        PRODUCT_BUNDLE_IDENTIFIER: com.jot.mobile.Jot.AutoFill
+        PRODUCT_NAME: HEXAutoFill
+        SKIP_INSTALL: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) JOT_AUTOFILL_SENSITIVE
+        TARGETED_DEVICE_FAMILY: "1"
   HEXMobileTests:
     type: bundle.unit-test
     platform: iOS

@@ -23,6 +23,7 @@ enum HexLayout {
 enum SettingsPage: String, Hashable, CaseIterable {
     case dictation
     case keyboard
+    case autofill
     case privacy
     case experiments
 
@@ -30,6 +31,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         switch self {
         case .dictation: String(localized: "Dictation")
         case .keyboard: String(localized: "Keyboard")
+        case .autofill: String(localized: "Autofill")
         case .privacy: String(localized: "Privacy")
         case .experiments: String(localized: "Labs")
         }
@@ -39,6 +41,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
         switch self {
         case .dictation: "waveform"
         case .keyboard: "keyboard"
+        case .autofill: "rectangle.and.text.magnifyingglass"
         case .privacy: "lock"
         case .experiments: "testtube.2"
         }

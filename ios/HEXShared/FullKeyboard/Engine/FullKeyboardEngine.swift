@@ -107,7 +107,8 @@ final class FullKeyboardEngine {
     }
 
     var learning: TypingJournal? {
-        guard let journal, TypingJournal.allows(field: field, target: target) else { return nil }
+        guard let journal, TypingJournal.allows(field: field, target: target),
+              !JotAutofillPrivacy.blocksHostTextRetention else { return nil }
         return journal
     }
     /// Record typing logs (Privacy › Advanced); nil while it is off, in fields it skips, and in the

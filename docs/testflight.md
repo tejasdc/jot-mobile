@@ -20,6 +20,7 @@ Use TestFlight for the public group and the daily known-good build.
 - Keyboard extension: `com.jot.mobile.Jot.Keyboard`
 - Widget extension: `com.jot.mobile.Jot.Widget`
 - Notification extension: `com.jot.mobile.Jot.Notifications` (opens pushed verification codes)
+- AutoFill provider: `com.jot.mobile.Jot.AutoFill` (supplies text through iOS AutoFill)
 - Shared App Group: `group.com.jot.mobile.shared`
 - Apple Developer team: `6966SNKBNF`
 - App Store Connect app: `6763163205`; internal beta group `internal` (gets every build)
@@ -38,6 +39,19 @@ The notification extension has no App Group, on purpose: signing with the App St
 key cannot assign an App Group to a new App ID, so the archive fails with it (Dec 11). Without
 it, archive and export succeed and the profiles allow the team's keychain groups, so a pushed
 code reaches the keyboard through the keychain. Do not add the App Group to that extension.
+
+### AutoFill signing
+
+The main app and the AutoFill provider App IDs both need the AutoFill Credential Provider
+capability. The provider uses the two Autofill Keychain access groups and does not require
+an App Group. The keyboard can access only the everyday group.
+
+Use the release API key and Python environment described below. Once per developer team,
+run `python scripts/testflight-autofill-signing.py --register` with the same
+`ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_PATH` as the release. The command registers
+the provider App ID if it is missing and verifies the capability on both App IDs. The
+release runs the read-only check before archiving. Xcode's automatic signing obtains
+the updated app profile and the new extension profile when it archives.
 
 ## Public link
 

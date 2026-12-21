@@ -8,11 +8,28 @@ enum JotEmailChips {
     static let maxChips = 2
     static let key = "jot.emailAddresses"
 
-    static func saved(in defaults: UserDefaults? = KeyboardBridge.sharedDefaults) -> [String] {
+    /// Runtime callers read the shared store. The app's Settings screen migrates the old App Group
+    /// array once before edits, then removes the defaults copy after a successful Keychain write.
+    static func saved() -> [String] {
+        #if canImport(Security)
+        let store = JotAutofillStore()
+        let migrated = store.details().filter { $0.kind == .email && !$0.isPrivate }
+            .compactMap { $0.fields["email"] }
+        // Passive compatibility for the update window before the first app launch migrates the
+        // old App Group array. The keyboard never writes to that legacy key.
+        return migrated.isEmpty ? saved(in: KeyboardBridge.sharedDefaults) : migrated
+        #else
+        return []
+        #endif
+    }
+
+    /// Compatibility seam for tests that exercise the legacy defaults encoding only.
+    static func saved(in defaults: UserDefaults?) -> [String] {
         defaults?.stringArray(forKey: key) ?? []
     }
 
-    static func save(_ addresses: [String], in defaults: UserDefaults? = KeyboardBridge.sharedDefaults) {
+    /// Compatibility seam for tests that exercise the legacy defaults encoding only.
+    static func save(_ addresses: [String], in defaults: UserDefaults?) {
         defaults?.set(addresses, forKey: key)
     }
 
