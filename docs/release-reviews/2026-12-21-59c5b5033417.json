@@ -1,0 +1,105 @@
+{
+  "fingerprint": "7360d260376fb5837610e39794aeb9cb560de5fc19b1e77ef83c06fa750e07ac",
+  "base": "a36fa74dd28e15b232e175bc8d853b6875b30409",
+  "head": "59c5b5033417c4af6ed653e83c5de0c807b5e0e8",
+  "reviewed_at": "2026-12-21T05:03:32+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": "Tejas asked for Gari autofill on Dec 20 and is waiting",
+  "changelog": "Autofill: save your details once in Gari › Settings › Autofill (name, email, phone, address, dates, loyalty and traveller numbers, any text, cards and passports) and fill them into any field from the keyboard's Fill button or the suggestions above the keys. Groups fill a whole form one detail after another.\n\nPrivate details (cards, passports, birth dates and anything you mark private) stay locked behind Face ID and come through iOS AutoFill. Turn it on once from Settings › Autofill in Gari, or in iPhone Settings › General › AutoFill & Passwords, by choosing Gari. Then in any field open the AutoFill menu and choose Gari. The keyboard itself only ever sees a card's last four digits. Security codes are never saved.\n\nWhat to try first: add your name, email and a card, then fill a checkout form. Tap Fill on the keyboard for the everyday details, and use AutoFill › Gari for the card.\n\nAlso: your saved email addresses moved into Autofill, and typing logs and dictation records now keep only what Gari itself typed.",
+  "findings": "Range a36fa74dd..f50fd4986 (21 commits, 67 files): Gari Autofill (Settings › Autofill, keyboard Fill chip/suggestions/group tray, new iOS AutoFill text provider HEXAutoFill), plus a stricter rule for what typing logs, dictation records and learning keep. Read in full: entitlements, project, Info.plists, the provider, the store and its keychain code, the keyboard Fill path, typing-log field filtering, record redaction and upload changes, release scripts.\n\nEntitlements (flagged as new access): the keyboard gains only the everyday autofill keychain group (com.jot.mobile.Jot.autofill.everyday), never the sensitive one; the app and the new provider get both plus the AutoFill credential provider capability. The release now runs testflight-autofill-signing.py, which refuses a build whose entitlements break that boundary (run here: verified). The sensitive-storage code is compiled only where JOT_AUTOFILL_SENSITIVE is set (app and provider), so the keyboard binary has no path to it.\nStorage: everyday details are one keychain item, accessible when unlocked, this device only. Private details (cards, passports, birth dates and anything marked private) are separate items in the sensitive group created with access control biometryCurrentSet, when-passcode-set, this device only: the keychain itself refuses to return them without Face ID, and re-enrolling Face ID makes them unreadable. The everyday index the keyboard reads holds only a masked copy: card issuer from a fixed list and the last four digits; titles, names and other private fields never leave the protected item. Card security codes are stripped before any save.\nProvider (Face ID gate): lists details, shows private values as dots, and for a private detail reads only the chosen form through a fresh LAContext keychain read; a failed or cancelled Face ID shows 'Private detail stayed locked' and inserts nothing. It completes the request with the text only; no network, no clipboard, no log. Not verified on a device.\nNetwork, clipboard, logs: no new network call, endpoint or web view; no new pasteboard writes; no new os/print logging.\nRecords and uploads: dictation records are now redacted on save and on read (Luhn card numbers withheld; selection rewrites keep no host text); the uploader refuses a cached body whose bytes changed. Learning (paste-to-teach) withholds private values after a Face ID-gated read. All of this narrows what leaves the phone.\n\nTyping log: fixed in 542439b53 (in this release): a Fill now logs only the length of what it inserted; the privacy test asserts a filled value never appears.\nRelease scripts (gate change): the AutoFill signing/entitlement check runs before every release, and the IPA check now requires the provider and its text-insert capability. Adds refusals only.\n\nChecks: Linux 127/127 pass; entitlement boundary check passes; Xcode 1,344 tests and Simulator screenshots per the building session (not rerun here); writer bench was stale at f50fd4986, rerun on the Mac.\n\nFinding from the Mac release session, not a hold (not a regression): the card-number redactor treats digits joined by spaces or dashes as one run, so a valid card number followed by a space and more digits (for example a year) becomes a run longer than 19 digits and is left in place. Before this release nothing redacted card numbers at all, so every path is still safer than in build 202612200024; private cards are filled through iOS AutoFill, which the keyboard and its records never see. Fix sent to the Gari keyboard session for the next review: check every 12-19 digit window inside a longer run.",
+  "flags": [
+    "New access: a new iOS AutoFill extension and two new keychain areas; the keyboard reaches only the everyday one, private details need Face ID.",
+    "Card-number masking misses a card number followed directly by more digits; it is new protection (nothing was masked before), fix queued for the next release.",
+    "Released out of cycle: Tejas asked for Gari autofill on Dec 20 and is waiting"
+  ],
+  "scan": [
+    {
+      "risk": "Entitlements changed: what the app or an extension may reach (keychain groups, App Group, push)",
+      "where": [
+        {
+          "file": "ios/HEXAutoFill/HEXAutoFill.entitlements"
+        },
+        {
+          "file": "ios/HEXKeyboard/HEXKeyboard.entitlements"
+        },
+        {
+          "file": "ios/HEXMobile/HEXMobile.entitlements"
+        }
+      ],
+      "count": 3
+    },
+    {
+      "risk": "Project settings touching access: keychain, App Group, open access, entitlements, packages",
+      "where": [
+        {
+          "file": "ios/project.yml",
+          "line": "CODE_SIGN_ENTITLEMENTS: HEXAutoFill/HEXAutoFill.entitlements"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Info.plist or privacy manifest changed",
+      "where": [
+        {
+          "file": "ios/HEXAutoFill/Info.plist"
+        },
+        {
+          "file": "ios/HEXKeyboard/Info.plist"
+        },
+        {
+          "file": "ios/HEXMobile/Info.plist"
+        }
+      ],
+      "count": 3
+    },
+    {
+      "risk": "Logging added (must never log typed text, dictated text or codes)",
+      "where": [
+        {
+          "file": "ios/HEXMobileTests/TypingLogTests.swift",
+          "line": "let logger = TypingLogger(store: store)"
+        },
+        {
+          "file": "ios/HEXMobileTests/TypingLogTests.swift",
+          "line": "logger.beginSession(Self.info())"
+        }
+      ],
+      "count": 2
+    },
+    {
+      "risk": "Dictation records or their upload changed (what leaves the phone)",
+      "where": [
+        {
+          "file": "ios/HEXMobile/Jot/DictationUploadQueue.swift"
+        },
+        {
+          "file": "ios/HEXMobile/Jot/DictationUploader.swift"
+        },
+        {
+          "file": "ios/HEXMobileTests/DictationRecordTests.swift"
+        },
+        {
+          "file": "ios/HEXMobileTests/DictationUploadTests.swift"
+        },
+        {
+          "file": "ios/HEXShared/Jot/DictationRecord.swift"
+        }
+      ],
+      "count": 5
+    },
+    {
+      "risk": "Release or signing scripts changed",
+      "where": [
+        {
+          "file": "scripts/testflight-verify-ipa.py"
+        },
+        {
+          "file": "scripts/testflight.sh"
+        }
+      ],
+      "count": 2
+    }
+  ]
+}
