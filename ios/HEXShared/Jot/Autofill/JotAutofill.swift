@@ -210,9 +210,9 @@ protocol JotAutofillStorage {
     func readUsage(id: UUID) -> Int
     func writeUsage(_ count: Int, id: UUID) -> Bool
     func deleteUsage(id: UUID)
-    /// Kinds of box (`JotAutofillBox.signature`) each detail has been filled into.
-    func readBoxes(id: UUID) -> Set<String>
-    func writeBoxes(_ boxes: Set<String>, id: UUID) -> Bool
+    /// The representation last filled into each kind of box for this detail.
+    func readBoxes(id: UUID) -> [String: JotAutofillForm]
+    func writeBoxes(_ boxes: [String: JotAutofillForm], id: UUID) -> Bool
     func clearLegacyExternalInsertion() -> Bool
     #if JOT_AUTOFILL_SENSITIVE
     func readSensitive(ids: [UUID], reason: String) -> [Data]?
@@ -358,7 +358,7 @@ struct JotAutofillStore {
         guard writeIndex(index) else { return false }
         if let protectedID { storage.deleteSensitive(id: protectedID) }
         storage.deleteUsage(id: id)
-        _ = storage.writeBoxes([], id: id)
+        _ = storage.writeBoxes([:], id: id)
         return true
     }
 
@@ -433,7 +433,7 @@ struct JotAutofillStore {
                        box: JotAutofillBox = JotAutofillBox(), limit: Int = 2) -> [JotAutofillDetail] {
         let nextInGroup = openGroupID.flatMap { nextGroupDetail(groupID: $0)?.id }
         return Self.rank(keyboardCandidates(), contentType: contentType, typedPrefix: typedPrefix,
-                         nextInGroup: nextInGroup, box: box, usedIn: { storage.readBoxes(id: $0) }, limit: limit)
+                         nextInGroup: nextInGroup, box: box, usedIn: { rememberedForm(id: $0, box: box) }, limit: limit)
     }
 
     func keyboardCandidates() -> [JotAutofillDetail] {
@@ -462,13 +462,15 @@ struct JotAutofillStore {
     /// group naturally through per-detail counts without storing host-field history.
     func nextGroupDetail(groupID: UUID) -> JotAutofillDetail? { groupTray(groupID: groupID).first }
 
-    func boxes(id: UUID) -> Set<String> { storage.readBoxes(id: id) }
+    func rememberedForm(id: UUID, box: JotAutofillBox) -> JotAutofillForm? {
+        storage.readBoxes(id: id)[box.signature]
+    }
 
     @discardableResult
-    func recordUse(id: UUID, box: JotAutofillBox? = nil) -> Bool {
-        if let box, !box.isQueryOrMessage {
+    func recordUse(id: UUID, box: JotAutofillBox? = nil, form: JotAutofillForm? = nil) -> Bool {
+        if let box, let form, !box.isQueryOrMessage {
             var boxes = storage.readBoxes(id: id)
-            if boxes.insert(box.signature).inserted { _ = storage.writeBoxes(boxes, id: id) }
+            if boxes.updateValue(form, forKey: box.signature) != form { _ = storage.writeBoxes(boxes, id: id) }
         }
         return storage.writeUsage(storage.readUsage(id: id) + 1, id: id)
     }
@@ -581,7 +583,7 @@ struct JotAutofillStore {
     /// before Dec 21 they did, and his address and name showed in a browser's search box.
     static func rank(_ details: [JotAutofillDetail], contentType: String?, typedPrefix: String,
                      nextInGroup: UUID?, box: JotAutofillBox = JotAutofillBox(),
-                     usedIn: (UUID) -> Set<String> = { _ in [] }, limit: Int) -> [JotAutofillDetail] {
+                     usedIn: (UUID) -> JotAutofillForm? = { _ in nil }, limit: Int) -> [JotAutofillDetail] {
         let hint = contentType?.lowercased() ?? ""
         let prefix = typedPrefix.lowercased()
         let trimmedPrefix = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -594,12 +596,13 @@ struct JotAutofillStore {
             }
         }
         func fits(_ detail: JotAutofillDetail) -> Bool {
-            if hinted(detail) || detail.id == nextInGroup { return true }
+            if hinted(detail) { return true }
             if box.isQueryOrMessage { return false }
+            if detail.id == nextInGroup { return true }
             if trimmedPrefix.count >= 2, detail.representations.values.contains(where: { $0.lowercased().hasPrefix(prefix) }) {
                 return true
             }
-            return usedIn(detail.id).contains(box.signature)
+            return usedIn(detail.id).map { detail.representations[$0] != nil } ?? false
         }
         return details.filter { !$0.isPrivate && fits($0) }.sorted { lhs, rhs in
             func score(_ detail: JotAutofillDetail) -> [Int] {
@@ -739,15 +742,16 @@ struct JotAutofillKeychain: JotAutofillStorage {
     private func boxesQuery(_ id: UUID) -> [String: Any] {
         query(group: JotAutofillKeychainGroups.everyday, service: "com.jot.mobile.Jot.autofill.boxes", account: id.uuidString)
     }
-    func readBoxes(id: UUID) -> Set<String> {
+    func readBoxes(id: UUID) -> [String: JotAutofillForm] {
         var request = boxesQuery(id)
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
         guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data, let boxes = try? JSONDecoder().decode(Set<String>.self, from: data) else { return [] }
+              let data = result as? Data,
+              let boxes = try? JSONDecoder().decode([String: JotAutofillForm].self, from: data) else { return [:] }
         return boxes
     }
-    func writeBoxes(_ boxes: Set<String>, id: UUID) -> Bool {
+    func writeBoxes(_ boxes: [String: JotAutofillForm], id: UUID) -> Bool {
         let request = boxesQuery(id)
         guard !boxes.isEmpty else {
             let status = SecItemDelete(request as CFDictionary)

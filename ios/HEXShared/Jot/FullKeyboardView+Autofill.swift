@@ -58,15 +58,20 @@ private final class JotAutofillKeyboardController {
         let emails = !keyboard.stripView.jotEmails.addresses.isEmpty
         let compact = emails || keyboard.stripOffer != nil || keyboard.engine.selectionPresentation != nil
         let hint = Self.hintedForm(target.textContentType)
+        let box = currentBox
         let typed = target.documentContextBeforeInput ?? ""
         let items: [JotAutofillDetail]
-        if let openGroupID {
+        let showGroup = openGroupID != nil && !box.isQueryOrMessage
+        if showGroup {
             items = Array(openGroupDetails.prefix(2))
         } else {
-            items = ranked(contentType: hint?.rawValue, prefix: typed)
+            items = ranked(contentType: hint?.rawValue, prefix: typed, box: box)
         }
-        let groupTitle = openGroupID.flatMap { id in groups().first { $0.id == id }?.title }
-        let choices = compact ? [] : items.compactMap { Self.stripChoice(for: $0, hint: hint, prefix: typed) }
+        let groupTitle = showGroup ? openGroupID.flatMap { id in groups().first { $0.id == id }?.title } : nil
+        let choices: [JotAutofillStripChoice] = compact ? [] : items.compactMap { detail in
+            let remembered = box.isQueryOrMessage ? nil : store.rememberedForm(id: detail.id, box: box)
+            return Self.stripChoice(for: detail, hint: hint, prefix: typed, remembered: remembered)
+        }
         strip.update(items: choices, visible: allowed, groupTitle: groupTitle,
                      compact: compact, reservesEmailSpace: emails && allowed)
     }
@@ -175,11 +180,11 @@ private final class JotAutofillKeyboardController {
         return value
     }
 
-    private func ranked(contentType: String?, prefix: String) -> [JotAutofillDetail] {
+    private func ranked(contentType: String?, prefix: String, box: JotAutofillBox) -> [JotAutofillDetail] {
         let values = candidates ?? store.keyboardCandidates()
         candidates = values
         return JotAutofillStore.rank(values, contentType: contentType, typedPrefix: prefix,
-                                     nextInGroup: nil, box: currentBox, usedIn: { [store] in store.boxes(id: $0) },
+                                     nextInGroup: nil, box: box, usedIn: { [store] in store.rememberedForm(id: $0, box: box) },
                                      limit: 2)
     }
 
@@ -243,9 +248,10 @@ private final class JotAutofillKeyboardController {
         }
         JotCodes.shared.willType?()
         keyboard.engine.forgetTextAroundKeys()
+        let box = currentBox
         target.insertText(plan.text)
         keyboard.typingLog?.edit("autofill", [TypingLogField("inserted", .string(plan.text))])
-        store.recordUse(id: detail.id, box: currentBox)
+        store.recordUse(id: detail.id, box: box, form: form)
         if let openGroupID { openGroupDetails = store.groupTray(groupID: openGroupID) }
         candidates = nil
         cachedDetails = nil
@@ -258,7 +264,7 @@ private final class JotAutofillKeyboardController {
     }
 
     private static func stripChoice(for detail: JotAutofillDetail, hint: JotAutofillForm?,
-                                    prefix: String) -> JotAutofillStripChoice? {
+                                    prefix: String, remembered: JotAutofillForm?) -> JotAutofillStripChoice? {
         if detail.isMasked {
             return JotAutofillStripChoice(detail: detail, form: nil, title: detail.keyboardLabel)
         }
@@ -275,7 +281,8 @@ private final class JotAutofillKeyboardController {
         default: nil
         }
         let defaultForm = preferred.flatMap { forms[$0] == nil ? nil : $0 }
-        guard let form = hinted ?? matching ?? defaultForm ?? available.first, let title = forms[form] else { return nil }
+        let savedForm = remembered.flatMap { forms[$0] == nil ? nil : $0 }
+        guard let form = hinted ?? matching ?? savedForm ?? defaultForm ?? available.first, let title = forms[form] else { return nil }
         return JotAutofillStripChoice(detail: detail, form: form, title: title)
     }
 

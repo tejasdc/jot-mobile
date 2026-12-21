@@ -95,13 +95,22 @@ final class JotAutofillTests: XCTestCase {
         XCTAssertTrue(store.keyboardItems(box: form).isEmpty, "pinned and often-used details alone are no reason")
         XCTAssertEqual(store.keyboardItems(typedPrefix: "Ri", box: form).map(\.id), [person.id])
         XCTAssertEqual(store.keyboardItems(contentType: "familyName", box: form).map(\.id), [person.id])
+        let group = JotAutofillGroup(title: "Trip", detailIDs: [person.id])
+        XCTAssertTrue(store.save(group))
+        XCTAssertTrue(store.keyboardItems(openGroupID: group.id, box: searchField).isEmpty)
+        XCTAssertEqual(store.keyboardItems(contentType: "familyName", openGroupID: group.id, box: searchField).map(\.id), [person.id])
         // Filling a detail into a kind of box makes it a suggestion in that kind of box afterwards,
         // but never teaches search or message boxes.
-        XCTAssertTrue(store.recordUse(id: address.id, box: form))
-        XCTAssertTrue(store.recordUse(id: person.id, box: addressBar))
+        XCTAssertTrue(store.recordUse(id: address.id, box: form, form: .fullAddress))
+        XCTAssertTrue(store.recordUse(id: person.id, box: addressBar, form: .lastName))
         XCTAssertEqual(store.keyboardItems(box: form).map(\.id), [address.id])
         XCTAssertTrue(store.keyboardItems(box: addressBar).isEmpty)
+        XCTAssertNil(store.rememberedForm(id: person.id, box: addressBar))
         XCTAssertTrue(store.keyboardItems(box: JotAutofillBox(keyboardType: 7, returnKey: 4)).isEmpty, "a different kind of box")
+        XCTAssertTrue(store.recordUse(id: person.id, box: form, form: .lastName))
+        let reopened = JotAutofillStore(storage: storage)
+        XCTAssertEqual(reopened.rememberedForm(id: person.id, box: form), .lastName)
+        XCTAssertTrue(reopened.keyboardItems(box: form).contains { $0.id == person.id })
     }
 
     func testInsertionRechecksCurrentContextRules() {
@@ -272,7 +281,7 @@ private final class TestAutofillStorage: JotAutofillStorage {
     var indexData: Data?
     var sensitive: [UUID: Data] = [:]
     var usage: [UUID: Int] = [:]
-    var boxes: [UUID: Set<String>] = [:]
+    var boxes: [UUID: [String: JotAutofillForm]] = [:]
     var marker: Bool?
     var clearLegacyMarkerCalls = 0
     var failNextIndexWrite = false
@@ -298,8 +307,8 @@ private final class TestAutofillStorage: JotAutofillStorage {
     func readUsage(id: UUID) -> Int { usage[id, default: 0] }
     func writeUsage(_ count: Int, id: UUID) -> Bool { usage[id] = count; return true }
     func deleteUsage(id: UUID) { usage.removeValue(forKey: id) }
-    func readBoxes(id: UUID) -> Set<String> { boxes[id, default: []] }
-    func writeBoxes(_ value: Set<String>, id: UUID) -> Bool { boxes[id] = value; return true }
+    func readBoxes(id: UUID) -> [String: JotAutofillForm] { boxes[id, default: [:]] }
+    func writeBoxes(_ value: [String: JotAutofillForm], id: UUID) -> Bool { boxes[id] = value; return true }
     func clearLegacyExternalInsertion() -> Bool {
         clearLegacyMarkerCalls += 1
         marker = nil
