@@ -1,0 +1,1 @@
+Private Autofill details show the full path to Ga·ri in the iOS Passwords menu, even on a small keyboard.
