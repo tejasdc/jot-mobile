@@ -175,6 +175,48 @@ final class JotAutofillTests: XCTestCase {
         XCTAssertNil(storage.marker, "later store construction remains safe after migration")
     }
 
+    @MainActor
+    func testTeachFromHistoryRedactsPrivateDetailsAndCardNumbersBeforeBothWrites() throws {
+        let passport = "QA-PASSPORT-XZ7654321"
+        let card = "4111 1111-1111 1111"
+        let storage = TestAutofillStorage()
+        let vault = JotAutofillStore(storage: storage)
+        XCTAssertTrue(vault.save(JotAutofillDetail(kind: .passport, fields: ["passportNumber": passport])))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let records = DictationRecords(folder: folder.appendingPathComponent("records"))
+        let ledger = LearningLedger(folder: folder.appendingPathComponent("learning"))
+        let learning = JotLearning(ledger: ledger, records: records)
+        let id = UUID()
+        records.add(DictationRecord(id: id, date: Date(), recordingSeconds: 2, style: "plain"))
+        let correction = JotPastedCorrection(heard: "Meet Monday", inserted: "Meet Monday",
+            final: "Meet Tuesday. Travel: \(passport). Payment: \(card).")
+        let safe = try XCTUnwrap(vault.redactCorrection(correction))
+        learning.addPasted(entryID: id, correction: safe, style: "plain")
+        DictationRecords.flush()
+
+        let pair = try XCTUnwrap(ledger.pairs().first)
+        XCTAssertEqual(pair.source, "pasted")
+        XCTAssertEqual(pair.final, "Meet Tuesday. Travel: [private detail withheld]. Payment: [card number withheld].")
+        let record = try XCTUnwrap(records.record(id))
+        XCTAssertEqual(record.edits.last?.final, pair.final)
+        for directory in ["learning", "records"] {
+            let urls = try FileManager.default.contentsOfDirectory(at: folder.appendingPathComponent(directory), includingPropertiesForKeys: nil)
+            let raw = String(decoding: try Data(contentsOf: XCTUnwrap(urls.first)), as: UTF8.self)
+            XCTAssertFalse(raw.contains(passport))
+            XCTAssertFalse(raw.contains("4111"))
+        }
+        storage.sensitive.removeAll()
+        XCTAssertNil(vault.redactCorrection(correction), "locked or missing private values must block saving")
+        XCTAssertEqual(ledger.pairs().count, 1)
+    }
+
+    func testExactPrivateMatchAndCardRedactionWithOverlappingMatches() {
+        XCTAssertEqual(JotAutofillPrivacy.redact("Trip 4111 1111 1111 1111 rest", privateValues: ["1111 rest"]),
+                       "Trip [private detail withheld]")
+        XCTAssertEqual(JotAutofillPrivacy.redact("Ref aaAA", privateValues: ["AA"]), "Ref aa[private detail withheld]")
+    }
+
     func testPlantedPrivateValueNeverEntersDictationRecord() throws {
         let secret = "PRIVATE-TRAVELER-XY987654"
         let storage = TestAutofillStorage()

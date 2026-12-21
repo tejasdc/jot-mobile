@@ -187,7 +187,19 @@ protocol JotAutofillStorage {
     func writeUsage(_ count: Int, id: UUID) -> Bool
     func deleteUsage(id: UUID)
     func clearLegacyExternalInsertion() -> Bool
+    #if JOT_AUTOFILL_SENSITIVE
+    func readSensitive(ids: [UUID], reason: String) -> [Data]?
+    #endif
 }
+
+#if JOT_AUTOFILL_SENSITIVE
+extension JotAutofillStorage {
+    func readSensitive(ids: [UUID], reason: String) -> [Data]? {
+        let values = ids.compactMap { readSensitive(id: $0, reason: reason) }
+        return values.count == ids.count ? values : nil
+    }
+}
+#endif
 
 #if !JOT_AUTOFILL_SENSITIVE
 extension JotAutofillStorage {
@@ -343,6 +355,25 @@ struct JotAutofillStore {
 
     /// Private values are never included in the keyboard's compiled API surface.
     #if JOT_AUTOFILL_SENSITIVE
+    /// Returns only sanitized text. An unreadable or changing vault cannot establish that a
+    /// correction is safe to keep, even when most of its protected entries were available.
+    func withPrivateValues<Result>(_ redact: (Set<String>) -> Result) -> Result? {
+        func privateItems() -> [UUID]? {
+            readIndex(allowMissing: true)?.maskedPrivate.map { $0.protectedItemID ?? $0.id }
+        }
+        guard let ids = privateItems(),
+              let payloads = storage.readSensitive(ids: ids, reason: "Check this correction for private Autofill details"),
+              payloads.count == ids.count else { return nil }
+        var privateValues = Set<String>()
+        for payload in payloads {
+            guard let detail = try? JSONDecoder().decode(JotAutofillDetail.self, from: payload), detail.isPrivate else { return nil }
+            privateValues.formUnion(detail.fields.values)
+            privateValues.formUnion(JotAutofillForm.allCases.compactMap { JotAutofillDetail.makeSensitiveValue(detail, form: $0) })
+        }
+        guard privateItems() == ids else { return nil }
+        return redact(privateValues)
+    }
+
     func sensitiveDetail(id: UUID, reason: String) -> JotAutofillDetail? {
         guard let safe = readIndex()?.maskedPrivate.first(where: { $0.id == id }),
               let data = storage.readSensitive(id: safe.protectedItemID ?? safe.id, reason: reason),
@@ -639,6 +670,21 @@ struct JotAutofillKeychain: JotAutofillStorage {
     func readSensitive(id: UUID, reason: String) -> Data? {
         let context = LAContext()
         context.localizedReason = reason
+        return readSensitive(id: id, context: context)
+    }
+    func readSensitive(ids: [UUID], reason: String) -> [Data]? {
+        guard !ids.isEmpty else { return [] }
+        let context = LAContext()
+        context.localizedReason = reason
+        defer { context.invalidate() }
+        var values: [Data] = []
+        for id in ids {
+            guard let value = readSensitive(id: id, context: context) else { return nil }
+            values.append(value)
+        }
+        return values
+    }
+    private func readSensitive(id: UUID, context: LAContext) -> Data? {
         var request = query(group: JotAutofillKeychainGroups.sensitive, service: "com.jot.mobile.Jot.autofill.sensitive", account: id.uuidString)
         request[kSecReturnData as String] = true
         request[kSecUseAuthenticationContext as String] = context

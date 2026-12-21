@@ -1,5 +1,30 @@
 import Foundation
 
+#if JOT_AUTOFILL_SENSITIVE
+nonisolated struct JotPastedCorrection: Sendable {
+    struct Redacted: Sendable {
+        fileprivate let heard: String
+        fileprivate let inserted: String
+        fileprivate let final: String
+    }
+
+    let heard: String
+    let inserted: String
+    let final: String
+
+    func redacted(privateValues: Set<String>) -> Redacted {
+        func safe(_ text: String) -> String { JotAutofillPrivacy.redact(text, privateValues: privateValues) }
+        return Redacted(heard: safe(heard), inserted: safe(inserted), final: safe(final))
+    }
+}
+
+extension JotAutofillStore {
+    func redactCorrection(_ correction: JotPastedCorrection) -> JotPastedCorrection.Redacted? {
+        withPrivateValues { correction.redacted(privateValues: $0) }
+    }
+}
+#endif
+
 /// Watches what happens to each dictation the keyboard inserts (Hex's edit tracker reports it
 /// once it is sent, left or the keyboard goes) and keeps the result in the ledger, so My style can learn from it.
 /// Automatic: nothing for him to do. It follows Hex's own "Learn how I type" switch.
@@ -47,6 +72,24 @@ final class JotLearning {
         pair.dictation = was.dictation
         add(pair)
     }
+
+    #if JOT_AUTOFILL_SENSITIVE
+    /// Explicit History teaching, with all three texts sanitized before deriving a change.
+    func addPasted(entryID: UUID, correction: JotPastedCorrection.Redacted, style: String) {
+        let final = correction.final.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !final.isEmpty else { return }
+        let result = DictationEditClassifier.classify(
+            heard: correction.heard, inserted: correction.inserted,
+            final: DictationSpan(text: final, startIsCertain: true, endIsCertain: true)
+        )
+        let changes = result?.pairs.map { LearningPair.Change(from: $0.inserted, to: $0.meant) } ?? []
+        var pair = LearningPair(heard: correction.heard, inserted: correction.inserted, final: final,
+                                outcome: final == correction.inserted ? "kept" : "edited",
+                                changes: changes, style: style, destination: "plain", source: "pasted")
+        pair.dictation = entryID
+        add(pair)
+    }
+    #endif
 
     /// Into the ledger, and onto the record of the dictation it is about.
     private func add(_ pair: LearningPair) {

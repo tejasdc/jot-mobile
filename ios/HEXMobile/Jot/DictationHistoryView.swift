@@ -24,6 +24,7 @@ struct DictationHistoryView: View {
     @State private var search = ""
     @State private var copiedID: UUID?
     @State private var confirmingClear = false
+    @State private var correcting: DictationHistoryEntry?
     @State private var records: [UUID: DictationRecord] = [:]
     @State private var explaining: DictationRecord?
     @State private var exporting = false
@@ -99,6 +100,7 @@ struct DictationHistoryView: View {
             records = Dictionary(DictationRecords().all().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
         .sheet(item: $explaining) { DictationRecordView(record: $0) }
+        .sheet(item: $correcting) { entry in CorrectionView(entry: entry) }
     }
 
     private var emptyState: some View {
@@ -167,6 +169,7 @@ struct DictationHistoryView: View {
                 ShareLink(item: entry.text.isEmpty ? entry.original : entry.text) {
                     label("SHARE")
                 }
+                action("I FIXED IT") { correcting = entry }
                 action("DELETE", color: .red) { delete(entry) }
                 Spacer()
             }
@@ -208,5 +211,71 @@ struct DictationHistoryView: View {
         UIPasteboard.general.string = text
         KeyboardClipboardTracker().markOwnedCopy()
         copiedID = id
+    }
+}
+
+private struct CorrectionView: View {
+    @Environment(\.dismiss) private var dismiss
+    let entry: DictationHistoryEntry
+    @State private var corrected: String
+    @State private var teaching: Task<Void, Never>?
+    @State private var couldNotCheckPrivateDetails = false
+
+    init(entry: DictationHistoryEntry) {
+        self.entry = entry
+        _corrected = State(initialValue: entry.text)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Paste or type your correction. Gari learns from what you choose to teach it.")
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.6))
+                TextEditor(text: $corrected)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .background(JotLedger.inkSoft)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                Button("Paste from clipboard") {
+                    if let text = UIPasteboard.general.string { corrected = text }
+                }
+                .tint(JotLedger.amber)
+            }
+            .disabled(teaching != nil)
+            .padding(16)
+            .background(JotLedger.ink.ignoresSafeArea())
+            .navigationTitle("What it should have been")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(teaching == nil ? "Teach Gari" : "Checking…", action: teach)
+                        .disabled(teaching != nil || corrected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .alert("Correction wasn’t saved", isPresented: $couldNotCheckPrivateDetails) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Gari couldn’t check your private Autofill details. You can try again.")
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onDisappear { teaching?.cancel() }
+    }
+
+    private func teach() {
+        let correction = JotPastedCorrection(heard: entry.original, inserted: entry.text, final: corrected)
+        teaching = Task {
+            let redacted = await Task.detached { JotAutofillStore().redactCorrection(correction) }.value
+            guard !Task.isCancelled else { return }
+            teaching = nil
+            guard let redacted else {
+                couldNotCheckPrivateDetails = true
+                return
+            }
+            JotLearning.shared.addPasted(entryID: entry.id, correction: redacted, style: KeyboardBridge().style.rawValue)
+            dismiss()
+        }
     }
 }
