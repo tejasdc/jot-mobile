@@ -18,6 +18,21 @@ nonisolated struct DictationHistoryEntry: Codable, Identifiable, Equatable, Send
     /// Why My style wasn't used, when it was asked for.
     var styleNote: String?
 
+    fileprivate func redactedForHistory() -> Self {
+        var safe = self
+        let redact = JotAutofillPrivacy.redactCardNumbers
+        safe.text = redact(text)
+        safe.original = redact(original)
+        safe.beforeInstructions = beforeInstructions.map(redact)
+        safe.failedInstructions = failedInstructions.map(redact)
+        safe.instructionNote = instructionNote.map(redact)
+        safe.styleNote = styleNote.map(redact)
+        safe.bookmarks = bookmarks?.filter {
+            redact($0.paragraph) == $0.paragraph && redact($0.name ?? "") == ($0.name ?? "")
+        }
+        return safe
+    }
+
     /// What there is to say about it, in History and the keyboard's bar.
     var notes: [String] {
         (instructionNote.map { [$0] } ?? []) + failedInstructions.map { "Couldn't apply: \($0)" }
@@ -72,7 +87,7 @@ nonisolated struct DictationHistory {
 
     func add(_ entry: DictationHistoryEntry) {
         guard let folder, !entry.original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let data = try? JSONEncoder().encode(entry) else { return }
+              let data = try? JSONEncoder().encode(entry.redactedForHistory()) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // The name sorts by time, so reading the newest needs no other index.
         let name = String(format: "%017.3f-%@.json", entry.date.timeIntervalSince1970, entry.id.uuidString)
@@ -89,7 +104,7 @@ nonisolated struct DictationHistory {
     func entries(limit: Int = DictationHistory.limit) -> [DictationHistoryEntry] {
         files().prefix(limit).compactMap { url in
             (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(DictationHistoryEntry.self, from: $0) }
-        }
+        }.map { $0.redactedForHistory() }
     }
 
     func delete(_ id: UUID) {

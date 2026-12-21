@@ -6,6 +6,21 @@ final class JotRewriteTests: XCTestCase {
     private var records: DictationRecords { DictationRecords(folder: folder) }
     private let preferences = DictationPipeline.Preferences(style: .verbatim)
 
+    @MainActor
+    func testRewriteKeepsPositionAnchorsOnlyInMemory() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let rewrite = JotRewrite(defaults: defaults, records: records)
+        rewrite.remember(JotLastDictation(text: "Meet this Friday", before: "Foreign passport: XZ7654321", after: "Foreign tail"))
+        XCTAssertEqual(rewrite.lastDictation?.before, "Foreign passport: XZ7654321")
+        let saved = String(decoding: try XCTUnwrap(defaults.data(forKey: JotLastDictation.key)), as: UTF8.self)
+        XCTAssertTrue(saved.contains("Meet this Friday"))
+        XCTAssertFalse(saved.contains("XZ7654321"))
+        XCTAssertFalse(saved.contains("Foreign tail"))
+        XCTAssertEqual(JotRewrite(defaults: defaults, records: records).lastDictation?.before, "")
+    }
+
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }

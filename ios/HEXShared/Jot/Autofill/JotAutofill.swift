@@ -186,8 +186,7 @@ protocol JotAutofillStorage {
     func readUsage(id: UUID) -> Int
     func writeUsage(_ count: Int, id: UUID) -> Bool
     func deleteUsage(id: UUID)
-    func markExternalInsertion(at: Date) -> Bool
-    func hasExternalInsertion() -> Bool
+    func clearLegacyExternalInsertion() -> Bool
 }
 
 #if !JOT_AUTOFILL_SENSITIVE
@@ -210,6 +209,7 @@ struct JotAutofillStore {
     private let storage: any JotAutofillStorage
     init(storage: any JotAutofillStorage) {
         self.storage = storage
+        _ = storage.clearLegacyExternalInsertion()
     }
 
     #if canImport(Security)
@@ -400,15 +400,6 @@ struct JotAutofillStore {
     func recordUse(id: UUID) -> Bool {
         storage.writeUsage(storage.readUsage(id: id) + 1, id: id)
     }
-
-    /// A device-local, sticky, content-free marker written after his first successful Fill.
-    @discardableResult func markExternalInsertion(at date: Date = Date()) -> Bool {
-        _ = date // The timestamp is intentionally not persisted; this latch never expires.
-        return storage.markExternalInsertion(at: date)
-    }
-
-    /// Read failures conservatively count as used; absence is the only false result.
-    func hasExternalInsertion() -> Bool { storage.hasExternalInsertion() }
 
     /// Must be called immediately before insertion with freshly-read proxy text/selection.
     func insertPlan(detail: JotAutofillDetail, form: JotAutofillForm, contextBefore: String,
@@ -639,29 +630,10 @@ struct JotAutofillKeychain: JotAutofillStorage {
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
     func deleteUsage(id: UUID) { SecItemDelete(usageQuery(id) as CFDictionary) }
-    func markExternalInsertion(at date: Date) -> Bool {
+    func clearLegacyExternalInsertion() -> Bool {
         let request = query(group: JotAutofillKeychainGroups.everyday, service: "com.jot.mobile.Jot.autofill.provider-insertion", account: "latest")
-        // The item means only “Gari has filled something on this device”; it has no text, field ID,
-        // timestamp or expiry and deliberately persists across app restarts.
-        let data = Data([1])
-        let status = SecItemUpdate(request as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecSuccess { return true }
-        guard status == errSecItemNotFound else { return false }
-        var item = request
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
-    }
-    func hasExternalInsertion() -> Bool {
-        let request = query(group: JotAutofillKeychainGroups.everyday, service: "com.jot.mobile.Jot.autofill.provider-insertion", account: "latest")
-        var read = request
-        read[kSecReturnData as String] = true
-        var result: CFTypeRef?
-        switch SecItemCopyMatching(read as CFDictionary, &result) {
-        case errSecSuccess: return true
-        case errSecItemNotFound: return false
-        default: return true
-        }
+        let status = SecItemDelete(request as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
     #if JOT_AUTOFILL_SENSITIVE
     func readSensitive(id: UUID, reason: String) -> Data? {

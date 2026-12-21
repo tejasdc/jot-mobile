@@ -408,20 +408,34 @@ final class TypingLogTests: XCTestCase {
         XCTAssertEqual(parsed.first?["type"] as? String, "session_start")
         XCTAssertEqual(parsed.last?["type"] as? String, "session_end")
 
-        // Edits replay to exactly what is in the field, and so does the last context.
-        XCTAssertEqual(replay(parsed), field.text)
+        // The live field still contains the full text; the log keeps Gari's ordinary key
+        // insertions but is intentionally not a replayable copy of the host field.
         let lastContext = try XCTUnwrap(parsed.last { $0["type"] as? String == "context" })
-        XCTAssertEqual(lastContext["before"] as? String, field.text)
+        XCTAssertNil(lastContext["before"] as? String)
+        XCTAssertEqual(lastContext["beforeLength"] as? Int, field.text.count)
 
         // Each key a finger lifted from typed that key.
         let touches = parsed.filter { $0["type"] as? String == "touch" }
         XCTAssertEqual(touches.filter { $0["phase"] as? String == "began" }.count, 25)
         XCTAssertEqual(touches.filter { $0["phase"] as? String == "moved" }.count, 25, "the 1 pt wobble is throttled out")
         XCTAssertEqual(touches.filter { $0["phase"] as? String == "ended" }.count, 25)
+        let numericTouches = touches.filter { $0["numericTouch"] as? Bool == true }
+        XCTAssertGreaterThanOrEqual(numericTouches.count, 3, "number-layer gestures have began, moved and ended lines")
+        for touch in numericTouches {
+            XCTAssertNil(touch["x"])
+            XCTAssertNil(touch["y"])
+            XCTAssertNil(touch["under"])
+            XCTAssertNotEqual(touch["key"] as? String, "7")
+        }
         let layouts = Set(parsed.filter { $0["type"] as? String == "layout" }.compactMap { $0["hash"] as? String })
         for touch in touches {
-            XCTAssertNotNil(touch["x"])
-            XCTAssertEqual(touch["r"] as? Double, 20.85)
+            if touch["numericTouch"] as? Bool == true {
+                XCTAssertNil(touch["x"])
+                XCTAssertNil(touch["r"])
+            } else {
+                XCTAssertNotNil(touch["x"])
+                XCTAssertEqual(touch["r"] as? Double, 20.85)
+            }
             XCTAssertTrue(layouts.contains(touch["layout"] as? String ?? ""), "every touch names a layout written before it")
         }
         var typedKeys: [String] = []
@@ -429,7 +443,7 @@ final class TypingLogTests: XCTestCase {
             let inserted = try XCTUnwrap(line["inserted"] as? String)
             let lift = try XCTUnwrap(parsed[..<index].last { $0["type"] as? String == "touch" && $0["phase"] as? String == "ended" })
             let key = try XCTUnwrap(lift["key"] as? String)
-            XCTAssertEqual(key == "space" ? " " : key, inserted.lowercased(), "line \(index)")
+            XCTAssertEqual(key == "numeric_character" ? "•" : (key == "space" ? " " : key), inserted.lowercased(), "line \(index)")
             XCTAssertGreaterThanOrEqual(try XCTUnwrap(line["decode_us"] as? Int), 0)
             typedKeys.append(key)
         }
@@ -440,8 +454,8 @@ final class TypingLogTests: XCTestCase {
             XCTAssertTrue(ops.contains(op), op)
         }
         let autocorrect = try XCTUnwrap(parsed.first { $0["op"] as? String == "autocorrect" })
-        XCTAssertEqual(autocorrect["from"] as? String, "Dont")
-        XCTAssertEqual(autocorrect["to"] as? String, "Don't")
+        XCTAssertEqual(autocorrect["fromLength"] as? Int, "Dont".count)
+        XCTAssertEqual(autocorrect["toLength"] as? Int, "Don't".count)
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(autocorrect["decode_us"] as? Int), 0)
         XCTAssertEqual(autocorrect["editDist"] as? Int, 1)
         XCTAssertNotNil(autocorrect["keyDist"] as? Int)
@@ -466,6 +480,45 @@ final class TypingLogTests: XCTestCase {
         print("TYPING-LOG-SAMPLE \(url.path)")
         print(text, terminator: "")
         print("TYPING-LOG-SAMPLE-END")
+    }
+
+    func testAmbientContextAndSuggestionTextAreNeverRetainedButOwnedEditsRemainUseful() throws {
+        let store = TypingLogStore(directory: directory, calendar: Self.utc)
+        let logger = TypingLogger(store: store)
+        let ambient = "Passport ZX-7654321 and card 4111 1111 1111 1111"
+        logger.contextSource = { TypingLogContext(before: ambient, after: "host-after", hasText: true) }
+        logger.ownedContextSource = { "Gari typed Rivers" }
+        logger.beginSession(Self.info())
+        logger.edit("insert", [
+            TypingLogField("inserted", .string("Rivers")),
+            TypingLogField("src", .string("key")),
+        ])
+        logger.edit("suggestion", [
+            TypingLogField("text", .string("ZX-7654321")),
+            TypingLogField("inserted", .string("ZX-7654321 ")),
+            TypingLogField("revised", .strings(["ZX-7654321", "Passport"])),
+        ])
+        logger.edit("insert", [
+            TypingLogField("inserted", .string("4111111111111111")),
+            TypingLogField("src", .string("key")),
+        ])
+        logger.dictation(source: "hex", resultID: nil, style: "as_spoken", stages: nil, delivered: "Dictated words stay available", inserted: "Dictated words stay available")
+        logger.suggestionsChanged([KeyboardSuggestion(displayText: "ZX-7654321", replacement: "ZX-7654321", kind: .primary(autoReplace: false))])
+        logger.endSession(reason: "test")
+        store.waitUntilWritten()
+
+        let url = try XCTUnwrap(TypingLogStore.days(in: directory).first).url
+        let raw = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertFalse(raw.contains(ambient))
+        XCTAssertFalse(raw.contains("host-after"))
+        XCTAssertFalse(raw.contains("ZX-7654321"))
+        XCTAssertFalse(raw.contains("4111111111111111"))
+        XCTAssertTrue(raw.contains("Gari typed Rivers"), "explicitly attributed keyboard context remains useful")
+        XCTAssertTrue(raw.contains("Rivers"), "ordinary text inserted by Gari remains in the typing log")
+        XCTAssertTrue(raw.contains("Dictated words stay available"), "dictation and its own inserted span remain in the log")
+        XCTAssertTrue(raw.contains("insertedLength"), "an untrusted suggestion insertion keeps only its size")
+        XCTAssertTrue(raw.contains("revisedLengths"), "raw correction text is replaced by lengths")
+        XCTAssertTrue(raw.contains("textLength"), "candidate display words keep only their size")
     }
 
     func testSwipeLogsScoresAndPartnerWithoutAddingWordFields() throws {
@@ -750,22 +803,22 @@ final class TypingLogTests: XCTestCase {
         let rawLines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
         let edits = try lines(url).filter { $0["op"] as? String == "autocorrect" }
 
-        let word0 = try XCTUnwrap(edits.first { $0["from"] as? String == "dont" })
+        let word0 = try XCTUnwrap(edits.first { $0["fromLength"] as? Int == "dont".count })
         XCTAssertEqual(word0["lm_state"] as? String, "word0")
         XCTAssertEqual(word0["lm_changed_pick"] as? Bool, false)
         XCTAssertNil(word0["bigram_pick"])
 
-        let hitChanged = try XCTUnwrap(edits.first { $0["from"] as? String == "thus" && $0["to"] as? String == "this" })
+        let hitChanged = try XCTUnwrap(edits.first { $0["fromLength"] as? Int == "thus".count && $0["toLength"] as? Int == "this".count })
         XCTAssertEqual(hitChanged["lm_state"] as? String, "hit")
         XCTAssertEqual(hitChanged["lm_ms"] as? Double, 1.43)
         XCTAssertEqual(hitChanged["lm_delta"] as? Double, 11.3)
         XCTAssertEqual(hitChanged["lm_changed_pick"] as? Bool, true)
-        XCTAssertEqual(hitChanged["bigram_pick"] as? String, "<none>")
+        XCTAssertEqual(hitChanged["bigram_pickLength"] as? Int, "<none>".count)
 
-        let tehEdits = edits.filter { $0["from"] as? String == "teh" }
+        let tehEdits = edits.filter { $0["fromLength"] as? Int == "teh".count }
         XCTAssertEqual(tehEdits.map { $0["lm_state"] as? String }, ["unloaded", "stale"])
 
-        let hellpEdits = edits.filter { $0["from"] as? String == "hellp" && $0["to"] as? String == "help" }
+        let hellpEdits = edits.filter { $0["fromLength"] as? Int == "hellp".count && $0["toLength"] as? Int == "help".count }
         XCTAssertEqual(hellpEdits.count, 2, "edits: \(edits)")
         if hellpEdits.count == 2 {
             XCTAssertEqual(hellpEdits[0]["lm_state"] as? String, "hit")
@@ -774,11 +827,13 @@ final class TypingLogTests: XCTestCase {
             XCTAssertEqual(hellpEdits[1]["lm_state"] as? String, "multi_token")
             XCTAssertEqual(hellpEdits[1]["lm_changed_pick"] as? Bool, false)
         }
-        let heloFlipped = try XCTUnwrap(edits.first { $0["from"] as? String == "helo" })
-        XCTAssertEqual(heloFlipped["to"] as? String, "hello")
+        XCTAssertEqual(onRig.target.text, "marble hello ")
+        let heloFlipped = try XCTUnwrap(edits.first {
+            $0["toLength"] as? Int == "hello".count
+                && $0["lm_changed_pick"] as? Bool == true
+        }, "the correction remains applied while its raw words stay out of telemetry: \(edits)")
         XCTAssertEqual(heloFlipped["lm_state"] as? String, "hit")
-        XCTAssertEqual(heloFlipped["lm_changed_pick"] as? Bool, true)
-        XCTAssertEqual(heloFlipped["bigram_pick"] as? String, "help")
+        XCTAssertEqual(heloFlipped["bigram_pickLength"] as? Int, "help".count)
 
         // LM off path.
         let noLMRig = try makeSpatialEngine(typingLM: nil, logging: true)
@@ -848,8 +903,8 @@ final class TypingLogTests: XCTestCase {
         let url = try XCTUnwrap(TypingLogStore.days(in: rig.store?.directory).first).url
         let rawLines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
         let repair = try XCTUnwrap(lines(url).first { $0["op"] as? String == "autocorrect" && $0["src"] as? String == "context_model" })
-        XCTAssertEqual(repair["from"] as? String, "users")
-        XCTAssertEqual(repair["to"] as? String, "user's")
+        XCTAssertEqual(repair["fromLength"] as? Int, "users".count)
+        XCTAssertEqual(repair["toLength"] as? Int, "user's".count)
         XCTAssertEqual(repair["lm_delta"] as? Double, 20)
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(repair["lm_ms"] as? Double), 0)
         if let sampleLine = rawLines.first(where: { $0.contains("\"src\":\"context_model\"") }) {
@@ -967,7 +1022,7 @@ final class TypingLogTests: XCTestCase {
         XCTAssertEqual(swipeEdits[2]["lm_ms"] as? Double, 1.75)
         XCTAssertEqual(swipeEdits[2]["lm_delta"] as? Double, 10.0)
         XCTAssertEqual(swipeEdits[2]["lm_changed_pick"] as? Bool, true)
-        XCTAssertEqual(swipeEdits[2]["bigram_pick"] as? String, "may")
+        XCTAssertEqual(swipeEdits[2]["bigram_pickLength"] as? Int, "may".count)
         XCTAssertEqual(swipeEdits[3]["lm_state"] as? String, "unloaded")
         XCTAssertEqual(swipeEdits[4]["lm_state"] as? String, "stale")
 

@@ -32,13 +32,15 @@ final class DictationEditTracker {
     /// A dictation you removed, held for the redictation window in case you dictate again.
     private var removed: (tracked: Tracked, at: TimeInterval)?
     private let now: () -> TimeInterval
+    private let requiresKeyboardEdits: Bool
     var onResult: ((DictationEditResult) -> Void)?
     /// While `onResult` runs: the dictation as the copy of the field last had it.
     private(set) var jotFinalText: String?
     var jotFollowed: (inserted: String, now: String)? { tracked.map { ($0.insertion.inserted, $0.latest.text) } }
 
-    init(now: @escaping () -> TimeInterval = { Date().timeIntervalSince1970 }) {
+    init(requiresKeyboardEdits: Bool = true, now: @escaping () -> TimeInterval = { Date().timeIntervalSince1970 }) {
         self.now = now
+        self.requiresKeyboardEdits = requiresKeyboardEdits
     }
 
     var isTracking: Bool { tracked != nil || removed != nil }
@@ -71,6 +73,18 @@ final class DictationEditTracker {
             copy: JotDictationCopy(inserted: inserted, before: context.before, after: context.after),
             latest: DictationSpan(text: inserted, startIsCertain: true, endIsCertain: true)
         )
+        if requiresKeyboardEdits { tracked?.located = true }
+    }
+
+    func keyboardEdit(_ context: Context, selected: String?, inserted: String, backspace: Bool) {
+        guard var current = tracked, current.document == context.document,
+              let span = current.copy.applyKeyboardEdit(before: context.before, after: context.after,
+                  selected: selected, inserted: inserted, backspace: backspace) else { return }
+        current.latest = span
+        current.located = true
+        current.emptiedAt = span.hasWords ? nil : now()
+        current.undone = false
+        tracked = current
     }
 
     /// The text changed: by Hex's own keys (`fromKeys`) or by the host (cursor moves,
@@ -131,6 +145,7 @@ final class DictationEditTracker {
     private func update(_ current: inout Tracked, with context: Context, fromKeys: Bool) -> Bool {
         // Another field can hold text that looks like an edit of a dictation into an empty one.
         if let was = current.document, let now = context.document, was != now { return false }
+        if requiresKeyboardEdits { return context.hasText || !current.latest.hasWords }
         guard context.hasText else {
             guard current.located else { return true }
             // Hex's delete key emptied the field: a deletion. The host emptying it is a send.

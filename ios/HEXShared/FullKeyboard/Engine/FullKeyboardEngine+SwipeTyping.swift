@@ -318,7 +318,10 @@ extension FullKeyboardEngine {
         let capital = swipeCapital
         let word = swipeCased(first, capital: capital)
         let inserted = (space ? " " : "") + word
-        if space { learning?.didFinish(word: AutocorrectEngine.currentToken(in: before), language: autocorrect.language.rawValue) }
+        let previousToken = AutocorrectEngine.currentToken(in: before)
+        if space, ownsWord(previousToken, before: before) {
+            learning?.didFinish(word: previousToken, language: autocorrect.language.rawValue)
+        }
         let taps = tokenTaps
         tokenTaps.removeAll()
         adaptiveTouch?.forget()
@@ -340,6 +343,7 @@ extension FullKeyboardEngine {
         let renderedWord = space && rendered.first == " " ? String(rendered.dropFirst()) : rendered
         rememberTypingContext(before: before, inserted: rendered)
         withOwnEdit { target.insertText(rendered) }
+        noteKnownFieldEdit(inserted: rendered, backspace: false, before: before)
         finishedWord = nil
         retroactiveRepair.clearTransient()
         lastSpaceAt = nil
@@ -432,7 +436,8 @@ extension FullKeyboardEngine {
               let before = typingContext, before.hasSuffix(swiped.word),
               !Self.attachesAfterWord(first, before: before) else { return }
         swipedWord = nil
-        learning?.didFinish(word: AutocorrectEngine.currentToken(in: before), language: autocorrect.language.rawValue)
+        let token = AutocorrectEngine.currentToken(in: before)
+        if ownsWord(token, before: before) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
         typingLog?.edit("insert", [
             TypingLogField("inserted", .string(" ")),
             TypingLogField("src", .string("swipe_space")),
@@ -440,6 +445,7 @@ extension FullKeyboardEngine {
         let rawBeforeSpace = !isHostLagging ? target.documentContextBeforeInput : nil
         rememberTypingContext(before: before, inserted: " ")
         withOwnEdit { target.insertText(" ") }
+        noteKnownFieldEdit(inserted: " ", backspace: false, before: before)
         tokenTaps.removeAll()
         rememberFinishedSwipedWord(swiped, rawBeforeWordEnd: rawBeforeSpace)
         lastSpaceAt = nil

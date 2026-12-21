@@ -5,6 +5,68 @@ import Foundation
 /// filled in as each step finishes, so a dictation that fails or whose keyboard iOS ends
 /// still leaves what is known about it.
 nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
+    /// A selection belongs to the host document, not to a span Gari can prove it inserted.
+    /// Keep the action and timing, but never put the selected text or the model's text response
+    /// into a durable record. Every other text field is still protected against card numbers.
+    fileprivate mutating func redactForPersistence() {
+        func redact(_ value: String) -> String { JotAutofillPrivacy.redactCardNumbers(value) }
+        livePreview = livePreview.map(redact)
+        parakeetNotUsed = parakeetNotUsed.map(redact)
+        if var wordList {
+            wordList.before = redact(wordList.before)
+            wordList.after = redact(wordList.after)
+            wordList.swaps = wordList.swaps.map { .init(from: redact($0.from), to: redact($0.to)) }
+            self.wordList = wordList
+        }
+        speechText = speechText.map(redact)
+        if let steps {
+            self.steps = Steps(heard: redact(steps.heard), fixed: redact(steps.fixed), spelled: redact(steps.spelled),
+                               tagged: redact(steps.tagged), cleaned: redact(steps.cleaned),
+                               translated: steps.translated.map(redact), formatted: redact(steps.formatted))
+        }
+        modelRuns = modelRuns.map { run in
+            var safe = run
+            safe.instructions = redact(run.instructions)
+            safe.input = redact(run.input)
+            safe.output = run.output.map(redact)
+            safe.error = run.error.map(redact)
+            safe.rejected = run.rejected.map(redact)
+            return safe
+        }
+        commandFailures = commandFailures.map(redact)
+        spokenInstructions = spokenInstructions.map { $0.map(redact) }
+        instructionFailure = instructionFailure.map(redact)
+        styleFallback = styleFallback.map(redact)
+        failure = failure.map(redact)
+        inserted = inserted.map(redact)
+        destination = destination.map(redact)
+        box = box.map(redact)
+        edits = edits.map { edit in
+            var safe = edit
+            safe.outcome = redact(edit.outcome)
+            safe.changes = edit.changes.map { .init(from: redact($0.from), to: redact($0.to)) }
+            safe.final = edit.final.map(redact)
+            safe.source = redact(edit.source)
+            return safe
+        }
+        if let rewrites {
+            self.rewrites = rewrites.map { rewrite in
+            var safe = rewrite
+            safe.instruction = redact(rewrite.instruction)
+            if rewrite.source == .selection {
+                safe.input = ""
+                safe.output = nil
+                safe.notApplied = nil
+            } else {
+                safe.input = redact(rewrite.input)
+                safe.output = rewrite.output.map(redact)
+                safe.notApplied = rewrite.notApplied.map(redact)
+            }
+            return safe
+            }
+        }
+    }
+
     /// `DictationPipeline.Stages` as stored.
     struct Steps: Codable, Equatable, Sendable {
         var heard: String
@@ -156,6 +218,10 @@ nonisolated struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     var pipelineMilliseconds: Int?
     var failure: String?
     var inserted: String?
+    /// Whether host text surrounded the inserted dictation. Presence is enough for downstream
+    /// formatting and rewrite behavior; the host's words are not part of Gari's record.
+    var hadTextBefore: Bool?
+    var hadTextAfter: Bool?
     var destination: String?
     /// The text box's settings (return key | keyboard type | content type): all iOS shows a
     /// keyboard of the app it is in, kept so his own use shows which apps' boxes can be told apart.
@@ -302,16 +368,21 @@ nonisolated struct DictationRecords: Sendable {
     }
 
     private static func read(_ url: URL) -> DictationRecord? {
-        (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(DictationRecord.self, from: $0) }
+        guard var record = (try? Data(contentsOf: url)).flatMap({ try? JSONDecoder().decode(DictationRecord.self, from: $0) })
+        else { return nil }
+        record.redactForPersistence()
+        return record
     }
 
     private func write(_ record: DictationRecord) {
-        guard let folder, let data = try? JSONEncoder().encode(record) else { return }
+        var safeRecord = record
+        safeRecord.redactForPersistence()
+        guard let folder, let data = try? JSONEncoder().encode(safeRecord) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Changed since thnkr.ing had it.
-        if let marker = sentMarker(record.id, .record) { try? FileManager.default.removeItem(at: marker) }
+        if let marker = sentMarker(safeRecord.id, .record) { try? FileManager.default.removeItem(at: marker) }
         try? data.write(
-            to: folder.appendingPathComponent(Self.stem(id: record.id, date: record.date) + ".json"),
+            to: folder.appendingPathComponent(Self.stem(id: safeRecord.id, date: safeRecord.date) + ".json"),
             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
         )
     }
@@ -468,12 +539,17 @@ extension DictationRecords {
         }
     }
 
-    func inserted(_ id: String, text: String, destination: String, box: String? = nil) {
+    func inserted(
+        _ id: String, text: String, destination: String, box: String? = nil,
+        hadTextBefore: Bool? = nil, hadTextAfter: Bool? = nil
+    ) {
         guard let id = UUID(uuidString: id) else { return }
         update(id) {
             $0.inserted = text
             $0.destination = destination
             $0.box = box
+            $0.hadTextBefore = hadTextBefore
+            $0.hadTextAfter = hadTextAfter
         }
     }
 

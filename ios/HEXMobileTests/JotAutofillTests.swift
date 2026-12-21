@@ -164,21 +164,15 @@ final class JotAutofillTests: XCTestCase {
         XCTAssertTrue(providerStore.keyboardItems(limit: 20).isEmpty)
     }
 
-    func testSuccessfulFillLatchPersistsAcrossStoresAndReadsAndFailsClosedOnReadError() {
+    func testStoreCreationClearsLegacyProviderInsertionLatch() {
         let storage = TestAutofillStorage()
-        let provider = JotAutofillStore(storage: storage)
-        XCTAssertFalse(provider.hasExternalInsertion())
-        XCTAssertTrue(provider.markExternalInsertion())
+        storage.marker = true
+        _ = JotAutofillStore(storage: storage)
+        XCTAssertNil(storage.marker)
+        XCTAssertEqual(storage.clearLegacyMarkerCalls, 1)
 
-        let firstKeyboardRead = JotAutofillStore(storage: storage)
-        let secondKeyboardRead = JotAutofillStore(storage: storage)
-        XCTAssertTrue(firstKeyboardRead.hasExternalInsertion())
-        XCTAssertTrue(firstKeyboardRead.hasExternalInsertion(), "the marker is sticky and nonconsuming")
-        XCTAssertTrue(secondKeyboardRead.hasExternalInsertion(), "a second store instance sees it")
-
-        storage.markerUnreadable = true
-        storage.marker = nil
-        XCTAssertTrue(JotAutofillStore(storage: storage).hasExternalInsertion(), "read errors conservatively mean used")
+        _ = JotAutofillStore(storage: storage)
+        XCTAssertNil(storage.marker, "later store construction remains safe after migration")
     }
 
     func testPlantedPrivateValueNeverEntersDictationRecord() throws {
@@ -209,7 +203,7 @@ private final class TestAutofillStorage: JotAutofillStorage {
     var sensitive: [UUID: Data] = [:]
     var usage: [UUID: Int] = [:]
     var marker: Bool?
-    var markerUnreadable = false
+    var clearLegacyMarkerCalls = 0
     var failNextIndexWrite = false
     var sensitiveIDs: Set<UUID> { Set(sensitive.keys) }
 
@@ -233,6 +227,9 @@ private final class TestAutofillStorage: JotAutofillStorage {
     func readUsage(id: UUID) -> Int { usage[id, default: 0] }
     func writeUsage(_ count: Int, id: UUID) -> Bool { usage[id] = count; return true }
     func deleteUsage(id: UUID) { usage.removeValue(forKey: id) }
-    func markExternalInsertion(at: Date) -> Bool { marker = true; return true }
-    func hasExternalInsertion() -> Bool { markerUnreadable || marker == true }
+    func clearLegacyExternalInsertion() -> Bool {
+        clearLegacyMarkerCalls += 1
+        marker = nil
+        return true
+    }
 }

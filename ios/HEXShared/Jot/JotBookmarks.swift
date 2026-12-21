@@ -33,6 +33,10 @@ nonisolated struct JotBookmarks {
 
     /// Marking a name again moves it to the new paragraph; an unnamed mark replaces the last unnamed one.
     func save(_ mark: JotBookmarkMark, in dictation: JotLastDictation) {
+        // Matching a bookmarked paragraph requires exact text. A redacted marker could
+        // match somewhere else, so skip it rather than save the card number.
+        guard JotAutofillPrivacy.redactCardNumbers(mark.paragraph) == mark.paragraph,
+              JotAutofillPrivacy.redactCardNumbers(mark.name ?? "") == (mark.name ?? "") else { return }
         var kept = all.filter { $0.name != mark.name }
         kept.insert(JotBookmark(name: mark.name, paragraph: mark.paragraph, dictation: dictation), at: 0)
         defaults?.set(try? JSONEncoder().encode(Array(kept.prefix(Self.limit))), forKey: Self.key)

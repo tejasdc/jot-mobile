@@ -93,4 +93,22 @@ final class TypingJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.writeCount, 1)
         XCTAssertEqual(TypingJournal.load(from: url).corrections.map(\.final), ["bonjour"])
     }
+
+    func testLuhnRunsNeverEnterTypingOrDictationLearningJournal() throws {
+        let url = directory.appendingPathComponent(TypingJournal.fileName)
+        let journal = TypingJournal(directory: directory, settings: settings, saveInterval: 60)
+        journal.record(.retyped, typed: "4111111111111111", final: "4111 1111 1111 1111", language: "en")
+        let cardFix = DictationEditPair(kind: .substituted, heard: "ordinary", inserted: "ordinary",
+                                        meant: "4111111111111111")
+        journal.recordDictation(DictationEditResult(outcome: .edited, pairs: [cardFix], wordCount: 2, changedWordCount: 1))
+        journal.flush()
+
+        XCTAssertTrue(journal.current.corrections.isEmpty)
+        XCTAssertTrue(journal.current.dictationFixes.isEmpty)
+        let saved = TypingJournal.load(from: url)
+        XCTAssertTrue(saved.corrections.isEmpty)
+        XCTAssertTrue(saved.dictationFixes.isEmpty)
+        XCTAssertEqual(saved.dictationOutcomes.count, 1)
+        XCTAssertFalse(String(decoding: try Data(contentsOf: url), as: UTF8.self).contains("4111"))
+    }
 }

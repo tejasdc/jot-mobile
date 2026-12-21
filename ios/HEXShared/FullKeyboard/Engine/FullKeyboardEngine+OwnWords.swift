@@ -29,11 +29,12 @@ extension FullKeyboardEngine {
         if let staged, Self.follows(staged, in: before, ending: token) {
             autocorrect.noteStood(staged.word)
         }
+        guard let token, let ownedBefore = ownedContextBefore(before), ownedBefore.hasSuffix(token) else { return }
         // Its taps are read with the centres the decoder reads them with: Adaptive touch's, or
         // the keys' moved by Learn how I type's tap offsets.
-        if let token, before.hasSuffix(token), autocorrect.isOwnWordCandidate(token),
+        if before.hasSuffix(token), autocorrect.isOwnWordCandidate(token),
            AutocorrectEngine.tapsFit(token, taps: taps, keys: autocorrect.decoderKeys) {
-            stagedOwnWord = StagedOwnWord(word: token, tail: String(before.suffix(StagedOwnWord.tailLength)))
+            stagedOwnWord = StagedOwnWord(word: token, tail: String(ownedBefore.suffix(StagedOwnWord.tailLength)))
         }
     }
 

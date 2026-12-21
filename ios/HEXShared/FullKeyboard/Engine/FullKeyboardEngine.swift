@@ -101,15 +101,57 @@ final class FullKeyboardEngine {
 
     let target: KeyboardTextTarget
     let autocorrect: AutocorrectEngine
-    /// Learn how I type (Privacy); nil while off.
+    /// Learn how I type (Privacy); nil while off, disallowed for this field, or while the
+    /// current text cannot be traced to this keyboard.
     var journal: TypingJournal? {
         didSet { syncLearning() }
     }
 
     var learning: TypingJournal? {
         guard let journal, TypingJournal.allows(field: field, target: target),
-              !JotAutofillPrivacy.blocksHostTextRetention else { return nil }
+              ownedContextBefore(typingContext) != nil else { return nil }
         return journal
+    }
+    var onKnownFieldEdit: ((_ inserted: String, _ backspace: Bool) -> Void)?
+    /// Source proof for the contiguous text this engine has typed in the active field.
+    private var typingOwnership = JotTypingOwnership()
+
+    /// Only this contiguous suffix is attributable to Gari's direct key edits. Dictation
+    /// has a separate tracker. Callers must not retain any preceding host context.
+    func ownedContextBefore(_ contextBefore: String?) -> String? {
+        let owned = typingOwnership.ownedContext(
+            before: contextBefore, after: target.documentContextAfterInput,
+            document: target.documentIdentifier
+        )
+        if owned == nil { stagedOwnWord = nil }
+        return owned
+    }
+
+    /// Advance proof only from an edit the keyboard itself is about to make.
+    func noteKnownFieldEdit(inserted: String, backspace: Bool, before: String?) {
+        typingOwnership.noteEdit(
+            inserted: inserted, backspace: backspace, before: before,
+            after: target.documentContextAfterInput, document: target.documentIdentifier,
+            hasText: target.hasText, selectedText: target.selectedText
+        )
+        if backspace { stagedOwnWord = nil }
+    }
+
+    func ownsWord(_ word: String?, before: String?) -> Bool {
+        typingOwnership.owns(
+            word, before: before, after: target.documentContextAfterInput,
+            document: target.documentIdentifier
+        )
+    }
+
+    /// Re-establish ownership after an in-place keyboard correction, only when the complete
+    /// replaced phrase was already owned. Words before the proven suffix stay outside it.
+    func noteOwnedReplacement(before: String?, replaced: String, inserted: String, wasOwned: Bool) {
+        typingOwnership.noteReplacement(
+            before: before, replaced: replaced, inserted: inserted, wasOwned: wasOwned,
+            after: target.documentContextAfterInput, document: target.documentIdentifier
+        )
+        stagedOwnWord = nil
     }
     /// Record typing logs (Privacy › Advanced); nil while it is off, in fields it skips, and in the
     /// app's fixtures. Every call through it is skipped (arguments too) while nil.
@@ -301,6 +343,8 @@ final class FullKeyboardEngine {
 
     /// Call when the keyboard appears or the field changes.
     func configureForField() {
+        typingOwnership.reset(document: target.documentIdentifier)
+        stagedOwnWord = nil
         let route = KeyboardFieldRouting.route(for: target.keyboardType)
         if case .keys(let kind, let initialLayer) = route {
             field = kind
@@ -514,7 +558,7 @@ final class FullKeyboardEngine {
                 TypingLogField("candidates", TypingLogger.candidates(suggestions)),
             ])
         }
-        if let journal = learning {
+        if let journal = learning, ownsWord(replacing, before: before) {
             let token = replacing
             if let token, !token.isEmpty, token != suggestion.replacement {
                 journal.record(.picked, typed: token, final: suggestion.replacement, language: autocorrect.language.rawValue)
@@ -551,7 +595,9 @@ final class FullKeyboardEngine {
     func insertEmoji(_ text: String, source: String) {
         commitHangulComposition()
         adaptiveTouch?.forget()
-        learning?.didFinish(word: AutocorrectEngine.currentToken(in: typingContext), language: autocorrect.language.rawValue)
+        let before = typingContext
+        let token = AutocorrectEngine.currentToken(in: before)
+        if ownsWord(token, before: before) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
         insert(text, source: source)
     }
 
@@ -634,7 +680,12 @@ final class FullKeyboardEngine {
         // A claimed key is not where the finger went down: its tap would teach the journal an
         // offset toward a neighbour instead of this key's own grip.
         if recordsTap, key.character != nil, !touch.claimed {
-            learning?.recordTap(on: key, at: point)
+            // The tap itself is a direct Gari action even before an empty field has any
+            // attributable text. It carries no host text; only field policy and the switch
+            // gate this signal.
+            if let journal, TypingJournal.allows(field: field, target: target) {
+                journal.recordTap(on: key, at: point)
+            }
         }
         if key.character != nil || key.kind == .delete || key.kind == .space || key.kind == .returnKey {
             noteTypedDuringHeldLayerSwitch()
@@ -920,7 +971,9 @@ final class FullKeyboardEngine {
             }
             let afterSwipe = swipedWord != nil
             swipedWord = nil
-            learning?.didFinish(word: AutocorrectEngine.currentToken(in: typingContext), language: autocorrect.language.rawValue)
+            let before = typingContext
+            let token = AutocorrectEngine.currentToken(in: before)
+            if ownsWord(token, before: before) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
             syncLearning()
             typingLog?.edit("return", [
                 TypingLogField("inserted", .string("\n")),
@@ -1009,7 +1062,8 @@ final class FullKeyboardEngine {
         swipeRetries.willDelete(letterOf: takesSwipeBack && deletesSwipedWordsLetterByLetter ? swiped : nil)
         if takesSwipeBack, !deletesSwipedWordsLetterByLetter, let swiped, deleteSwipedWord(swiped) { return }
         let before = typingContext
-        learning?.willErase(word: AutocorrectEngine.currentToken(in: before))
+        let erasedWord = AutocorrectEngine.currentToken(in: before)
+        if ownsWord(erasedWord, before: before) { learning?.willErase(word: erasedWord) }
         if autocorrect.revertibleCorrection(before: before.map { String($0.dropLast()) }) == nil {
             adaptiveLearning?.willDelete(before: before)
         }
@@ -1026,6 +1080,8 @@ final class FullKeyboardEngine {
             tokenTaps.removeAll()
         }
         rememberShadowDelete(before: before, count: 1)
+        onKnownFieldEdit?("", true)
+        noteKnownFieldEdit(inserted: "", backspace: true, before: before)
         withOwnEdit { target.deleteBackward() }
         autocorrect.noteDeleteAcrossCorrection(beforeDelete: before, afterDelete: typingContext)
         lastSpaceAt = nil
@@ -1041,7 +1097,8 @@ final class FullKeyboardEngine {
             deleteBackward(takesSwipeBack: false, source: "repeat_word")
             return
         }
-        learning?.willErase(word: AutocorrectEngine.currentToken(in: before))
+        let erasedWord = AutocorrectEngine.currentToken(in: before)
+        if ownsWord(erasedWord, before: before) { learning?.willErase(word: erasedWord) }
         var count = 0
         var index = before.endIndex
         while index > before.startIndex, before[before.index(before: index)].isWhitespace {
@@ -1115,7 +1172,7 @@ final class FullKeyboardEngine {
         guard let last = before?.last, last.isLetter || last == "'", let token = AutocorrectEngine.currentToken(in: before) else { return false }
         // "approx." and "etc." are abbreviations, not typos.
         if mark == ".", AutocorrectEngine.abbreviations.contains(token.lowercased()) { return false }
-        learning?.didFinish(word: token, language: autocorrect.language.rawValue)
+        if ownsWord(token, before: before) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
         syncLearning()
         autocorrect.decoderTaps = currentTokenTaps
         guard finishWord(ending: text, sureOnly: beforeSlash) else { return false }
@@ -1138,6 +1195,7 @@ final class FullKeyboardEngine {
         let before = typingContext
         guard field.takesWords, target.autocorrectionType != .no,
               let replaced = autocorrect.textReplacement(before: before) else { return false }
+        let wasOwned = ownsWord(replaced.typed, before: before)
         let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
         adaptiveLearning?.finish(token: replaced.typed, corrected: replaced.replacement, before: before)
         let prefix = before.map { String($0.dropLast(replaced.typed.count)) }
@@ -1158,6 +1216,7 @@ final class FullKeyboardEngine {
             }
             target.insertText(rendered)
         }
+        noteOwnedReplacement(before: before, replaced: replaced.typed, inserted: rendered, wasOwned: wasOwned)
         tokenTaps.removeAll()
         swipedWord = nil
         finishedWord = nil
@@ -1189,7 +1248,9 @@ final class FullKeyboardEngine {
            let undone = autocorrect.consumeDismantledRetype(beforeInput: before) {
             typingLog?.edit("autocorrect_undo", [TypingLogField("revertedVia", .string("retype"))])
             for change in undone {
-                learning?.record(.undone, typed: change.to, final: change.from, language: change.language?.rawValue)
+                if ownsWord(change.to, before: before) {
+                    learning?.record(.undone, typed: change.to, final: change.from, language: change.language?.rawValue)
+                }
             }
             return false
         }
@@ -1200,10 +1261,11 @@ final class FullKeyboardEngine {
                before: String(finished.before.dropLast())
            ) {
             let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
+            let original = finished.text + " " + token
+            let wasOwned = ownsWord(original, before: before)
             adaptiveTouch?.forget()
             stagedOwnWord = nil
             retroactiveRepair.clearTransient()
-            let original = finished.text + " " + token
             let prefix = String(before.dropLast(original.count))
             let rendered = smartened(merged + ending, after: .some(prefix.last))
             rememberTypingContext(before: prefix, inserted: rendered)
@@ -1222,7 +1284,8 @@ final class FullKeyboardEngine {
                 }
                 target.insertText(rendered)
             }
-            learning?.record(.autocorrected, typed: token, final: merged, language: autocorrect.language.rawValue)
+            noteOwnedReplacement(before: before, replaced: original, inserted: rendered, wasOwned: wasOwned)
+            if wasOwned { learning?.record(.autocorrected, typed: token, final: merged, language: autocorrect.language.rawValue) }
             recordCorrection(original: original, corrected: merged, ending: ending, changes: [.init(from: token, to: merged, language: autocorrect.language)])
             swipedWord = nil
             return true
@@ -1243,6 +1306,7 @@ final class FullKeyboardEngine {
         }
         guard let fix else { return false }
         let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
+        let wasOwned = ownsWord(fix.original, before: before)
         retroactiveRepair.clearTransient()
         adaptiveLearning?.finish(token: token, corrected: fix.replacement, previousRevised: false, before: before)
         let inserted = word + ending
@@ -1267,8 +1331,9 @@ final class FullKeyboardEngine {
             }
             target.insertText(rendered)
         }
+        noteOwnedReplacement(before: before, replaced: fix.original, inserted: rendered, wasOwned: wasOwned)
         let changes: [AutocorrectEngine.AppliedCorrection.Change] = [.init(from: fix.original, to: word, language: fixLanguage)]
-        learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue)
+        if wasOwned { learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue) }
         recordCorrection(original: fix.original, corrected: word, ending: ending, changes: changes)
         swipedWord = nil
         return true
@@ -1327,10 +1392,12 @@ final class FullKeyboardEngine {
                 TypingLogField("inserted", .string(". ")),
             ])
             rememberTypingContext(before: beforeSpace.map { String($0.dropLast(1)) }, inserted: ". ")
+            let wasOwned = ownsWord(" ", before: beforeSpace)
             withOwnEdit {
                 target.deleteBackward()
                 target.insertText(". ")
             }
+            noteOwnedReplacement(before: beforeSpace, replaced: " ", inserted: ". ", wasOwned: wasOwned)
             tokenTaps.removeAll()
             finishedWord = nil
             retroactiveRepair.clearTransient()
@@ -1346,7 +1413,7 @@ final class FullKeyboardEngine {
         let ending = " "
         let token = AutocorrectEngine.currentToken(in: beforeSpace)
         let taps = currentTokenTaps
-        learning?.didFinish(word: token, language: autocorrect.language.rawValue)
+        if ownsWord(token, before: beforeSpace) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
         syncLearning()
         autocorrect.decoderTaps = taps
         if !afterSwipe, applyTextReplacement(ending: ending) {

@@ -232,16 +232,10 @@ private final class JotAutofillKeyboardController {
             refreshPanel()
             return
         }
-        keyboard.typingLog?.endSession(reason: "autofill_insert")
-        keyboard.engine.typingLog = nil
         JotCodes.shared.willType?()
         keyboard.engine.forgetTextAroundKeys()
-        guard JotAutofillPrivacy.protectBeforeFill() else {
-            closePanel()
-            keyboard.showJotNote(String(localized: "Couldn't protect that detail, so nothing was inserted. Try again."))
-            return
-        }
         target.insertText(plan.text)
+        keyboard.typingLog?.edit("autofill", [TypingLogField("inserted", .string(plan.text))])
         store.recordUse(id: detail.id)
         if let openGroupID { openGroupDetails = store.groupTray(groupID: openGroupID) }
         candidates = nil

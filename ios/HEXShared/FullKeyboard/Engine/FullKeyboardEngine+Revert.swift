@@ -48,6 +48,7 @@ extension FullKeyboardEngine {
         guard let correction = autocorrect.revertibleCorrection(before: before) else {
             return refreshSuggestions()
         }
+        let wasOwned = ownsWord(correction.corrected, before: before)
         retroactiveRepair.clearTransient()
         autocorrect.forgetCorrection()
         typingLog?.edit("autocorrect_undo", [
@@ -67,13 +68,18 @@ extension FullKeyboardEngine {
             }
             target.insertText(rendered)
         }
+        noteOwnedReplacement(
+            before: before, replaced: correction.corrected, inserted: rendered, wasOwned: wasOwned
+        )
         for change in correction.changes {
             if change.isRetroactiveRevision {
                 retroactiveRepair.suppress(wrong: change.from, right: change.to)
             } else {
                 autocorrect.suppressAndKeep(change.from)
             }
-            learning?.record(.undone, typed: change.to, final: change.from, language: change.language?.rawValue)
+            if wasOwned {
+                learning?.record(.undone, typed: change.to, final: change.from, language: change.language?.rawValue)
+            }
         }
         lastSpaceAt = nil
         didEdit()

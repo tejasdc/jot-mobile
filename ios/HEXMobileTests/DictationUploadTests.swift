@@ -77,6 +77,24 @@ final class DictationUploadTests: XCTestCase {
         XCTAssertEqual(queue.pending().first, .init(id: id, piece: .record, revision: 8))
     }
 
+    func testCachedUploadBodyIsRebuiltFromSanitizedRecordView() throws {
+        setUpRecords()
+        let id = try stopped()
+        let item = try XCTUnwrap(queue.pending().first)
+        let cached = try XCTUnwrap(queue.file(for: item))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: cached.path))
+
+        var unsafe = try XCTUnwrap(records.record(id))
+        unsafe.livePreview = "host text 4111111111111111 and ordinary words"
+        let recordFile = try XCTUnwrap((try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))
+            .first { $0.pathExtension == "json" })
+        try JSONEncoder().encode(unsafe).write(to: recordFile, options: .atomic)
+
+        let upload = try Data(contentsOf: try XCTUnwrap(queue.file(for: item)))
+        XCTAssertFalse(String(decoding: upload, as: UTF8.self).contains("4111111111111111"))
+        XCTAssertTrue(String(decoding: upload, as: UTF8.self).contains("ordinary words"))
+    }
+
     func testBusyWaitsAndARefusalIsNotRepeated() throws {
         setUpRecords()
         _ = try stopped()

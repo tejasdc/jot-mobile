@@ -62,8 +62,13 @@ nonisolated struct DictationUploadQueue: Sendable {
     func file(for item: Item) -> URL? {
         switch item.piece {
         case .record:
-            let body = url(item.id, "body.json")
-            return exists(body) ? body : nil
+            // Upload files can outlive the build that created them. Rebuild from the sanitized
+            // record view and compare exact bytes before handing a cached body to URLSession.
+            // This prevents a pre-redaction body.json from bypassing DictationRecords' read view.
+            guard let record = records.record(item.id), let safeBody = body(record, revision: item.revision),
+                  let bodyURL = url(item.id, "body.json") else { return nil }
+            if (try? Data(contentsOf: bodyURL)) != safeBody, !write(safeBody, to: bodyURL) { return nil }
+            return bodyURL
         case .audio:
             guard let source = records.audio(item.id), let fitted = url(item.id, "fit.wav") else { return nil }
             // Kept until thnkr.ing has it, so a retry sends the same bytes.

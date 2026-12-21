@@ -48,26 +48,6 @@ final class JotLearning {
         add(pair)
     }
 
-    /// His own correction pasted into the app: the whole text he ended up with.
-    func addPasted(entry: DictationHistoryEntry, corrected: String, style: String) {
-        let final = corrected.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !final.isEmpty else { return }
-        let outcome = final == entry.text ? "kept" : "edited"
-        var changes: [LearningPair.Change] = []
-        if let result = DictationEditClassifier.classify(
-            heard: entry.original, inserted: entry.text,
-            final: DictationSpan(text: final, startIsCertain: true, endIsCertain: true)
-        ) {
-            changes = result.pairs.map { LearningPair.Change(from: $0.inserted, to: $0.meant) }
-        }
-        var pair = LearningPair(
-            heard: entry.original, inserted: entry.text, final: final, outcome: outcome,
-            changes: changes, style: style, destination: "plain", source: "pasted"
-        )
-        pair.dictation = entry.id
-        add(pair)
-    }
-
     /// Into the ledger, and onto the record of the dictation it is about.
     private func add(_ pair: LearningPair) {
         ledger.add(pair)

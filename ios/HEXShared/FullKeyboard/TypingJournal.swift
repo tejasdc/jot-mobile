@@ -222,7 +222,7 @@ final class TypingJournal {
         guard let url, let data = try? Data(contentsOf: url),
               let snapshot = try? JSONDecoder().decode(TypingJournalSnapshot.self, from: data)
         else { return TypingJournalSnapshot() }
-        return snapshot
+        return JotTypingJournalPrivacy.redact(snapshot)
     }
 
     /// Erases everything Learn how I type gathered: the file, the switched-off fixes, the words
@@ -371,7 +371,8 @@ final class TypingJournal {
     }
 
     func record(_ kind: TypingJournalCorrection.Kind, typed: String, final: String, language: String? = nil) {
-        guard !typed.isEmpty, !final.isEmpty, typed != final else { return }
+        guard !typed.isEmpty, !final.isEmpty, typed != final,
+              JotTypingJournalPrivacy.isSafe(typed), JotTypingJournalPrivacy.isSafe(final) else { return }
         if kind != .retyped { erasedWord = nil }
         refreshFromDisk(force: true)
         snapshot.corrections.append(
@@ -403,7 +404,8 @@ final class TypingJournal {
             )
         }
         snapshot.dictationFixes = TypingJournalDictationFix.merging(
-            result, into: snapshot.dictationFixes, at: now, language: LanguageLearning.dictationCode(language)
+            JotTypingJournalPrivacy.redact(result), into: snapshot.dictationFixes,
+            at: now, language: LanguageLearning.dictationCode(language)
         )
         revision += 1
         scheduleSave()

@@ -11,6 +11,27 @@ nonisolated struct JotLastDictation: Codable, Equatable, Sendable {
     var before: String
     var after: String
 
+    private enum CodingKeys: String, CodingKey { case record, text }
+
+    init(record: UUID? = nil, text: String, before: String, after: String) {
+        self.record = record
+        self.text = text
+        self.before = before
+        self.after = after
+    }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(record: try fields.decodeIfPresent(UUID.self, forKey: .record),
+                  text: try fields.decode(String.self, forKey: .text), before: "", after: "")
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encodeIfPresent(record, forKey: .record)
+        try fields.encode(JotAutofillPrivacy.redactCardNumbers(text), forKey: .text)
+    }
+
     static func load(defaults: UserDefaults? = KeyboardBridge.sharedDefaults) -> JotLastDictation? {
         defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(JotLastDictation.self, from: $0) }
     }
@@ -77,6 +98,7 @@ final class JotRewrite {
     private var waiting: ((Instruction) -> Void)?
     private var job: String?
     private var written: Written?
+    private var lastInMemory: JotLastDictation?
     private let defaults: UserDefaults?
     private let records: DictationRecords
 
@@ -146,7 +168,8 @@ final class JotRewrite {
 
     /// A dictation went in: on its record, and kept as what Rewrite changes with no selection.
     func inserted(_ resultID: String, text: String, before: String, after: String, destination: String, box: String? = nil) {
-        records.inserted(resultID, text: text, destination: destination, box: box)
+        records.inserted(resultID, text: text, destination: destination, box: box,
+                         hadTextBefore: !before.isEmpty, hadTextAfter: !after.isEmpty)
         // What was said about this dictation while speaking it: History holds it by the id.
         if let id = UUID(uuidString: resultID),
            let entry = DictationHistory().entries(limit: 5).first(where: { $0.id == id }) {
@@ -165,10 +188,11 @@ final class JotRewrite {
 
     func remember(_ last: JotLastDictation) {
         guard !last.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        lastInMemory = last
         last.save(defaults: defaults)
     }
 
-    var lastDictation: JotLastDictation? { JotLastDictation.load(defaults: defaults) }
+    var lastDictation: JotLastDictation? { lastInMemory ?? JotLastDictation.load(defaults: defaults) }
 
     /// The last dictation as it stands: with his edits inside it, while both its ends are still
     /// as Jot wrote them. Writing added at either end is not the dictation.
@@ -209,7 +233,7 @@ final class JotRewrite {
     /// `text` replaced `original`; `rewrite` is how, for the record.
     func wrote(_ text: String, over original: String, last: JotLastDictation?, rewrite: DictationRecord.Rewrite, records ids: [UUID?]) {
         written = Written(text: text, original: original, records: ids, date: rewrite.date)
-        JotChangeLog(defaults: defaults).record(text: text, original: original)
+        if rewrite.source == .lastDictation { JotChangeLog(defaults: defaults).record(text: text, original: original) }
         records.rewrote(ids, rewrite)
         if var last {
             last.text = text

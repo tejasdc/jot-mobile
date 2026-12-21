@@ -61,10 +61,13 @@ hint from Safari, his last name is two predictable taps away.
 ## How it is checked
 
 The provider has no field identifier, and iOS may complete the fill while Apple's keyboard is
-active. Before a fill, Gari stores a device-only flag without the filled value or field. Subsequent
-typing logs and correction learning skip surrounding text, including after a keyboard restart or
-switching fields. Gari can still dictate and revise its own last dictation. The Settings page
-discloses this privacy behavior.
+active. The keyboard does not infer provenance from the field or a timer. Typing logs may keep
+text from Gari's own key input, dictation, and everyday fills. Dictation learning applies known
+keyboard edits inside the dictation span. Unattributed field text is used transiently for layout,
+formatting, suggestions and Rewrite. Retained context has lengths, presence or field traits,
+without surrounding words. The old permanent pause marker is removed on upgrade. Card numbers
+are redacted at retention boundaries, and numeric key fragments are omitted from typing logs so
+separate events cannot reconstruct a card number. Private values are inserted by the provider.
 
 Simulator on the Mac (no phone automation): the AA form structure, a native form with content types, a
 card form; screenshots of the strip, panel, group tray and the AutoFill menu with Gari's picker. Tests for

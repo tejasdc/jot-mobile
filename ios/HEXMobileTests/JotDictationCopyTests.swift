@@ -54,6 +54,62 @@ private struct Host {
 
 @MainActor
 final class JotDictationCopyTests: XCTestCase {
+    func testOwnedDictationKeepsKeyboardCorrectionAndIgnoresForeignReplacement() throws {
+        let foreign = "QA-PASSPORT-XZ7654321"
+        let document = UUID()
+        let tracker = DictationEditTracker(requiresKeyboardEdits: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let records = DictationRecords(folder: folder.appendingPathComponent("records"))
+        let ledger = LearningLedger(folder: folder.appendingPathComponent("learning"))
+        let learning = JotLearning(ledger: ledger, records: records)
+        let id = UUID()
+        records.add(DictationRecord(id: id, date: Date(), recordingSeconds: 1, style: "plain"))
+        let inserted = "Meet in the green hall"
+        records.inserted(id.uuidString, text: inserted, destination: "plain", box: "text",
+                         hadTextBefore: true, hadTextAfter: false)
+        DictationRecords.flush()
+        #if !os(Linux)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let before = XCTAttachment(data: try encoder.encode(XCTUnwrap(records.record(id))), uniformTypeIdentifier: "public.json")
+        before.name = "synthetic-dictation-before-edit.json"
+        before.lifetime = .keepAlways
+        add(before)
+        #endif
+        tracker.onResult = { [weak tracker] result in learning.didSettle(result, final: tracker?.jotFinalText) }
+        tracker.willInsert(heard: inserted, inserted: inserted,
+                           context: .init(before: "Existing: ", after: "", hasText: true, document: document))
+        learning.didInsert(dictation: id, heard: inserted, inserted: inserted, style: "plain", destination: "plain")
+        tracker.keyboardEdit(.init(before: "Existing: Meet in the ", after: " hall", hasText: true, document: document),
+                             selected: "green", inserted: "blue", backspace: false)
+        tracker.observe(.init(before: "Existing: Meet in the \(foreign)", after: " hall", hasText: true, document: document),
+                        fromKeys: false)
+        tracker.finish(.init(before: "Existing: Meet in the \(foreign)", after: " hall", hasText: true, document: document))
+        DictationRecords.flush()
+
+        let saved = try XCTUnwrap(records.record(id))
+        XCTAssertEqual(saved.hadTextBefore, true)
+        XCTAssertEqual(saved.hadTextAfter, false)
+        XCTAssertEqual(saved.edits.last?.final, "Meet in the blue hall")
+        XCTAssertEqual(ledger.pairs().first?.final, "Meet in the blue hall")
+        let serialized = String(decoding: try JSONEncoder().encode(saved), as: UTF8.self)
+        XCTAssertFalse(serialized.contains(foreign))
+        XCTAssertFalse(serialized.contains("Existing:"))
+        #if !os(Linux)
+        let after = XCTAttachment(data: try encoder.encode(saved), uniformTypeIdentifier: "public.json")
+        after.name = "synthetic-dictation-after-edit.json"
+        after.lifetime = .keepAlways
+        add(after)
+        #endif
+    }
+
+    func testCardRedactionHandlesSpacesDashesAndSeveralRuns() {
+        XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Before 4111 1111-1111 1111 and 5555-5555-5555-4444 after"),
+                       "Before [card number withheld] and [card number withheld] after")
+        XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Example 4111 1111 1111 1112"), "Example 4111 1111 1111 1112")
+    }
+
     private var results: [DictationEditResult] = []
     private var tracker: DictationEditTracker!
     private var host = Host(window: .sentence)
@@ -77,7 +133,7 @@ final class JotDictationCopyTests: XCTestCase {
 
     private func start(_ window: Host.Window, inserted: String, prefix: String = "") {
         results = []
-        tracker = DictationEditTracker(now: { 1_000 })
+        tracker = DictationEditTracker(requiresKeyboardEdits: false, now: { 1_000 })
         tracker.onResult = { [unowned self] in self.results.append($0) }
         host = Host(window: window, text: Array(prefix), cursor: prefix.count)
         tracker.willInsert(heard: nil, inserted: inserted, context: host.context)

@@ -92,6 +92,36 @@ final class DictationRecordTests: XCTestCase {
         XCTAssertEqual(records.record(id)?.edits.map(\.outcome), ["edited"])
     }
 
+    func testPersistentRecordAndExportRedactLuhnRunsAndSelectionRewriteText() throws {
+        setUpRecords()
+        let id = try stopped()
+        let card = "4111 1111 1111 1111"
+        records.update(id) { record in
+            record.livePreview = "ordinary words \(card) stay"
+            record.speechText = "heard \(card) here"
+            record.modelRuns = [.init(purpose: .command, instructions: "use \(card)",
+                                      input: "input \(card)", output: "output \(card)", milliseconds: 1)]
+            record.rewrites = [.init(source: .selection, instruction: "Rewrite \(card)", input: card,
+                                     output: "new \(card)", notApplied: "failed \(card)")]
+        }
+        DictationRecords.flush()
+
+        let record = try XCTUnwrap(records.record(id))
+        XCTAssertTrue(record.livePreview?.contains("ordinary words") == true)
+        XCTAssertFalse(record.livePreview?.contains("4111") == true)
+        XCTAssertFalse(record.speechText?.contains("4111") == true)
+        XCTAssertFalse(record.modelRuns.first?.input.contains("4111") == true)
+        XCTAssertEqual(record.rewrites?.first?.input, "")
+        XCTAssertNil(record.rewrites?.first?.output)
+        XCTAssertNil(record.rewrites?.first?.notApplied)
+        XCTAssertTrue(record.rewrites?.first?.instruction.contains("4111") == false)
+
+        let export = folder.appendingPathExtension("redacted-export")
+        try records.export(to: export)
+        let bytes = try Data(contentsOf: export.appendingPathComponent("records.jsonl"))
+        XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("4111"))
+    }
+
     func testOnlyTheNewestRecordsAndRecordingBytesAreKept() throws {
         setUpRecords()
         records.limit = 3

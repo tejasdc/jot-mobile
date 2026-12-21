@@ -22,7 +22,7 @@ struct JotAutofillSettingsPage: View {
             SettingsCard {
                 SettingsRowLabel(
                     title: String(localized: "Your details, ready to fill"),
-                    detail: String(localized: "Saved on this iPhone. After your first fill, Gari stops recording text from fields for typing logs and correction learning.")
+                    detail: String(localized: "Saved on this iPhone. Fill from the keyboard or iOS AutoFill.")
                 )
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)

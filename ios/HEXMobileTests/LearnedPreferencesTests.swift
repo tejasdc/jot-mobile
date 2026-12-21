@@ -59,4 +59,20 @@ final class LearnedPreferencesTests: XCTestCase {
         XCTAssertEqual(ledger.pairs().map(\.outcome), ["edited", "kept"])
         XCTAssertEqual(ledger.exportLines().split(separator: "\n").count, 2)
     }
+
+    func testLedgerRedactsLuhnRunsWhileKeepingOrdinaryText() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let ledger = LearningLedger(folder: folder)
+        var value = pair("edited", heard: "before 4111 1111 1111 1111 after", inserted: "keep 4111111111111111 words",
+                         final: "final 4111-1111-1111-1111 context",
+                         changes: [("4111111111111111", "4111 1111 1111 1111")])
+        ledger.add(value)
+        value = try XCTUnwrap(ledger.pairs().first)
+        let encoded = ledger.exportLines()
+        XCTAssertTrue(value.heard.contains("before"))
+        XCTAssertTrue(value.heard.contains("after"))
+        XCTAssertFalse(encoded.contains("4111"))
+        XCTAssertTrue(encoded.contains("before"))
+    }
 }

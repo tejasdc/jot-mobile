@@ -69,6 +69,30 @@ final class FullKeyboardEngineTests: XCTestCase {
         KeyboardSuggestion(displayText: kind == .keepLiteral ? "“\(text)”" : text, replacement: text, kind: kind)
     }
 
+    func testTypingOwnershipRequiresMatchingFieldContextAndCursorAnchor() {
+        let field = UUID()
+        var ownership = JotTypingOwnership()
+        ownership.noteEdit(
+            inserted: "river", backspace: false, before: "host text ", after: "tail",
+            document: field, hasText: true, selectedText: nil
+        )
+        XCTAssertEqual(ownership.ownedContext(before: "host text river", after: "tail", document: field), "river")
+        XCTAssertFalse(ownership.owns("host text river", before: "host text river", after: "tail", document: field))
+        XCTAssertNil(ownership.ownedContext(before: "other field river", after: "tail", document: field))
+
+        var afterCursorMove = JotTypingOwnership()
+        afterCursorMove.noteEdit(
+            inserted: "river", backspace: false, before: "host text ", after: "tail",
+            document: field, hasText: true, selectedText: nil
+        )
+        XCTAssertNil(afterCursorMove.ownedContext(before: "host text river", after: "moved cursor", document: field))
+
+        var deleted = JotTypingOwnership()
+        deleted.noteEdit(inserted: "name", backspace: false, before: "", after: "tail", document: field, hasText: false, selectedText: nil)
+        deleted.noteEdit(inserted: "", backspace: true, before: "name", after: "tail", document: field, hasText: true, selectedText: nil)
+        XCTAssertEqual(deleted.ownedContext(before: "nam", after: "tail", document: field), "nam")
+    }
+
     /// "brown" in "the quick brown fox" selected and typed over: the cursor sits between the
     /// space before it and the space after it.
     func typeOverBrown() {

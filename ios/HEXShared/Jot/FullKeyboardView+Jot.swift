@@ -100,11 +100,8 @@ extension FullKeyboardView {
         let after = engine.target.documentContextAfterInput
         let insertion = TranscriptFormatter.insertionText(for: text, beforeContext: before, afterContext: after)
         engine.target.insertText(insertion)
-        let retainContext = !JotAutofillPrivacy.blocksHostTextRetention
-        let safeBefore = retainContext ? before ?? "" : ""
-        let safeAfter = retainContext ? after ?? "" : ""
-        didInsertDictation(insertion, before: safeBefore, after: safeAfter)
-        JotRewrite.shared.remember(JotLastDictation(text: insertion, before: safeBefore, after: safeAfter))
+        didInsertDictation(insertion, before: before ?? "", after: after ?? "")
+        JotRewrite.shared.remember(JotLastDictation(text: insertion, before: before ?? "", after: after ?? ""))
     }
 
     private func rewriteSelection(_ selected: String) {
@@ -186,9 +183,6 @@ extension FullKeyboardView {
     /// there before the last change.
     func reviseWriting(_ instructions: [String], language: String, record: UUID?) {
         guard !JotRewrite.shared.isReplacing else { return }
-        if JotAutofillPrivacy.blocksHostTextRetention, !(engine.target.selectedText ?? "").isEmpty {
-            return showJotNote("Spoken revisions can use Gari’s last dictation. For other text, use Rewrite.")
-        }
         engine.commitHangulComposition()
         engine.clearPendingSelectionDictation()
         if let bookmark = instructions.first.flatMap(SpokenMark.bookmark) {
@@ -458,7 +452,6 @@ extension FullKeyboardView {
     /// dictation input. Address values now live in the shared detail store after migration.
     func jotTypeEmail(_ address: String) {
         keyFeedback()
-        typingLog?.endSession(reason: "email_address")
         JotCodes.shared.willType?()
         engine.commitHangulComposition()
         engine.forgetTextAroundKeys()
@@ -466,10 +459,8 @@ extension FullKeyboardView {
         guard (target.selectedText ?? "").isEmpty else { return refreshStrip() }
         let suffix = JotEmailChips.suffix(of: address, typed: target.documentContextBeforeInput ?? "")
         guard !suffix.isEmpty else { return refreshStrip() }
-        guard JotAutofillPrivacy.protectBeforeFill() else {
-            return showJotNote("Couldn't protect that email address, so nothing was inserted. Try again.")
-        }
         target.insertText(suffix)
+        typingLog?.edit("autofill", [TypingLogField("inserted", .string(suffix))])
         engine.textDidChange()
         refreshStrip()
     }

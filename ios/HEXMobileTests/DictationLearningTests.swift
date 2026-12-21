@@ -285,7 +285,7 @@ final class DictationEditTrackerTests: XCTestCase {
 
     override func setUp() async throws {
         results = []
-        tracker = DictationEditTracker(now: { [unowned self] in self.now })
+        tracker = DictationEditTracker(requiresKeyboardEdits: false, now: { [unowned self] in self.now })
         tracker.onResult = { [unowned self] in self.results.append($0) }
     }
 

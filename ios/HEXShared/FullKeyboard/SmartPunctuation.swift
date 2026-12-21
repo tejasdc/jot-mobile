@@ -228,16 +228,22 @@ extension FullKeyboardEngine {
             return
         }
         if text == "-", smartDashes, rawLastCharacterBeforeCursor == "-" {
+            let wasOwned = ownsWord("-", before: contextBefore)
             typingLog?.edit("smart_dash", [TypingLogField("deleted", .string("-")), TypingLogField("inserted", .string(SmartPunctuation.emDash))])
             rememberTypingContext(before: contextBefore.map { String($0.dropLast(1)) }, inserted: SmartPunctuation.emDash)
             withOwnEdit {
                 target.deleteBackward()
                 target.insertText(SmartPunctuation.emDash)
             }
+            noteOwnedReplacement(before: contextBefore, replaced: "-", inserted: SmartPunctuation.emDash, wasOwned: wasOwned)
             return
         }
         let rendered = smartened(text)
         rememberTypingContext(before: contextBefore, inserted: rendered)
+        if source == "key" || source == "slide" {
+            onKnownFieldEdit?(rendered, false)
+            noteKnownFieldEdit(inserted: rendered, backspace: false, before: contextBefore)
+        }
         withOwnEdit { target.insertText(rendered) }
     }
 }

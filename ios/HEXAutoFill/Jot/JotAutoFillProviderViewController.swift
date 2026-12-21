@@ -68,16 +68,6 @@ final class JotAutoFillProviderViewController: ASCredentialProviderViewControlle
         }
 
         guard let text, !text.isEmpty else { return }
-        guard JotAutofillStore().markExternalInsertion() else {
-            let alert = UIAlertController(
-                title: "Could not prepare AutoFill",
-                message: "Gari could not prepare a safe insertion. Select the detail again to retry.",
-                preferredStyle: .alert
-            )
-            alert.addAction(UIAlertAction(title: "OK", style: .default))
-            present(alert, animated: true)
-            return
-        }
         requestEnded = true
         extensionContext.completeRequest(withTextToInsert: text, completionHandler: nil)
     }

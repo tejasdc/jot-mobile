@@ -18,7 +18,7 @@ final class TypingLogger {
 
     /// The one logger this process writes while the experiment is on; nil while it is off.
     static func sharedIfEnabled(settings: TypingLogSettings = TypingLogSettings()) -> TypingLogger? {
-        guard settings.isEnabled, !JotAutofillPrivacy.blocksHostTextRetention else {
+        guard settings.isEnabled else {
             shared?.endSession(reason: "disabled")
             shared = nil
             return nil
@@ -35,6 +35,9 @@ final class TypingLogger {
     var monoClock: () -> TimeInterval = { CACurrentMediaTime() }
     /// The host's text around the cursor (`documentContextBeforeInput`/`AfterInput`).
     var contextSource: (() -> TypingLogContext)?
+    /// Text in the current context that the keyboard can attribute to its own edits.
+    /// This is deliberately separate from `contextSource`, which is ambient host text.
+    var ownedContextSource: (() -> String?)?
     var allowsRecording: () -> Bool = { true }
 
     private struct LayoutInputs: Equatable {
@@ -83,6 +86,9 @@ final class TypingLogger {
         var safeArea: UIEdgeInsets = .zero
         /// The view's size or safe area changed since the last `layout` line.
         var geometryChanged = false
+        /// Touch ids that reached a numeric key (or the numbers layer). Their coordinates and
+        /// force are withheld for the whole gesture, including a later slide away.
+        var numericTouches: Set<Int> = []
         var context: TypingLogContext?
         var shownCandidates: [KeyboardSuggestion]?
         var candidates: [KeyboardSuggestion] = []
@@ -235,8 +241,8 @@ final class TypingLogger {
         let slots = layout.stripSlotFrames.map { TypingLogValue.rect($0) }
         let keys = layout.keys.map { key in
             var fields = [
-                TypingLogField("id", .string(keyID(key.kind))),
-                TypingLogField("label", .string(key.label)),
+                TypingLogField("id", .string(loggedKeyID(key.kind))),
+                TypingLogField("label", .string(safeKeyLabel(key))),
                 TypingLogField("row", .int(key.row)),
                 TypingLogField("frame", .rect(key.frame)),
                 TypingLogField("hitFrame", .rect(key.hitFrame)),
@@ -267,7 +273,12 @@ final class TypingLogger {
     /// key it is about to press); `under` is written when the key under the raw point differs.
     func touch(_ phase: TypingLogTouchPhase, id: Int, sample: TypingLogTouchSample, key: KeyboardKey?, under: KeyboardKey? = nil) {
         guard var current = session, !current.skipped else { return }
-        let keyName = key.map { Self.keyID($0.kind) }
+        let keyName = key.map { Self.loggedKeyID($0.kind) }
+        let touchesNumericKey = [key?.kind, under?.kind].compactMap { $0 }.contains(where: Self.isNumericKey)
+        if current.layout?.layer == .numbers || touchesNumericKey {
+            current.numericTouches.insert(id)
+        }
+        let withholdGeometry = current.numericTouches.contains(id)
         switch phase {
         case .began:
             emitPendingCandidates()
@@ -290,36 +301,43 @@ final class TypingLogger {
         var fields = [
             TypingLogField("phase", .string(phase.rawValue)),
             TypingLogField("id", .int(id)),
-            TypingLogField("x", .pt(sample.point.x)),
-            TypingLogField("y", .pt(sample.point.y)),
-            TypingLogField("r", .pt(sample.majorRadius)),
-            TypingLogField("rt", .pt(sample.majorRadiusTolerance)),
             TypingLogField("ts", .ms(sample.timestamp * 1000)),
             TypingLogField("layout", .text(current.layoutHash)),
             TypingLogField("key", .text(keyName)),
         ]
-        if sample.maximumPossibleForce > 0 {
+        if withholdGeometry {
+            fields.append(TypingLogField("numericTouch", .bool(true)))
+        } else {
+            fields += [
+                TypingLogField("x", .pt(sample.point.x)),
+                TypingLogField("y", .pt(sample.point.y)),
+                TypingLogField("r", .pt(sample.majorRadius)),
+                TypingLogField("rt", .pt(sample.majorRadiusTolerance)),
+            ]
+        }
+        if !withholdGeometry, sample.maximumPossibleForce > 0 {
             fields.insert(TypingLogField("force", .number(Double(sample.force), places: 3)), at: 6)
             fields.insert(TypingLogField("maxForce", .number(Double(sample.maximumPossibleForce), places: 3)), at: 7)
         }
-        if let under, under.kind != key?.kind {
-            fields.append(TypingLogField("under", .string(Self.keyID(under.kind))))
-        } else if under == nil, phase != .moved, key != nil {
+        if !withholdGeometry, let under, under.kind != key?.kind {
+            fields.append(TypingLogField("under", .string(Self.loggedKeyID(under.kind))))
+        } else if !withholdGeometry, under == nil, phase != .moved, key != nil {
             fields.append(TypingLogField("under", .null))
         }
         emit("touch", fields)
+        if phase == .ended || phase == .cancelled { session?.numericTouches.remove(id) }
     }
 
     /// Something the keys did to the text.
     func edit(_ op: String, _ fields: [TypingLogField] = []) {
         guard session?.skipped == false else { return }
         session?.edits += 1
-        emit("edit", [TypingLogField("op", .string(op))] + fields)
+        emit("edit", [TypingLogField("op", .string(op))] + Self.safeEditFields(op: op, fields: fields))
     }
 
     /// A tap on the strip, the Hex key or its menu, an accent picker, or the trackpad.
     func ui(_ action: String, _ fields: [TypingLogField] = []) {
-        emit("ui", [TypingLogField("action", .string(action))] + fields)
+        emit("ui", [TypingLogField("action", .string(action))] + Self.safeUIFields(fields))
     }
 
     /// Subscribes `logger` to `typing_model` lifecycle events while recording, or clears the
@@ -358,10 +376,12 @@ final class TypingLogger {
         .array(suggestions.enumerated().map { index, suggestion in
             var fields = [
                 TypingLogField("slot", .int(index)),
-                TypingLogField("text", .string(suggestion.displayText)),
+                // Suggestions may contain a completion taken from host text. Retain only their
+                // shape, since the keyboard cannot prove where a displayed word came from.
+                TypingLogField("textLength", .int(suggestion.displayText.count)),
             ]
             if suggestion.replacement != suggestion.displayText {
-                fields.append(TypingLogField("replacement", .string(suggestion.replacement)))
+                fields.append(TypingLogField("replacementLength", .int(suggestion.replacement.count)))
             }
             switch suggestion.kind {
             case .keepLiteral:
@@ -386,19 +406,19 @@ final class TypingLogger {
 
     // MARK: - Text
 
-    /// The host's text around the cursor, after a word, a return, a dictation, or a change
-    /// from outside the keys. Identical context is written once. `cleared` marks the host
-    /// emptying a field that had text (most apps do that when they send).
+    /// The host's text around the cursor is used only in memory to follow a Gari dictation.
+    /// The logger stores whether text existed and its length, never the host-provided words.
     func context(_ why: String, force: Bool = false) {
         guard var current = session, !current.skipped, let read = contextSource?() else { return }
         guard force || read != current.context else { return }
         let previous = current.context
         current.context = read
         session = current
+        let ownedBefore = ownedContextSource?()
         var fields = [
             TypingLogField("why", .string(why)),
-            TypingLogField("before", .text(read.before.map { String($0.suffix(Self.contextLimit)) })),
-            TypingLogField("after", .text(read.after.map { String($0.prefix(Self.contextLimit)) })),
+            TypingLogField("before", ownedBefore.map { .string(Self.redactNumericCharacters(in: JotAutofillPrivacy.redactCardNumbers($0))) } ?? .null),
+            TypingLogField("after", .null),
             TypingLogField("beforeLength", read.before.map { .int($0.count) } ?? .null),
             TypingLogField("afterLength", read.after.map { .int($0.count) } ?? .null),
             TypingLogField("hasText", .bool(read.hasText)),
@@ -450,8 +470,10 @@ final class TypingLogger {
                 TypingLogField("heard", .string(pair.heard)),
                 TypingLogField("inserted", .string(pair.inserted)),
                 TypingLogField("meant", .string(pair.meant)),
-                TypingLogField("before", .text(pair.before)),
-                TypingLogField("after", .text(pair.after)),
+                TypingLogField("before", .null),
+                TypingLogField("after", .null),
+                TypingLogField("beforeLength", pair.before.map { .int($0.count) } ?? .null),
+                TypingLogField("afterLength", pair.after.map { .int($0.count) } ?? .null),
             ])
         })))
         emit("dictation_outcome", fields)
@@ -471,11 +493,104 @@ final class TypingLogger {
             monoMS: monoClock() * 1000,
             session: current.id,
             seq: seq,
-            fields: fields,
-            detail: detail
+            fields: Self.redactLuhnNumbers(in: fields),
+            detail: detail.map { detail in
+                TypingLogEvent.Detail(key: detail.key) {
+                    Self.redactNumericCharacters(in: detail.fields())
+                }
+            }
         ))
         if buffer.count >= Self.maxBuffered { flush() }
         return seq
+    }
+
+    private static func redactLuhnNumbers(in fields: [TypingLogField]) -> [TypingLogField] {
+        fields.map { TypingLogField($0.key, redactLuhnNumbers(in: $0.value)) }
+    }
+
+    nonisolated private static func safeEditFields(op: String, fields: [TypingLogField]) -> [TypingLogField] {
+        let source = fields.first { $0.key == "src" }?.value
+        let keyboardInsertion = source == .string("key") || source == .string("bar")
+        let ownInsertion = keyboardInsertion || op == "autofill"
+        return fields.map { field in
+            if ["before", "after", "deleted", "from", "typed", "raw", "text", "to", "replacement", "bigram_pick"].contains(field.key) {
+                switch field.value {
+                case .string(let text): return TypingLogField(field.key + "Length", .int(text.count))
+                case .array(let values): return TypingLogField(field.key + "Lengths", .array(values.map { value in
+                    if case .string(let text) = value { return .int(text.count) }
+                    return .null
+                }))
+                default: break
+                }
+            }
+            if field.key == "revised", case .array(let values) = field.value {
+                return TypingLogField("revisedLengths", .array(values.map { value in
+                    if case .string(let text) = value { return .int(text.count) }
+                    return .null
+                }))
+            }
+            if field.key == "inserted", case .string(let text) = field.value {
+                if !ownInsertion {
+                    return TypingLogField("insertedLength", .int(text.count))
+                }
+                return TypingLogField(field.key, .string(Self.redactNumericCharacters(in: JotAutofillPrivacy.redactCardNumbers(text))))
+            }
+            return field
+        }
+    }
+
+    nonisolated private static func safeUIFields(_ fields: [TypingLogField]) -> [TypingLogField] {
+        fields.map { field in
+            guard case .string(let text) = field.value else { return field }
+            return TypingLogField(field.key, .string(redactNumericCharacters(in: JotAutofillPrivacy.redactCardNumbers(text))))
+        }
+    }
+
+    nonisolated private static func redactNumericCharacters(in fields: [TypingLogField]) -> [TypingLogField] {
+        fields.map { field in
+            TypingLogField(field.key, redactNumericCharacters(in: field.value))
+        }
+    }
+
+    nonisolated private static func redactNumericCharacters(in text: String) -> String {
+        String(text.map { $0.isNumber ? "•" : $0 })
+    }
+
+    nonisolated private static func redactNumericCharacters(in value: TypingLogValue) -> TypingLogValue {
+        switch value {
+        case .string(let text): .string(String(text.map { $0.isNumber ? "•" : $0 }))
+        case .array(let values): .array(values.map(redactNumericCharacters(in:)))
+        case .object(let fields): .object(redactNumericCharacters(in: fields))
+        case .int, .number, .bool, .null: value
+        }
+    }
+
+    nonisolated private static func safeKeyLabel(_ key: KeyboardKey) -> String {
+        if case .character(let text) = key.kind, isNumericFragment(text) { return "•" }
+        return key.label
+    }
+
+    nonisolated private static func isNumericFragment(_ text: String) -> Bool {
+        !text.isEmpty && text.allSatisfy { $0.isNumber || $0 == " " || $0 == "-" }
+    }
+
+    nonisolated private static func isNumericKey(_ kind: KeyKind) -> Bool {
+        if case .character(let text) = kind { return isNumericFragment(text) }
+        return false
+    }
+
+    nonisolated private static func loggedKeyID(_ kind: KeyKind) -> String {
+        if case .character(let text) = kind, isNumericFragment(text) { return "numeric_character" }
+        return keyID(kind)
+    }
+
+    private static func redactLuhnNumbers(in value: TypingLogValue) -> TypingLogValue {
+        switch value {
+        case .string(let text): .string(JotAutofillPrivacy.redactCardNumbers(text))
+        case .array(let values): .array(values.map(redactLuhnNumbers(in:)))
+        case .object(let fields): .object(redactLuhnNumbers(in: fields))
+        case .int, .number, .bool, .null: value
+        }
     }
 
     // MARK: - Names

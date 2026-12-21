@@ -29,6 +29,9 @@ nonisolated struct JotChangeLog {
     /// `text` replaced `original`. A change that left the text as it was is not one.
     func record(text: String, original: String) {
         guard text != original, !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        // A persisted undo cannot restore an exact original if a card needs to be withheld.
+        guard JotAutofillPrivacy.redactCardNumbers(text) == text,
+              JotAutofillPrivacy.redactCardNumbers(original) == original else { return }
         var all = changes.filter { $0.text != text }
         all.insert(Change(text: text, original: original), at: 0)
         defaults?.set(try? JSONEncoder().encode(Array(all.prefix(Self.limit))), forKey: Self.key)

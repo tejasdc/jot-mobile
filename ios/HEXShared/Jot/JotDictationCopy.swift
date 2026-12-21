@@ -114,6 +114,24 @@ nonisolated struct JotDictationCopy: Sendable {
         return nil
     }
 
+    /// Proxy text is only a locator. The sole source of new content is the keyboard operation.
+    mutating func applyKeyboardEdit(before: String?, after: String?, selected: String?,
+                                    inserted: String, backspace: Bool) -> DictationSpan? {
+        let head = Self.scalars(before ?? "")
+        let tail = Self.scalars(after ?? "")
+        let selection = Self.scalars(selected ?? "")
+        let window = head + selection + tail
+        let occurrences = Self.occurrences(of: window, in: text)
+        guard occurrences.count == 1, let offset = occurrences.first else { return nil }
+        let cursor = offset + head.count
+        let count = backspace && selection.isEmpty ? (before?.last.map { String($0).unicodeScalars.count } ?? 0) : 0
+        let replaced = (cursor - count)..<(cursor + selection.count)
+        guard replaced.lowerBound >= start, replaced.upperBound <= end else { return nil }
+        apply([Change(old: replaced, new: Self.scalars(inserted))])
+        seen = nil
+        return span
+    }
+
     // MARK: - Placing the window
 
     private var span: DictationSpan {

@@ -24,7 +24,6 @@ struct DictationHistoryView: View {
     @State private var search = ""
     @State private var copiedID: UUID?
     @State private var confirmingClear = false
-    @State private var correcting: DictationHistoryEntry?
     @State private var records: [UUID: DictationRecord] = [:]
     @State private var explaining: DictationRecord?
     @State private var exporting = false
@@ -100,9 +99,6 @@ struct DictationHistoryView: View {
             records = Dictionary(DictationRecords().all().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
         .sheet(item: $explaining) { DictationRecordView(record: $0) }
-        .sheet(item: $correcting) { entry in
-            CorrectionView(entry: entry)
-        }
     }
 
     private var emptyState: some View {
@@ -171,7 +167,6 @@ struct DictationHistoryView: View {
                 ShareLink(item: entry.text.isEmpty ? entry.original : entry.text) {
                     label("SHARE")
                 }
-                action("I FIXED IT") { correcting = entry }
                 action("DELETE", color: .red) { delete(entry) }
                 Spacer()
             }
@@ -213,53 +208,5 @@ struct DictationHistoryView: View {
         UIPasteboard.general.string = text
         KeyboardClipboardTracker().markOwnedCopy()
         copiedID = id
-    }
-}
-
-
-/// The fallback to the keyboard noticing his edits by itself: paste the text as he finally
-/// had it and Gari learns from the difference.
-struct CorrectionView: View {
-    @Environment(\.dismiss) private var dismiss
-    let entry: DictationHistoryEntry
-    @State private var corrected: String
-
-    init(entry: DictationHistoryEntry) {
-        self.entry = entry
-        _corrected = State(initialValue: entry.text)
-    }
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Change this to the text as you finally had it. Gari learns from the difference.")
-                    .font(.callout)
-                    .foregroundStyle(.white.opacity(0.6))
-                TextEditor(text: $corrected)
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .background(JotLedger.inkSoft)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                Button("Paste from clipboard") {
-                    if let text = UIPasteboard.general.string { corrected = text }
-                }
-                .tint(JotLedger.amber)
-            }
-            .padding(16)
-            .background(JotLedger.ink.ignoresSafeArea())
-            .navigationTitle("What it should have been")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Teach Gari") {
-                        JotLearning.shared.addPasted(entry: entry, corrected: corrected, style: KeyboardBridge().style.rawValue)
-                        dismiss()
-                    }
-                    .disabled(corrected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-        }
-        .preferredColorScheme(.dark)
     }
 }

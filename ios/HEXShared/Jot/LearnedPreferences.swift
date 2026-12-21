@@ -2,6 +2,20 @@ import Foundation
 
 /// One dictation and what became of it: what was heard, what Jot inserted, how he changed it.
 nonisolated struct LearningPair: Codable, Identifiable, Equatable, Sendable {
+    fileprivate func redactedForPersistence() -> LearningPair {
+        var safe = self
+        func redact(_ value: String) -> String { JotAutofillPrivacy.redactCardNumbers(value) }
+        safe.heard = redact(heard)
+        safe.inserted = redact(inserted)
+        safe.final = final.map(redact)
+        safe.outcome = redact(outcome)
+        safe.changes = changes.map { .init(from: redact($0.from), to: redact($0.to)) }
+        safe.style = redact(style)
+        safe.destination = redact(destination)
+        safe.source = redact(source)
+        return safe
+    }
+
     struct Change: Codable, Equatable, Sendable {
         var from: String
         var to: String
@@ -40,9 +54,10 @@ nonisolated struct LearningLedger {
     }
 
     func add(_ pair: LearningPair) {
-        guard let folder, let data = try? JSONEncoder().encode(pair) else { return }
+        let safePair = pair.redactedForPersistence()
+        guard let folder, let data = try? JSONEncoder().encode(safePair) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = String(format: "%017.3f-%@.json", pair.date.timeIntervalSince1970, pair.id.uuidString)
+        let name = String(format: "%017.3f-%@.json", safePair.date.timeIntervalSince1970, safePair.id.uuidString)
         try? data.write(to: folder.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         for old in files().dropFirst(Self.limit) { try? FileManager.default.removeItem(at: old) }
     }
@@ -51,7 +66,7 @@ nonisolated struct LearningLedger {
     func pairs(limit: Int = LearningLedger.limit) -> [LearningPair] {
         files().prefix(limit).compactMap { url in
             (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(LearningPair.self, from: $0) }
-        }
+        }.map { $0.redactedForPersistence() }
     }
 
     func clear() {

@@ -634,6 +634,7 @@ extension FullKeyboardEngine {
         )
         let deleteCount = revised.oldRawSpan.count - shared
         let insertSlice = String(renderedCorrectedFull.dropFirst(shared))
+        let wasOwned = ownsWord(original, before: before)
 
         rememberTypingContext(before: prefixPlain, inserted: renderedCorrectedFull)
         tokenTaps.removeAll()
@@ -659,15 +660,16 @@ extension FullKeyboardEngine {
             }
             if !insertSlice.isEmpty { target.insertText(insertSlice) }
         }
+        noteOwnedReplacement(before: before, replaced: original, inserted: renderedCorrectedFull, wasOwned: wasOwned)
 
         let revLanguage = autocorrect.lastRevisionLanguage ?? autocorrect.language
         var changes: [AutocorrectEngine.AppliedCorrection.Change] = [
             .init(from: revised.from, to: revised.to, language: revLanguage, isRetroactiveRevision: true),
         ]
-        learning?.record(.autocorrected, typed: revised.from, final: revised.to, language: revLanguage.rawValue)
+        if wasOwned { learning?.record(.autocorrected, typed: revised.from, final: revised.to, language: revLanguage.rawValue) }
         if let fix {
             changes.append(.init(from: fix.original, to: word, language: fixLanguage))
-            learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue)
+            if wasOwned { learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue) }
         }
         recordCorrection(original: original, corrected: correctedPlain, ending: ending, changes: changes)
         retroactiveRepair.liveUndo = RetroactiveWordRepair.UndoUnit(
@@ -684,6 +686,8 @@ extension FullKeyboardEngine {
     }
 
     func replaceRetroactiveSpan(from oldFull: String, to newFull: String, plainInserted: String, prefixPlain: String, prefixCap: Int) {
+        let before = typingContext
+        let wasOwned = ownsWord(oldFull, before: before)
         let shared = RetroactiveWordRepair.sharedASCIIPrefixLength(oldFull, newFull, limit: prefixCap)
         let _ = plainInserted
         rememberTypingContext(before: prefixPlain, inserted: newFull)
@@ -692,11 +696,14 @@ extension FullKeyboardEngine {
             for _ in 0..<(oldFull.count - shared) { target.deleteBackward() }
             if !slice.isEmpty { target.insertText(slice) }
         }
+        noteOwnedReplacement(before: before, replaced: oldFull, inserted: newFull, wasOwned: wasOwned)
     }
 
     /// 1-tap Backspace or strip-pill undo of the just-applied retroactive `t-1` repair.
     func undoRetroactiveRepairIfNeeded(fromStrip: Bool = false) -> Bool {
         guard let unit = activeRetroactiveUndo else { return false }
+        let before = typingContext
+        let wasOwned = ownsWord(unit.correctedPlain, before: before)
         retroactiveRepair.liveUndo = nil
         if unit.holdsSpace { suggestionSpaceBefore = nil }
         autocorrect.forgetCorrection()
@@ -714,7 +721,7 @@ extension FullKeyboardEngine {
             prefixCap: min(unit.right.count, unit.wrong.count)
         )
         retroactiveRepair.suppress(wrong: unit.wrong, right: unit.right)
-        learning?.record(.undone, typed: unit.right, final: unit.wrong, language: unit.language?.rawValue)
+        if wasOwned { learning?.record(.undone, typed: unit.right, final: unit.wrong, language: unit.language?.rawValue) }
         if var swiped = swipedWord, unit.ending.isEmpty {
             swiped.before = unit.restoredExpectedBefore
             swiped.after = target.documentContextAfterInput
