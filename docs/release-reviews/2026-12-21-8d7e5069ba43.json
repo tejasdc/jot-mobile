@@ -1,0 +1,15 @@
+{
+  "fingerprint": "cf8217c9ae2dfc6e0831f90ab8787d274c1dac3930dd0cc0d0c7d83ccf8ebb8c",
+  "base": "3f8cfad9bf273db8d3ae17ec55f0b336c97749bc",
+  "head": "8d7e5069ba438e1945a7e1d7c7e58cea90e85588",
+  "reviewed_at": "2026-12-21T06:17:59+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": "Tejas asked why autofill showed his address and name in a browser search box and is waiting for the fix",
+  "changelog": "Autofill suggestions now show only where they fit: in a name, email, address or card box, for the next part of a group you opened, once you type the first two letters of a saved detail, or where you filled the same part before. Search boxes, web addresses and message boxes no longer suggest your details; the Fill button is still there when you want it.\n\nWhat to try first: tap a browser's search bar and check your name and address are gone from above the keys, then open a sign-up form and see them suggested in its name and address boxes.\n\nFixed: a card number written next to other numbers, like an expiry year, is now masked in dictation records.",
+  "findings": "Range 3f8cfad9b..8d7e5069b, whole diff of ios, build.sh and scripts read (5 files, 3 source files).\n\nAutofill suggestions need a reason (178220a86, 8f0f6e73a, d5e8368c9): a saved detail is suggested only when iOS names the field's content, it is the open group's next part, two typed letters match it, or he filled that exact part into the same kind of box before. Search, web address and message boxes get nothing unless iOS names the field, and the group tray hides there. Plain boxes with no type never get remembered suggestions. Fill stays everywhere. The memory is one keychain item per detail in the existing everyday group: a map from the box's traits (keyboard type, return key, content type) to the form name. No values, no host text, no field labels; it is deleted with the detail. No new group, entitlement, network call, log or clipboard use.\n\nCard masking (bccbc02a7): within a digit run, every span of whole groups holding 12-19 digits is checked with Luhn, so a card next to a year or quantity is masked. It can only mask more, never less; a card glued to other digits with no separator stays unmasked (rare, noted).\n\nChecks: Linux 128/128 here; Xcode 1,332 passed, 0 failures, at 28ca9c4d8 per the building session; writer bench passes (91.5%).",
+  "flags": [
+    "Released out of cycle: Tejas asked why autofill showed his address and name in a browser search box and is waiting for the fix"
+  ],
+  "scan": []
+}
