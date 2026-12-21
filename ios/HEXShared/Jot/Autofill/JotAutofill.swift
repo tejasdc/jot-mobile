@@ -195,6 +195,11 @@ struct JotAutofillBox: Equatable, Sendable {
     /// Search, web address and message boxes: a saved detail is never suggested there unless iOS
     /// says the box wants it. Keyboard types URL 3, twitter 9, webSearch 10; return keys google 2,
     /// join 3, route 5, search 6, send 7, yahoo 8.
+    /// A box with no type, return key or content type. Safari reports a bare search box, a notes box
+    /// and an unlabelled form box all this way (Simulator, iOS 27.2, Dec 21), so filling one teaches
+    /// nothing about the others: remembered parts are never suggested here, only typed-prefix matches.
+    var isPlain: Bool { keyboardType == 0 && returnKey == 0 && contentType.isEmpty }
+
     var isQueryOrMessage: Bool {
         [3, 9, 10].contains(keyboardType) || [2, 3, 5, 6, 7, 8].contains(returnKey)
     }
@@ -468,7 +473,7 @@ struct JotAutofillStore {
 
     @discardableResult
     func recordUse(id: UUID, box: JotAutofillBox? = nil, form: JotAutofillForm? = nil) -> Bool {
-        if let box, let form, !box.isQueryOrMessage {
+        if let box, let form, !box.isQueryOrMessage, !box.isPlain {
             var boxes = storage.readBoxes(id: id)
             if boxes.updateValue(form, forKey: box.signature) != form { _ = storage.writeBoxes(boxes, id: id) }
         }
@@ -602,6 +607,7 @@ struct JotAutofillStore {
             if trimmedPrefix.count >= 2, detail.representations.values.contains(where: { $0.lowercased().hasPrefix(prefix) }) {
                 return true
             }
+            if box.isPlain { return false }
             return usedIn(detail.id).map { detail.representations[$0] != nil } ?? false
         }
         return details.filter { !$0.isPrivate && fits($0) }.sorted { lhs, rhs in

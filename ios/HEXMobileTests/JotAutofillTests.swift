@@ -111,6 +111,13 @@ final class JotAutofillTests: XCTestCase {
         let reopened = JotAutofillStore(storage: storage)
         XCTAssertEqual(reopened.rememberedForm(id: person.id, box: form), .lastName)
         XCTAssertTrue(reopened.keyboardItems(box: form).contains { $0.id == person.id })
+        // Safari reports a bare search box, a notes box and an unlabelled form box identically
+        // (0/0/no content type), so a fill there is never remembered and never suggested back.
+        let plain = JotAutofillBox()
+        XCTAssertTrue(reopened.recordUse(id: person.id, box: plain, form: .lastName))
+        XCTAssertNil(reopened.rememberedForm(id: person.id, box: plain))
+        XCTAssertTrue(reopened.keyboardItems(box: plain).isEmpty)
+        XCTAssertEqual(reopened.keyboardItems(typedPrefix: "Ri", box: plain).map(\.id), [person.id])
     }
 
     func testInsertionRechecksCurrentContextRules() {
