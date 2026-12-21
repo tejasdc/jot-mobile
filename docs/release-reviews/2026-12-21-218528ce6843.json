@@ -1,0 +1,15 @@
+{
+  "fingerprint": "8772b980b98bd77f980fc6096de2643eebfb600dd2d975a19e92b38d86b58a0b",
+  "base": "db3c51371f28c571416d25e6ac75f73fceae3121",
+  "head": "218528ce6843ea9fd293893cccc2c27f9fd786e3",
+  "reviewed_at": "2026-12-21T08:26:51+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": "Tejas asked to move Fill from its own button into the Gari key menu",
+  "changelog": "Fill moved into the Gari key's menu: hold the Gari key and pick Fill to open your saved details. The strip above the keys no longer has a Fill button. Suggestions still appear there where they fit.\n\nWhat to try first: hold the Gari key in a sign-up form, pick Fill, and choose a detail. If you open a group, its name shows above the keys with an x; tap it to put the group away.",
+  "findings": "Range db3c51371..218528ce6, whole diff read (3 source files and a test). Layout only: the fixed Fill chip leaves the strip; a Fill row on the first page of the Gari key's hold menu opens the same autofill picker, offered only when the picker may open (no emoji panel, not recording, not a password box: the same guard as before). A group's chip now shows the group title with a clear icon, and tapping it clears the tray. Suggestions keep the relevance rule from the last release. No change to storage, keychain groups, entitlements, network, logging, records or clipboard. Mac: 1,332 Xcode tests passed, 0 failures; screenshots of the plain strip and the hold menu. Writer bench passes.",
+  "flags": [
+    "Released out of cycle: Tejas asked to move Fill from its own button into the Gari key menu"
+  ],
+  "scan": []
+}
