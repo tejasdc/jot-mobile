@@ -188,46 +188,6 @@ private struct JotAutoFillPickerView: View {
     }
 }
 
-private extension JotAutofillForm {
-    var label: String {
-        switch self {
-        case .firstName: "First name"
-        case .middleName: "Middle name"
-        case .lastName: "Last name"
-        case .fullName: "Full name"
-        case .initials: "Initials"
-        case .email: "Email"
-        case .internationalPhone: "International phone"
-        case .nationalPhone: "National phone"
-        case .phoneDigits: "Phone digits"
-        case .street: "Street"
-        case .unit: "Apartment or unit"
-        case .city: "City"
-        case .state: "State or region"
-        case .postalCode: "Postal code"
-        case .fullAddress: "Full address"
-        case .birthMonth: "Birth month"
-        case .birthDay: "Birth day"
-        case .birthYear: "Birth year"
-        case .birthISO: "Date, YYYY-MM-DD"
-        case .birthMMDDYYYY: "Date, MM/DD/YYYY"
-        case .birthDDMMYYYY: "Date, DD/MM/YYYY"
-        case .loyaltyNumber: "Loyalty number"
-        case .travellerNumber: "Traveller number"
-        case .reservationCode: "Reservation code"
-        case .snippet: "Text"
-        case .cardNumber: "Card number"
-        case .expiryMonth: "Expiry month"
-        case .expiryYY: "Expiry year, two digits"
-        case .expiryYear: "Expiry year"
-        case .expiryMMYY: "Expiry, MM/YY"
-        case .expiryYYYYMM: "Expiry, YYYYMM"
-        case .cardholderName: "Name on card"
-        case .passportNumber: "Passport number"
-        }
-    }
-}
-
 private extension JotAutofillKind {
     var providerLabel: String {
         switch self {

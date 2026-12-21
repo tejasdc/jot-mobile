@@ -11,9 +11,8 @@ private final class JotAutofillKeyboardController {
     var groupExpiry: DispatchWorkItem?
     private var openGroupDetails: [JotAutofillDetail] = []
     private var cachedDetails: [JotAutofillDetail]?
-    private var rankedDetails: [JotAutofillDetail]?
+    private var candidates: [JotAutofillDetail]?
     private var cachedGroups: [JotAutofillGroup]?
-    private var cachedContentType: String?
 
     init(keyboard: FullKeyboardView) {
         self.keyboard = keyboard
@@ -21,8 +20,12 @@ private final class JotAutofillKeyboardController {
         strip.onFill = { [weak self] in self?.openPanel() }
         strip.onChoose = { [weak self] detail in
             guard let self else { return }
-            if detail.isMasked { self.openPanel(); return }
-            self.insert(detail, form: self.preferredForm(for: detail, type: self.keyboard?.routedTarget.document.textContentType))
+            let type = self.keyboard?.routedTarget.document.textContentType
+            if detail.isMasked || (type == nil && detail.representations.count > 1) {
+                self.openPanel()
+                return
+            }
+            self.insert(detail, form: self.preferredForm(for: detail, type: type))
         }
     }
 
@@ -34,7 +37,8 @@ private final class JotAutofillKeyboardController {
         if let panel {
             let inset = keyboard.engine.layout.horizontalInset
             panel.frame = CGRect(x: inset, y: 0, width: max(0, keyboard.bounds.width - 2 * inset),
-                                 height: min(112, max(72, keyboard.bounds.height * 0.42)))
+                                 height: panel.showsSearchKeys ? 91 : keyboard.bounds.height)
+            keyboard.bringSubviewToFront(panel)
         }
     }
 
@@ -43,10 +47,11 @@ private final class JotAutofillKeyboardController {
         strip.palette = keyboard.palette
         let target = keyboard.routedTarget.document
         let allowed = !keyboard.showsRecording && target.isSecureTextEntry != true
-            && keyboard.engine.selectionPresentation == nil
-            && keyboard.stripOffer == nil && keyboard.model.failureMessage == nil
+            && keyboard.model.failureMessage == nil
             && keyboard.dictationBlockNotice == nil
             && keyboard.vocabularyOffer == nil && keyboard.jotNotice == nil
+        let emails = !keyboard.stripView.jotEmails.addresses.isEmpty
+        let compact = emails || keyboard.stripOffer != nil || keyboard.engine.selectionPresentation != nil
         let type = target.textContentType?.rawValue
         let typed = target.documentContextBeforeInput ?? ""
         let items: [JotAutofillDetail]
@@ -56,7 +61,8 @@ private final class JotAutofillKeyboardController {
             items = ranked(contentType: type, prefix: typed)
         }
         let groupTitle = openGroupID.flatMap { id in groups().first { $0.id == id }?.title }
-        strip.update(items: items, visible: allowed, groupTitle: groupTitle)
+        strip.update(items: compact ? [] : items, visible: allowed, groupTitle: groupTitle,
+                     compact: compact, reservesEmailSpace: emails && allowed)
     }
 
     func openPanel() {
@@ -74,6 +80,10 @@ private final class JotAutofillKeyboardController {
         picker.onClose = { [weak self] in self?.closePanel() }
         picker.onPickGroup = { [weak self] in self?.chooseGroup($0) }
         picker.onClearGroup = { [weak self] in self?.clearGroup() }
+        picker.onSearchKeysChanged = { [weak self] showsKeys in
+            self?.keyboard?.plane.isHidden = !showsKeys
+            self?.layout()
+        }
         picker.onPickDetail = { [weak self] detail, form in
             guard let self else { return }
             self.insert(detail, form: form)
@@ -85,6 +95,7 @@ private final class JotAutofillKeyboardController {
         keyboard.stripView.isHidden = true
         keyboard.hexKey.isHidden = true
         keyboard.globeButton.isHidden = true
+        keyboard.plane.isHidden = true
         keyboard.refreshReturnKey()
         refreshPanel()
         layout()
@@ -109,19 +120,17 @@ private final class JotAutofillKeyboardController {
 
     func closeForFieldChange() {
         closePanel()
-        rankedDetails = nil
+        candidates = nil
         cachedDetails = nil
         cachedGroups = nil
-        cachedContentType = nil
     }
 
     func keyboardHidden() {
         closePanel()
         clearGroup()
-        rankedDetails = nil
+        candidates = nil
         cachedDetails = nil
         cachedGroups = nil
-        cachedContentType = nil
     }
 
     func recordingBegan() {
@@ -139,7 +148,7 @@ private final class JotAutofillKeyboardController {
         let filtered = details.filter { detail in
             needle.isEmpty || detail.keyboardLabel.localizedLowercase.contains(needle)
                 || detail.kind.rawValue.localizedLowercase.contains(needle)
-                || detail.representations.keys.contains { $0.rawValue.localizedLowercase.contains(needle) }
+                || detail.representations.keys.contains { $0.label.localizedLowercase.contains(needle) }
         }
         let tray = openGroupID == nil ? [] : openGroupDetails
         panel.update(query: query, groups: groups(), details: filtered,
@@ -161,20 +170,10 @@ private final class JotAutofillKeyboardController {
     }
 
     private func ranked(contentType: String?, prefix: String) -> [JotAutofillDetail] {
-        if cachedContentType != contentType {
-            cachedContentType = contentType
-            rankedDetails = store.keyboardItems(contentType: contentType, limit: 500)
-        }
-        let values = rankedDetails ?? []
-        guard !prefix.isEmpty else { return Array(values.prefix(2)) }
-        let matching = values.filter { detail in
-            detail.representations.values.contains { $0.range(of: prefix, options: [.anchored, .caseInsensitive]) != nil }
-        }
-        var result = Array(matching.prefix(2))
-        for detail in values where result.count < 2 && !result.contains(where: { $0.id == detail.id }) {
-            result.append(detail)
-        }
-        return result
+        let values = candidates ?? store.keyboardCandidates()
+        candidates = values
+        return JotAutofillStore.rank(values, contentType: contentType, typedPrefix: prefix,
+                                     nextInGroup: nil, limit: 2)
     }
 
     private func chooseGroup(_ group: JotAutofillGroup) {
@@ -231,7 +230,7 @@ private final class JotAutofillKeyboardController {
         target.insertText(plan.text)
         store.recordUse(id: detail.id)
         if let openGroupID { openGroupDetails = store.groupTray(groupID: openGroupID) }
-        rankedDetails = nil
+        candidates = nil
         cachedDetails = nil
         renewGroupExpiry()
         closePanel(keepGroup: true)
@@ -306,6 +305,8 @@ private final class JotAutofillStripOverlay: UIView {
     private var items: [JotAutofillDetail] = []
     private let fill = UIButton(type: .system)
     private let choices = [UIButton(type: .system), UIButton(type: .system)]
+    private var compact = false
+    private(set) var emailLeadingInset: CGFloat = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -332,10 +333,17 @@ private final class JotAutofillStripOverlay: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func update(items: [JotAutofillDetail], visible: Bool, groupTitle: String?) {
+    func update(items: [JotAutofillDetail], visible: Bool, groupTitle: String?, compact: Bool, reservesEmailSpace: Bool) {
         self.items = items
+        self.compact = compact
+        let newInset: CGFloat = reservesEmailSpace ? 54 : 0
+        if emailLeadingInset != newInset {
+            emailLeadingInset = newInset
+            superview?.setNeedsLayout()
+        }
         isHidden = !visible
-        fill.setTitle(groupTitle.map { "Fill · \($0)" } ?? String(localized: "Fill"), for: .normal)
+        fill.configuration?.title = compact ? nil : groupTitle.map { "Fill · \($0)" } ?? String(localized: "Fill")
+        fill.accessibilityLabel = String(localized: "Fill")
         for (index, button) in choices.enumerated() {
             guard index < items.count else { button.isHidden = true; continue }
             button.isHidden = false
@@ -350,6 +358,10 @@ private final class JotAutofillStripOverlay: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if compact {
+            fill.frame = CGRect(x: 4, y: 4, width: 46, height: max(0, bounds.height - 8))
+            return
+        }
         guard let slots = (superview as? KeyboardStripView)?.slotFrames, slots.count >= 3 else {
             fill.frame = CGRect(x: 4, y: 4, width: bounds.width / 3 - 8, height: bounds.height - 8)
             for (index, button) in choices.enumerated() {
@@ -372,9 +384,11 @@ private final class JotAutofillStripOverlay: UIView {
         fill.tintColor = palette.stripText
         fill.configuration?.baseForegroundColor = palette.stripText
         fill.configuration?.background.backgroundColor = palette.chipFill
+        fill.backgroundColor = palette.backdrop
+        fill.layer.cornerRadius = 10
         for button in choices {
             button.tintColor = palette.stripText
-            button.backgroundColor = palette.chipFill
+            button.backgroundColor = palette.backdrop
             button.layer.cornerRadius = 10
         }
     }
@@ -383,5 +397,11 @@ private final class JotAutofillStripOverlay: UIView {
     @objc private func pick(_ sender: UIButton) {
         guard sender.tag < items.count else { return }
         onChoose?(items[sender.tag])
+    }
+}
+
+extension KeyboardStripView {
+    var jotAutofillEmailLeadingInset: CGFloat {
+        subviews.compactMap { ($0 as? JotAutofillStripOverlay)?.emailLeadingInset }.first ?? 0
     }
 }

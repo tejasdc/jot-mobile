@@ -1,6 +1,6 @@
 import UIKit
 
-/// A small local picker above the normal keys. Search text stays in the keyboard process and is
+/// Replaces the keys until search is opened. Search text stays in the keyboard process and is
 /// routed away from the host field by `EmojiRoutedTarget` while the panel is open.
 @MainActor
 final class JotAutofillKeyboardPanel: UIView {
@@ -9,6 +9,8 @@ final class JotAutofillKeyboardPanel: UIView {
     var onPickDetail: ((JotAutofillDetail, JotAutofillForm) -> Void)?
     var onPickGroup: ((JotAutofillGroup) -> Void)?
     var onClearGroup: (() -> Void)?
+    var onSearchKeysChanged: ((Bool) -> Void)?
+    private(set) var showsSearchKeys = false
     private(set) var query = ""
     private(set) var groups: [JotAutofillGroup] = []
     private(set) var details: [JotAutofillDetail] = []
@@ -16,23 +18,34 @@ final class JotAutofillKeyboardPanel: UIView {
     private(set) var openGroupID: UUID?
     private let title = UILabel()
     private let close = UIButton(type: .system)
+    private let searchKeys = UIButton(type: .system)
     private let scroll = UIScrollView()
     private let rows = UIStackView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .clear
+        clipsToBounds = true
         title.font = .systemFont(ofSize: 15, weight: .semibold)
         title.text = String(localized: "Fill")
         close.setTitle(String(localized: "Done"), for: .normal)
         close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        searchKeys.addTarget(self, action: #selector(toggleSearchKeys), for: .touchUpInside)
         rows.axis = .vertical
         rows.spacing = 5
         scroll.alwaysBounceVertical = true
         addSubview(title)
         addSubview(close)
+        addSubview(searchKeys)
         addSubview(scroll)
         scroll.addSubview(rows)
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            rows.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            rows.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            rows.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            rows.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
+        ])
         render()
     }
 
@@ -51,23 +64,22 @@ final class JotAutofillKeyboardPanel: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        title.frame = CGRect(x: 16, y: 5, width: max(0, bounds.width - 100), height: 28)
+        title.frame = CGRect(x: 16, y: 5, width: max(0, bounds.width - 180), height: 28)
         close.frame = CGRect(x: bounds.width - 72, y: 3, width: 60, height: 32)
+        searchKeys.frame = CGRect(x: bounds.width - 160, y: 3, width: 85, height: 32)
         scroll.frame = CGRect(x: 8, y: 38, width: max(0, bounds.width - 16), height: max(0, bounds.height - 42))
-        rows.frame = CGRect(origin: .zero, size: CGSize(width: scroll.bounds.width, height: rows.sizeThatFits(CGSize(width: scroll.bounds.width, height: .greatestFiniteMagnitude)).height))
-        scroll.contentSize = rows.bounds.size
     }
 
     private func render() {
         title.textColor = palette.stripText
+        backgroundColor = palette.backdrop
         close.tintColor = palette.stripText
+        searchKeys.tintColor = palette.stripText
+        searchKeys.setTitle(showsSearchKeys ? String(localized: "Hide keys") : String(localized: "Search"), for: .normal)
+        title.text = query.isEmpty ? String(localized: "Fill") : query
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
-
-        let search = UILabel()
-        search.font = .systemFont(ofSize: 14)
-        search.textColor = palette.textMuted
-        search.text = query.isEmpty ? String(localized: "Search using the keys below") : String(localized: "Search: \(query)")
-        rows.addArrangedSubview(search)
+        scroll.contentOffset = .zero
+        setNeedsLayout()
 
         if let openGroupID, !tray.isEmpty {
             addHeading(String(localized: "Group"))
@@ -109,7 +121,7 @@ final class JotAutofillKeyboardPanel: UIView {
             return
         }
         for form in JotAutofillForm.allCases where detail.value(for: form) != nil {
-            let label = "\(detail.keyboardLabel) · \(form.rawValue)"
+            let label = "\(detail.keyboardLabel) · \(form.label)"
             let row = button(label) { [weak self] in self?.onPickDetail?(detail, form) }
             if emphasized { row.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold) }
             rows.addArrangedSubview(row)
@@ -132,4 +144,10 @@ final class JotAutofillKeyboardPanel: UIView {
     }
 
     @objc private func closeTapped() { onClose?() }
+
+    @objc private func toggleSearchKeys() {
+        showsSearchKeys.toggle()
+        render()
+        onSearchKeysChanged?(showsSearchKeys)
+    }
 }

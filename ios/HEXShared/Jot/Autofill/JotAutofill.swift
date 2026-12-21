@@ -365,15 +365,18 @@ struct JotAutofillStore {
 
     /// The keyboard gets ordinary values and private labels only; private values never rank.
     func keyboardItems(contentType: String? = nil, typedPrefix: String = "", openGroupID: UUID? = nil, limit: Int = 2) -> [JotAutofillDetail] {
-        guard let index = readIndex() else { return [] }
         let nextInGroup = openGroupID.flatMap { nextGroupDetail(groupID: $0)?.id }
-        let candidates = index.everyday.map { detail -> JotAutofillDetail in
+        return Self.rank(keyboardCandidates(), contentType: contentType, typedPrefix: typedPrefix,
+                         nextInGroup: nextInGroup, limit: limit)
+    }
+
+    func keyboardCandidates() -> [JotAutofillDetail] {
+        guard let index = readIndex() else { return [] }
+        return index.everyday.map { detail -> JotAutofillDetail in
             var current = detail
             current.usageCount = max(detail.usageCount, storage.readUsage(id: detail.id))
             return current
         }
-        return Self.rank(candidates, contentType: contentType, typedPrefix: typedPrefix,
-                         nextInGroup: nextInGroup, limit: limit)
     }
 
     func groupTray(groupID: UUID) -> [JotAutofillDetail] {
@@ -508,11 +511,11 @@ struct JotAutofillStore {
         }
     }
 
-    private static func rank(_ details: [JotAutofillDetail], contentType: String?, typedPrefix: String,
+    static func rank(_ details: [JotAutofillDetail], contentType: String?, typedPrefix: String,
                              nextInGroup: UUID?, limit: Int) -> [JotAutofillDetail] {
         let hint = contentType?.lowercased() ?? ""
         let prefix = typedPrefix.lowercased()
-        return details.sorted { lhs, rhs in
+        return details.filter { !$0.isPrivate }.sorted { lhs, rhs in
             func score(_ detail: JotAutofillDetail) -> [Int] {
                 let forms = detail.representations
                 let normalizedHint = hint.lowercased().filter { character in
@@ -687,3 +690,43 @@ struct JotAutofillKeychain: JotAutofillStorage {
     #endif
 }
 #endif
+
+extension JotAutofillForm {
+    var label: String {
+        switch self {
+        case .firstName: "First name"
+        case .middleName: "Middle name"
+        case .lastName: "Last name"
+        case .fullName: "Full name"
+        case .initials: "Initials"
+        case .email: "Email"
+        case .internationalPhone: "International phone"
+        case .nationalPhone: "National phone"
+        case .phoneDigits: "Phone digits"
+        case .street: "Street"
+        case .unit: "Apartment or unit"
+        case .city: "City"
+        case .state: "State or region"
+        case .postalCode: "Postal code"
+        case .fullAddress: "Full address"
+        case .birthMonth: "Birth month"
+        case .birthDay: "Birth day"
+        case .birthYear: "Birth year"
+        case .birthISO: "Date, YYYY-MM-DD"
+        case .birthMMDDYYYY: "Date, MM/DD/YYYY"
+        case .birthDDMMYYYY: "Date, DD/MM/YYYY"
+        case .loyaltyNumber: "Loyalty number"
+        case .travellerNumber: "Traveller number"
+        case .reservationCode: "Reservation code"
+        case .snippet: "Text"
+        case .cardNumber: "Card number"
+        case .expiryMonth: "Expiry month"
+        case .expiryYY: "Expiry year, two digits"
+        case .expiryYear: "Expiry year"
+        case .expiryMMYY: "Expiry, MM/YY"
+        case .expiryYYYYMM: "Expiry, YYYY/MM"
+        case .cardholderName: "Name on card"
+        case .passportNumber: "Passport number"
+        }
+    }
+}

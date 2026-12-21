@@ -117,10 +117,11 @@ extension KeyboardStripView {
         let gap = JotEmailChipsView.gap
         let passwordsW = passwords.map { $0.sizeThatFits(CGSize(width: bounds.width, height: height)).width } ?? 0
         let reserved = passwords == nil ? 0 : passwordsW + gap
+        let leading = max(8, jotAutofillEmailLeadingInset)
         jotEmails.match(appearance)
-        let emailsW = jotEmails.width(fitting: max(0, bounds.width - 16 - reserved))
+        let emailsW = jotEmails.width(fitting: max(0, bounds.width - leading - 8 - reserved))
         let rowW = emailsW + reserved
-        let x = max(8, min(bounds.width - 8 - rowW, centerX - rowW / 2))
+        let x = max(leading, min(bounds.width - 8 - rowW, centerX - rowW / 2))
         // Bounds and centre, as the strip places its other chips: they may be mid-scale.
         jotEmails.bounds = CGRect(x: 0, y: 0, width: emailsW, height: height)
         jotEmails.center = CGPoint(x: x + emailsW / 2, y: y + height / 2)
