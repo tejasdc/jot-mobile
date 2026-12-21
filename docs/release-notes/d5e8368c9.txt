@@ -1,0 +1,1 @@
+Boxes that tell iOS nothing about themselves (many search and notes boxes) only get suggestions after you type the first letters.
