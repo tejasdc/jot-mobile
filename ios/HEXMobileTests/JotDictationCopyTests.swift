@@ -108,6 +108,10 @@ final class JotDictationCopyTests: XCTestCase {
         XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Before 4111 1111-1111 1111 and 5555-5555-5555-4444 after"),
                        "Before [card number withheld] and [card number withheld] after")
         XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Example 4111 1111 1111 1112"), "Example 4111 1111 1111 1112")
+        XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Card 4111 1111 1111 1111 2028 expires"),
+                       "Card [card number withheld] 2028 expires", "a year after the card must not hide it")
+        XCTAssertEqual(JotAutofillPrivacy.redactCardNumbers("Order 12 4111-1111-1111-1111"),
+                       "Order 12 [card number withheld]", "a number before the card must not hide it")
     }
 
     private var results: [DictationEditResult] = []
