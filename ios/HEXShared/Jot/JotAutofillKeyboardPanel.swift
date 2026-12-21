@@ -116,8 +116,18 @@ final class JotAutofillKeyboardPanel: UIView {
 
     private func addDetail(_ detail: JotAutofillDetail, emphasized: Bool = false) {
         if detail.isMasked {
-            let label = detail.keyboardLabel + "  ·  " + String(localized: "Press and hold field › AutoFill › Passwords › Ga·ri")
-            rows.addArrangedSubview(button(label, enabled: false) {})
+            let route = String(localized: "Press and hold the field › AutoFill › Passwords › Ga·ri")
+            let label = UILabel()
+            label.font = .systemFont(ofSize: 14)
+            label.textColor = palette.stripText
+            label.numberOfLines = 0
+            label.text = detail.keyboardLabel + "\n" + route
+            let row = UIStackView(arrangedSubviews: [label])
+            row.isLayoutMarginsRelativeArrangement = true
+            row.layoutMargins = UIEdgeInsets(top: 7, left: 9, bottom: 7, right: 9)
+            row.backgroundColor = palette.chipFill
+            row.layer.cornerRadius = 8
+            rows.addArrangedSubview(row)
             return
         }
         for form in JotAutofillForm.allCases where detail.value(for: form) != nil {
@@ -128,13 +138,12 @@ final class JotAutofillKeyboardPanel: UIView {
         }
     }
 
-    private func button(_ text: String, enabled: Bool = true, action: @escaping () -> Void) -> UIButton {
+    private func button(_ text: String, action: @escaping () -> Void) -> UIButton {
         let result = UIButton(type: .system)
         result.contentHorizontalAlignment = .leading
         result.titleLabel?.font = .systemFont(ofSize: 14)
         result.setTitle(text, for: .normal)
         result.setTitleColor(palette.stripText, for: .normal)
-        result.isEnabled = enabled
         result.backgroundColor = palette.chipFill
         result.layer.cornerRadius = 8
         result.contentEdgeInsets = UIEdgeInsets(top: 5, left: 9, bottom: 5, right: 9)

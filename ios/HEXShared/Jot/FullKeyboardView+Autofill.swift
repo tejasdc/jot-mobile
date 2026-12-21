@@ -379,7 +379,7 @@ private final class JotAutofillStripOverlay: UIView {
             button.setTitle(choice.title, for: .normal)
             button.titleLabel?.font = .systemFont(ofSize: 13, weight: groupTitle != nil && index == 0 ? .semibold : .regular)
             button.accessibilityLabel = choice.detail.isMasked
-                ? choice.title + ". " + String(localized: "Press and hold field, AutoFill, Passwords, Ga·ri")
+                ? choice.title + ". " + String(localized: "Press and hold the field, AutoFill, Passwords, Ga·ri")
                 : choice.title
         }
         setNeedsLayout()
