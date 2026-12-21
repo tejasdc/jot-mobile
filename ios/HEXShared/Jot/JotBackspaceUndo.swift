@@ -12,6 +12,7 @@ extension FullKeyboardEngine {
               autocorrect.revertibleCorrection(before: String(before.dropLast())) != nil
         else { return false }
         rememberShadowDelete(before: before, count: 1)
+        noteKnownFieldEdit(inserted: "", backspace: true, before: before)
         withOwnEdit { target.deleteBackward() }
         autocorrect.noteDeleteAcrossCorrection(beforeDelete: before, afterDelete: typingContext)
         revertCorrection()

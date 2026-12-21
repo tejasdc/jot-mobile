@@ -48,7 +48,7 @@ extension FullKeyboardEngine {
         guard let correction = autocorrect.revertibleCorrection(before: before) else {
             return refreshSuggestions()
         }
-        let wasOwned = ownsWord(correction.corrected, before: before)
+        let wasOwned = correction.isOwned && ownsWord(correction.corrected, before: before)
         retroactiveRepair.clearTransient()
         autocorrect.forgetCorrection()
         typingLog?.edit("autocorrect_undo", [
