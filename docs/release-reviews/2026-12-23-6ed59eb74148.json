@@ -1,0 +1,48 @@
+{
+  "fingerprint": "1476b47bd96b1b314c8b2ba230baed6bfd848560e0c288978878994ab009093c",
+  "base": "01b771daffb301ea045d7f4f24ef851b6da766df",
+  "head": "6ed59eb74148c0e53b26565baa02b85157f63e32",
+  "reviewed_at": "2026-12-23T07:46:22+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": "Tejas asked to stop being notified for every code",
+  "changelog": "Verification codes no longer pop up on your Lock Screen. They arrive quietly and wait above the keys on the Gari keyboard, as before, for five minutes.\n\nWhat to try first: ask a site to email you a code, then open the box it wants and look for the code above the keys, with no notification first.\n\nNote: if you swipe Gari away in the app switcher, iOS stops delivering quiet codes until you open Gari again.",
+  "findings": "Range 01b771daf..6ed59eb74, whole diff read (75defd7bc and its update note).\n\nEntitlements (flagged as new access): the Gari app (not the keyboard, not an extension) joins the verification-code keychain group so it can store a code itself. The keyboard keeps exactly the code group and the everyday autofill group; it still never has the pairing-key group. The app's first keychain group is still the pairing-key group, so items saved without a group still land there. The autofill entitlement check passes.\nInfo.plist: the app declares the remote-notification background mode, which is needed to be woken by a silent push. It adds no new permission prompt. Pairing no longer asks for notification permission at all.\nCode handling: the new app callback accepts only a push with content-available 1, no alert, and a sealed code. It hands that to the same intake the notification extension uses: open with this iPhone's private key, save only if the code is fresh (five minutes) and newer than the one held, then tell the keyboard. Nothing is logged, and a push that is not sealed to this iPhone's key is dropped. The extension path is unchanged. The debug-only test hook is compiled out of release builds.\n\nBehaviour note, not a hold: iOS treats silent pushes as low priority. It may delay or skip them, especially on low battery, and it does not deliver them at all after Gari is swiped away in the app switcher, until Gari is opened again. So once the server switches to silent pushes, a code can be late or missing where the visible notification used to arrive. Told the session that owns the change.\n\nChecks: writer bench passes; per the building session, the signed archive built with the existing profile, 4 tests passed, and a sealed synthetic payload given to the app callback stored the code and showed it on the keyboard. Real background delivery was not exercised: the Simulator refused to wake the app.",
+  "flags": [
+    "New access: the Gari app itself can now store a verification code (the keyboard's access is unchanged).",
+    "Quiet codes rely on iOS waking Gari, which iOS may delay and skips after Gari is swiped away.",
+    "Released out of cycle: Tejas asked to stop being notified for every code"
+  ],
+  "scan": [
+    {
+      "risk": "Entitlements changed: what the app or an extension may reach (keychain groups, App Group, push)",
+      "where": [
+        {
+          "file": "ios/HEXMobile/HEXMobile.entitlements"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Info.plist or privacy manifest changed",
+      "where": [
+        {
+          "file": "ios/HEXMobile/Info.plist"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Verification codes changed",
+      "where": [
+        {
+          "file": "ios/HEXMobile/Jot/JotPush.swift"
+        },
+        {
+          "file": "ios/HEXMobileTests/JotCodeSealTests.swift"
+        }
+      ],
+      "count": 2
+    }
+  ]
+}
