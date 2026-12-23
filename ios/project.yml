@@ -81,6 +81,7 @@ targets:
         UIBackgroundModes:
           - audio
           - processing
+          - remote-notification
         BGTaskSchedulerPermittedIdentifiers:
           - com.jot.mobile.Jot.upload-dictations
         UILaunchScreen:

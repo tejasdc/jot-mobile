@@ -7,6 +7,7 @@
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.codekeys</string>
+		<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.codes</string>
 		<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.autofill.everyday</string>
 		<string>$(AppIdentifierPrefix)com.jot.mobile.Jot.autofill.sensitive</string>
 	</array>

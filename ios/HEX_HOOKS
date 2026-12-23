@@ -10,7 +10,7 @@
  "HEXMobile/DictationController.swift": 5,
  "HEXMobile/HEXMobile.entitlements": 2,
  "HEXMobile/HEXMobileApp.swift": 3,
- "HEXMobile/Info.plist": 2,
+ "HEXMobile/Info.plist": 3,
  "HEXMobile/KeyboardParakeetDownload.swift": 2,
  "HEXMobile/KeyboardPreviewHost.swift": 1,
  "HEXMobile/Settings/DictationSettingsPage.swift": 1,
@@ -50,6 +50,6 @@
  "HEXShared/TypingLog/TypingLogger.swift": 19,
  "README.md": 1,
  "docs/dictation.md": 1,
- "project.yml": 6,
+ "project.yml": 7,
  "scripts/motion-capture.sh": 1
 }

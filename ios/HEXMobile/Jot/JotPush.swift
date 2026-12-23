@@ -3,7 +3,6 @@ import CryptoKit
 import os
 import SwiftUI
 import UIKit
-import UserNotifications
 
 /// Pairing this iPhone with his server for pushed verification codes. His thnkr.ing sign-in, on
 /// the pairing page, decides who receives codes; the app's upload credential has no part in it.
@@ -147,6 +146,19 @@ final class JotPushDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
+    func application(
+        _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completion: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        guard let aps = userInfo["aps"] as? [String: Any],
+              aps["content-available"] as? Int == 1, aps["alert"] == nil,
+              userInfo["jotCodeSealed"] != nil else {
+            completion(.noData)
+            return
+        }
+        completion(JotCodeIntake.receive(userInfo) ? .newData : .noData)
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         JotPush.received(.success(deviceToken))
     }
@@ -167,14 +179,12 @@ struct JotPairingFailure: LocalizedError {
 /// Only his build shows it.
 struct JotCodesSettingsCard: View {
     @Environment(\.webAuthenticationSession) private var webSession
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var paired = JotPush.keyID != nil
     @State private var explaining = false
     @State private var continuing = false
     @State private var working = false
     @State private var problem: String?
-    @State private var notificationsDenied = false
 
     var body: some View {
         if DictationUploader.token != nil {
@@ -184,18 +194,13 @@ struct JotCodesSettingsCard: View {
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
 
-                if notificationsDenied {
-                    action(String(localized: "Open iOS Settings")) {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-                    }
-                }
                 if problem != nil {
                     action(String(localized: "Try again")) { explaining = true }
                 } else if !paired {
                     action(String(localized: "Turn on")) { explaining = true }
                 }
             }
-            .task(id: scenePhase) { await check() }
+            .task(id: scenePhase) { check() }
             // The steps start once the sheet is gone: iOS cannot show the approval page over it.
             .sheet(isPresented: $explaining, onDismiss: {
                 guard continuing else { return }
@@ -229,26 +234,14 @@ struct JotCodesSettingsCard: View {
             : String(localized: "Codes from your email appear above the keys. One tap types them.")
     }
 
-    /// What changed while he was away: notifications turned off or back on, a refused token.
-    private func check() async {
+    private func check() {
         guard !working else { return }
-        let denied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
-        if denied, paired {
-            notificationsDenied = true
-            problem = String(localized: "Off: notifications are not allowed for Gari, so codes cannot arrive.")
-            return
-        }
-        if notificationsDenied, !denied {
-            notificationsDenied = false
-            problem = nil
-        }
         if let refusal = JotPush.refusal { problem = refusal }
     }
 
     private func turnOn() async {
         working = true
         problem = nil
-        notificationsDenied = false
         defer { working = false }
         do {
             try await pair()
@@ -269,11 +262,6 @@ struct JotCodesSettingsCard: View {
     }
 
     private func pair() async throws {
-        // The alert says a code is waiting; without it iOS runs nothing when it arrives.
-        guard try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) else {
-            notificationsDenied = true
-            throw JotPairingFailure(String(localized: "Notifications are not allowed for Gari, so codes cannot arrive."))
-        }
         guard let key = JotDeviceKey.agreementKey(create: true),
               let signingKey = JotDeviceKey.signingKey(create: true) else {
             throw JotPairingFailure(String(localized: "This iPhone could not make its key."))
@@ -292,14 +280,14 @@ struct JotCodesSettingsCard: View {
     }
 }
 
-/// What the two taps after Turn on are for, before iOS asks anything.
+/// Explain pairing before opening the approval page.
 private struct JotCodesSteps: View {
     let onContinue: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Two steps: allow notifications (codes arrive as a notification), then approve this iPhone with your thnkr.ing passkey.")
+            Text("Approve this iPhone with your thnkr.ing passkey. Codes appear on your keyboard without a notification.")
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onContinue) {
@@ -316,27 +304,28 @@ private struct JotCodesSteps: View {
 }
 
 #if DEBUG
-/// `--jot-test-code 482913`: seals that code to this install's own key, writes the push to
-/// Documents/jot-test-push.apns for `xcrun simctl push`, and (a simulated push may not run the
-/// extension) opens it as the extension would and hands the code to the keyboard in the App Group.
-/// The app has no part in the code's keychain group, so the keyboard puts it there itself.
+/// `--jot-test-background-code` writes a sealed Simulator push and leaves delivery to iOS.
 enum JotTestPush {
     static func runIfAsked() {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let flag = arguments.firstIndex(of: "--jot-test-code"), flag + 1 < arguments.count,
+        let backgroundFlag = arguments.firstIndex(of: "--jot-test-background-code")
+        guard let flag = backgroundFlag ?? arguments.firstIndex(of: "--jot-test-code"), flag + 1 < arguments.count,
               let key = JotDeviceKey.agreementKey(create: true),
               let plaintext = try? JSONSerialization.data(withJSONObject: [
                   "code": arguments[flag + 1], "label": "Google", "arrivedAt": Date().timeIntervalSince1970,
               ]),
               let sealed = try? JotCodeSeal.seal(plaintext, to: key.publicKey) else { return }
-        let push: [String: Any] = [
-            "aps": ["alert": ["body": "Code from Google, ready on your Gari keyboard"], "mutable-content": 1],
-            "jotCodeSealed": sealed,
-        ]
+        let aps: [String: Any]
+        if backgroundFlag == nil {
+            aps = ["alert": ["body": "Code from Google, ready on your Gari keyboard"], "mutable-content": 1]
+        } else {
+            aps = ["content-available": 1]
+        }
+        let push: [String: Any] = ["aps": aps, "jotCodeSealed": sealed]
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? JSONSerialization.data(withJSONObject: push)
             .write(to: documents.appendingPathComponent("jot-test-push.apns"))
-        if let code = JotCodeSeal.open(userInfo: push, with: key), let data = try? JSONEncoder().encode(code) {
+        if backgroundFlag == nil, let code = JotCodeSeal.open(userInfo: push, with: key), let data = try? JSONEncoder().encode(code) {
             KeyboardBridge.sharedDefaults?.set(data, forKey: JotCodes.testCodeKey)
         }
     }

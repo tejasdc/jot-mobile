@@ -1,4 +1,5 @@
 import CryptoKit
+import UIKit
 import XCTest
 @testable import HEX
 
@@ -10,6 +11,30 @@ final class JotCodeSealTests: XCTestCase {
         let push: [AnyHashable: Any] = ["jotCodeSealed": try JotCodeSeal.seal(plaintext, to: key.publicKey)]
         XCTAssertEqual(JotCodeSeal.open(userInfo: push, with: key)?.code, "482913")
         XCTAssertNil(JotCodeSeal.open(userInfo: push, with: Curve25519.KeyAgreement.PrivateKey()))
+    }
+
+    @MainActor
+    func testBackgroundPushStoresTheCodeForTheKeyboard() throws {
+        let store = JotCodeStore()
+        try XCTSkipIf(store.current() != nil, "Use a Simulator without a pending code.")
+        defer {
+            if let received = store.current(), received.code == "635128", received.label == "Simulator fixture" {
+                store.consume(received)
+            }
+        }
+        let key = try XCTUnwrap(JotDeviceKey.agreementKey(create: true))
+        let plaintext = try JSONSerialization.data(withJSONObject: [
+            "code": "635128", "label": "Simulator fixture", "arrivedAt": Date().timeIntervalSince1970,
+        ])
+        let delegate = JotPushDelegate()
+        let push: [AnyHashable: Any] = [
+            "aps": ["content-available": 1],
+            "jotCodeSealed": try JotCodeSeal.seal(plaintext, to: key.publicKey),
+        ]
+        var results: [UIBackgroundFetchResult] = []
+        delegate.application(.shared, didReceiveRemoteNotification: push) { results.append($0) }
+        XCTAssertEqual(results, [.newData])
+        XCTAssertEqual(store.current()?.code, "635128")
     }
 
     /// A fixed vector sealed by the server's own code (thinkering), so the two can't drift apart.

@@ -30,7 +30,7 @@ Only the main app has an App Store Connect record; the extensions ride inside it
 Signing is automatic: the archive registers a new extension's ID, Push Notifications on the
 app and two keychain groups with the App Store Connect key: `com.jot.mobile.Jot.codekeys`
 (app and notification extension, the pairing keys) and `com.jot.mobile.Jot.codes`
-(notification extension and keyboard, the pushed code). The app's entitlements file says
+(app, notification extension and keyboard, the pushed code). The app's entitlements file says
 `aps-environment` `development`; the App Store export signs it `production`, and a Release
 TestFlight build tells the server `production`. The server sends with an Apple push key of this team,
 which lives on the server and is not part of the build.
