@@ -5,6 +5,7 @@
 # so no checkout anyone is using is touched. `build` compiles for the Simulator without
 # starting one. Running tests drives the Simulator, which agents do only in a Mac session
 # asked for with an iOS need (sessions ask --peer mac --machine-need ios-native:...).
+# `prune` only applies the derived-data caps below, without fetching or building.
 # `testflight` archives and uploads the branch (scripts/testflight.sh) as a
 # one-off job in the logged-in session, where codesign can reach the signing key.
 set -euo pipefail
@@ -17,6 +18,34 @@ log="$cache/$action.log"
 export PATH="$cache/tools/xcodegen/bin:/opt/homebrew/bin:$PATH"
 
 mkdir -p "$cache/tools"
+
+# This script owns two derived-data folders: dd (build) and dd-release (testflight). Each is fully
+# rebuildable, and xcodebuild reuses it, but nothing capped its growth (Mac full-disk case, Dec 24).
+# Before use, a folder over its cap is removed, unless a run that holds its lock is still alive.
+# Other folders under jot-build, such as dd-public, have no known producer and are never touched.
+derived_cap_kb=$((10 * 1024 * 1024))   # 10 GB each; a fresh build of this project is about 1-2 GB
+bound_derived() {
+  local dir="$1" pid
+  if [[ -f "$dir.lock" ]]; then
+    pid="$(cat "$dir.lock" 2>/dev/null || true)"
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then echo "retention: $dir in use by $pid, kept"; return; fi
+  fi
+  [[ -d "$dir" ]] || return 0
+  local kb; kb="$(du -sk "$dir" | cut -f1)"
+  if (( kb > derived_cap_kb )); then
+    mv "$dir" "$dir.removing.$$" && rm -rf "$dir.removing.$$"
+    echo "retention: removed $dir (${kb} KB, over ${derived_cap_kb} KB)"
+  else
+    echo "retention: $dir ${kb} KB, under ${derived_cap_kb} KB"
+  fi
+}
+hold_derived() { echo "$1" > "$2.lock"; }
+
+if [[ "$action" == prune ]]; then
+  bound_derived "$cache/dd"; bound_derived "$cache/dd-release"
+  exit 0
+fi
+
 git -C "$HOME/workspace/jot-mobile" fetch -q origin
 # A full commit ID ships exactly that commit (the reviewed one), even if the branch moved on.
 ref="origin/$branch"
@@ -34,6 +63,7 @@ fi
 (cd "$src/ios" && xcodegen generate --quiet)
 
 if [[ "$action" == testflight ]]; then
+  bound_derived "$cache/dd-release"
   job="$(mktemp -d -t jot-release)"
   label="nyc.tejas.jot-release.$$"
   : > "$job/out"
@@ -48,6 +78,7 @@ if [[ "$action" == testflight ]]; then
      ln -sfn "$rel" "$2/release"
      # Built IPAs are rebuilt on demand; keep the five newest releases for their logs.
      ls -1dt "$2"/releases/*/ | tail -n +6 | while read -r old; do rm -rf "$old"; done
+     echo $$ > "$2/dd-release.lock"; trap '"'"'rm -f "$2/dd-release.lock"'"'"' EXIT
      export JOT_RELEASE_DIR="$rel" JOT_DERIVED_DATA_PATH="$2/dd-release"
      export TESTFLIGHT_BASE_REVISION="$4" TESTFLIGHT_NOTES_FILE="$5" PYTHON="$6" JOT_LANDING_DECISION="$7"
      "$3/scripts/testflight.sh"; echo "JOB-EXIT=$?"' \
@@ -67,8 +98,12 @@ fi
 
 case "$action" in
   build) xcode_action=build-for-testing ;;
-  *) echo "usage: mac-build.sh build|testflight [branch]" >&2; exit 2 ;;
+  *) echo "usage: mac-build.sh build|testflight|prune [branch]" >&2; exit 2 ;;
 esac
+
+bound_derived "$cache/dd"
+hold_derived $$ "$cache/dd"
+trap 'rm -f "$cache/dd.lock"' EXIT
 
 status=0
 nice -n 5 xcodebuild "$xcode_action" \
