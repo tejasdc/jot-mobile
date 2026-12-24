@@ -4,6 +4,8 @@
     python3 scripts/writer-bench.py                 # the working tree; records the score
     python3 scripts/writer-bench.py --ref <commit>  # another version of the app code, not recorded
     python3 scripts/writer-bench.py check           # what scripts/testflight.sh requires
+    python3 scripts/writer-bench.py compare --eval cases.jsonl --current current.txt --candidate proposed.txt
+                                                    # does a rewrite prompt do worse on his own corrections?
 
 Needs a Mac with Apple silicon, macOS 26 or later and Apple Intelligence on. Elsewhere it
 only compiles (Swift in Docker) and says the model is unavailable.
@@ -150,16 +152,66 @@ def run(args):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def compare(args):
+    """Score the current and a proposed `rewritePrompt` against his corrections.
+
+    The evaluation file is his dictated words (scripts/jot-eval-set.py makes it on the server):
+    it is read from where it is, never copied into the repository, and the per-case report goes
+    to a local untracked path. What is printed is counts only. Exit 1 when the candidate is worse
+    overall or has refusals the current prompt did not.
+    """
+    evaluation = pathlib.Path(args.eval)
+    prompts = [("current", pathlib.Path(args.current).read_text().strip()),
+               ("candidate", pathlib.Path(args.candidate).read_text().strip())]
+    work = pathlib.Path(tempfile.mkdtemp(prefix="writer-bench-"))
+    try:
+        build(work, args.ref)
+        shutil.copy(evaluation, work / "eval.jsonl")
+        (work / "candidates.json").write_text(json.dumps([{"name": n, "prompt": p} for n, p in prompts]))
+        command = ["swift", "run", "-c", "release", "Bench", "compare", "eval.jsonl", "candidates.json",
+                   "report.json", "summary.json", str(args.repeats)]
+        if platform.system() != "Darwin":
+            command = ["docker", "run", "--rm", "-v", f"{work}:/work", "-w", "/work", "swift:6.1", *command]
+        status = subprocess.run(command, cwd=work).returncode
+        if status:
+            sys.exit(status)
+        report = pathlib.Path(args.report)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text((work / "report.json").read_text())
+        report.chmod(0o600)
+        summary = json.loads((work / "summary.json").read_text())
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    for row in summary:
+        print(f"{row['name']}: {row['cases']} cases, mean distance to his final text {row['meanDistance']:.3f}, "
+              f"{row['refusals']} refusals, {row['fallbacks']} not rewritten, "
+              f"{row['worseThanFirst']} worse and {row['betterThanFirst']} better than current")
+    current, candidate = summary
+    ok = candidate["meanDistance"] <= current["meanDistance"] and candidate["refusals"] <= current["refusals"]
+    print(f"verdict: {'no worse' if ok else 'WORSE'} (lower distance is closer to his text)")
+    print(f"per-case report (his words, local only): {report}")
+    sys.exit(0 if ok else 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["run", "check"], default="run")
+    parser.add_argument("command", nargs="?", choices=["run", "check", "compare"], default="run")
     parser.add_argument("--ref", help="take the app's source files from this commit")
     parser.add_argument("--repeats", type=int, default=3, help="runs of each case (the model varies)")
     parser.add_argument("--only", help="only cases whose id contains this")
     parser.add_argument("--out", help="where to write the full results")
+    parser.add_argument("--eval", help="compare: the evaluation JSONL (scripts/jot-eval-set.py)")
+    parser.add_argument("--current", help="compare: file holding the published rewritePrompt")
+    parser.add_argument("--candidate", help="compare: file holding the proposed rewritePrompt")
+    parser.add_argument("--report", default=str(REPO / "tmp/rewrite-compare-report.json"),
+                        help="compare: where the per-case report (his words) goes; untracked")
     args = parser.parse_args()
     if args.command == "check":
         check()
+    elif args.command == "compare":
+        if not (args.eval and args.current and args.candidate):
+            parser.error("compare needs --eval, --current and --candidate")
+        compare(args)
     else:
         if args.repeats != 3 and not (args.ref or args.only):
             parser.error("a recorded score uses 3 repeats")

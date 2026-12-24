@@ -179,9 +179,126 @@ func score(_ test: Case, style: DictationStyle, name: String) async -> Outcome {
     )
 }
 
+// MARK: Rewrite-prompt comparison (scripts/writer-bench.py compare)
+
+struct EvalCase: Decodable {
+    var id: String
+    /// What the writer saw, what Gari typed, and his last text.
+    var input: String
+    var final: String
+}
+
+struct Candidate: Decodable {
+    var name: String
+    var prompt: String
+}
+
+/// Word-level edit distance between two texts as a share of the longer one, 0 identical to 1 apart.
+func normalisedDistance(_ left: String, _ right: String) -> Double {
+    let a = words(left), b = words(right)
+    guard !a.isEmpty || !b.isEmpty else { return 0 }
+    var row = Array(0...b.count)
+    for (i, wordA) in a.enumerated() {
+        var diagonal = row[0]
+        row[0] = i + 1
+        for (j, wordB) in b.enumerated() {
+            let above = row[j + 1]
+            row[j + 1] = min(above + 1, row[j] + 1, diagonal + (wordA == wordB ? 0 : 1))
+            diagonal = above
+        }
+    }
+    return Double(row[b.count]) / Double(max(a.count, b.count))
+}
+
+struct CompareCase: Encodable {
+    var id: String
+    var distance: Double
+    var refused: Int
+    var fallbacks: Int
+    var output: String
+}
+
+struct CompareCandidate: Encodable {
+    var name: String
+    var cases: [CompareCase]
+}
+
+/// Runs each candidate's rewrite prompt through the real My style pipeline on every case, as the
+/// phone would receive it from thnkr.ing (the vocabulary profile's `rewritePrompt`).
+@MainActor
+func compare(_ arguments: [String]) async throws {
+    let evalLines = try String(contentsOf: URL(fileURLWithPath: arguments[2]), encoding: .utf8)
+        .split(separator: "\n").map(String.init)
+    let cases = try evalLines.map { try JSONDecoder().decode(EvalCase.self, from: Data($0.utf8)) }
+    let candidates = try JSONDecoder().decode([Candidate].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
+    let repeats = Int(arguments[6]) ?? 3
+    let writer = AppleOnDeviceWriter()
+    if let reason = writer.unavailableReason ?? (writer.supports(language: "en-US") ? nil : "no English support") {
+        print("Apple's on-device model is unavailable here: \(reason). Nothing was scored.")
+        exit(3)
+    }
+    var results: [CompareCandidate] = []
+    for candidate in candidates {
+        let vocabulary = JotVocabulary()
+        vocabulary.save(.init(version: 1, entries: [], corrections: [], speechList: nil,
+                              rewritePrompt: candidate.prompt.isEmpty ? nil : candidate.prompt), etag: nil)
+        var scored: [CompareCase] = []
+        for test in cases {
+            var distances: [Double] = [], refusals = 0, fallbacks = 0, last = ""
+            for _ in 0..<repeats {
+                let recorder = RecordingWriter(AppleOnDeviceWriter())
+                let pipeline = DictationPipeline(
+                    style: .myStyle, language: "en-US", cleanupTagger: false, commandTrigger: SpokenMark.word, writer: recorder)
+                let stages = await pipeline.run(test.input)
+                let errors = recorder.runs.compactMap(\.error)
+                let replies = recorder.runs.compactMap(\.output)
+                if errors.contains(where: isRefusalError) || replies.contains(where: isRefusalReply)
+                    || stages.styleFallback?.decline != nil { refusals += 1 }
+                if stages.styleFallback != nil { fallbacks += 1 }
+                distances.append(normalisedDistance(stages.formatted, test.final))
+                last = stages.formatted
+            }
+            scored.append(.init(id: test.id, distance: distances.reduce(0, +) / Double(distances.count),
+                                refused: refusals, fallbacks: fallbacks, output: last))
+        }
+        results.append(.init(name: candidate.name, cases: scored))
+    }
+    JotVocabulary().save(.init(version: 1, entries: [], corrections: [], speechList: nil, rewritePrompt: nil), etag: nil)
+
+    // Counts only: the first candidate is the current prompt; the others are judged against it.
+    struct Summary: Encodable {
+        var name: String
+        var cases: Int
+        var meanDistance: Double
+        var refusals: Int
+        var fallbacks: Int
+        var worseThanFirst: Int
+        var betterThanFirst: Int
+    }
+    let baseline = results[0]
+    let summaries = results.map { result -> Summary in
+        var worse = 0, better = 0
+        for (mine, base) in zip(result.cases, baseline.cases) {
+            if mine.distance > base.distance + 0.001 { worse += 1 } else if mine.distance < base.distance - 0.001 { better += 1 }
+        }
+        let mean = result.cases.isEmpty ? 0 : result.cases.map(\.distance).reduce(0, +) / Double(result.cases.count)
+        return Summary(name: result.name, cases: result.cases.count, meanDistance: (mean * 1000).rounded() / 1000,
+                       refusals: result.cases.map(\.refused).reduce(0, +), fallbacks: result.cases.map(\.fallbacks).reduce(0, +),
+                       worseThanFirst: worse, betterThanFirst: better)
+    }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    try encoder.encode(results).write(to: URL(fileURLWithPath: arguments[4]))
+    try encoder.encode(summaries).write(to: URL(fileURLWithPath: arguments[5]))
+}
+
 @MainActor
 func main() async throws {
     let arguments = CommandLine.arguments
+    if arguments.count > 1, arguments[1] == "compare" {
+        try await compare(arguments)
+        return
+    }
     let suite = try JSONDecoder().decode(Suite.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1])))
     let repeats = Int(arguments[3]) ?? 3
     let only = arguments.count > 4 ? arguments[4] : ""

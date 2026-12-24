@@ -19,6 +19,15 @@ python3 scripts/writer-bench.py --only remove --repeats 5    # a few cases while
 - The release check requires separate overall and model-required pass rates, zero refusals, and a model-handled pass in each of shorter, warmer and translate. A missing instruction or model failure cannot count as a pass.
 - The Mac's model is not the iPhone's: a pass here is strong evidence, not proof for the phone.
 
+## Scoring a rewrite prompt on his corrections
+
+`python3 scripts/writer-bench.py compare --eval FILE --current A.txt --candidate B.txt` runs My style
+through the real pipeline with each `rewritePrompt` over his own corrections (the private set from
+`scripts/jot-eval-set.py`) and prints counts only: mean word-level distance to his final text, refusals,
+and cases worse or better than the current prompt. Exit 1 when the candidate is worse. On the Mac, use
+`scripts/rewrite-prompt-compare.sh`, which pulls the set from the server and deletes it afterwards.
+The gate and its use are in [the nightly review](nightly-correction-review.md).
+
 ## Scorecards
 
 Record one row per version tried. Include only counts and behavioral notes.

@@ -42,3 +42,26 @@ Send both fields to keep both. Limits: 100 unique terms, 0 to 5 heard forms each
 ignores terms under 3 characters, and his own "Listen for this" words count toward the 100
 on the phone and are not visible here. `heard` forms only help the speech model; automatic
 text replacement stays with the vocabulary's corrections.
+
+## Changing the rewrite prompt
+
+A new `rewritePrompt` is published only after it is scored against his own corrections on the
+Mac's on-device model (his words: "testing those prompts and make sure that … those prompts are
+actually helping produce the right kind of style that I want"; [decision:
+jot-learns-from-his-dictation-corrections]).
+
+1. On the server: `python3 scripts/jot-eval-set.py` writes `/var/lib/jot-dictation/review/rewrite-eval.jsonl`
+   (root only): one case per dictation he edited where some change is a rewording or style choice,
+   not a mishearing, with what the writer saw, what Gari typed and his final text. It prints counts.
+   Write the published prompt and the proposed one to two files.
+2. On the Mac, ask the Mac session (`sessions ask --peer mac`, machine need `mac-app: Apple on-device
+   model`, project jot-mobile) to run `scripts/rewrite-prompt-compare.sh CURRENT CANDIDATE` with both
+   prompts attached by `--file`. It pulls the evaluation set over `ssh remote-box`, runs each prompt through
+   My style (`writer-bench.py compare`), deletes the set and returns counts only: mean word-level
+   distance to his final text, refusals, not-rewritten, and cases worse or better than current.
+3. Publish only if the verdict is "no worse" (candidate's mean distance is not higher than the
+   current prompt's) **and** it has no more refusals than the current one. Put those counts in the
+   log entry. With fewer than about 10 cases a pass is weak evidence; say how many cases there were.
+
+The Mac's per-case report holds his words and is deleted with the set. The repository is public:
+never copy a case, input or output into it, the log or a message.
