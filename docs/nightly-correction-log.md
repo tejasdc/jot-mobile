@@ -63,3 +63,10 @@ profile's `why`.
   risk; add it if it repeats. No swaps recorded since the last addition. Rewrite prompt
   unchanged.
 - Script guess agreed 1 of 2; running total 11 of 15.
+
+## 2026-12-24
+
+- No new dictations; 1 late correction on an older dictation: a three-letter tech abbreviation
+  heard one letter off (mishearing, a one-off).
+- Speech list unchanged (4 terms): add the abbreviation if it repeats. Rewrite prompt unchanged.
+- Script guess agreed 1 of 1; running total 12 of 16.
