@@ -213,6 +213,8 @@ func normalisedDistance(_ left: String, _ right: String) -> Double {
 struct CompareCase: Encodable {
     var id: String
     var distance: Double
+    /// The model's own reply, before the app's checks may throw it out and fall back to Polished.
+    var rawDistance: Double
     var refused: Int
     var fallbacks: Int
     var output: String
@@ -244,7 +246,7 @@ func compare(_ arguments: [String]) async throws {
                               rewritePrompt: candidate.prompt.isEmpty ? nil : candidate.prompt), etag: nil)
         var scored: [CompareCase] = []
         for test in cases {
-            var distances: [Double] = [], refusals = 0, fallbacks = 0, last = ""
+            var distances: [Double] = [], raws: [Double] = [], refusals = 0, fallbacks = 0, last = ""
             for _ in 0..<repeats {
                 let recorder = RecordingWriter(AppleOnDeviceWriter())
                 let pipeline = DictationPipeline(
@@ -256,9 +258,11 @@ func compare(_ arguments: [String]) async throws {
                     || stages.styleFallback?.decline != nil { refusals += 1 }
                 if stages.styleFallback != nil { fallbacks += 1 }
                 distances.append(normalisedDistance(stages.formatted, test.final))
+                raws.append(normalisedDistance(replies.first ?? stages.formatted, test.final))
                 last = stages.formatted
             }
             scored.append(.init(id: test.id, distance: distances.reduce(0, +) / Double(distances.count),
+                                rawDistance: raws.reduce(0, +) / Double(raws.count),
                                 refused: refusals, fallbacks: fallbacks, output: last))
         }
         results.append(.init(name: candidate.name, cases: scored))
@@ -270,6 +274,7 @@ func compare(_ arguments: [String]) async throws {
         var name: String
         var cases: Int
         var meanDistance: Double
+        var meanRawDistance: Double
         var refusals: Int
         var fallbacks: Int
         var worseThanFirst: Int
@@ -283,6 +288,7 @@ func compare(_ arguments: [String]) async throws {
         }
         let mean = result.cases.isEmpty ? 0 : result.cases.map(\.distance).reduce(0, +) / Double(result.cases.count)
         return Summary(name: result.name, cases: result.cases.count, meanDistance: (mean * 1000).rounded() / 1000,
+                       meanRawDistance: ((result.cases.isEmpty ? 0 : result.cases.map(\.rawDistance).reduce(0, +) / Double(result.cases.count)) * 1000).rounded() / 1000,
                        refusals: result.cases.map(\.refused).reduce(0, +), fallbacks: result.cases.map(\.fallbacks).reduce(0, +),
                        worseThanFirst: worse, betterThanFirst: better)
     }

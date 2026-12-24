@@ -183,11 +183,14 @@ def compare(args):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     for row in summary:
-        print(f"{row['name']}: {row['cases']} cases, mean distance to his final text {row['meanDistance']:.3f}, "
+        print(f"{row['name']}: {row['cases']} cases, mean distance to his final text {row['meanDistance']:.3f} (model's own reply {row['meanRawDistance']:.3f}), "
               f"{row['refusals']} refusals, {row['fallbacks']} not rewritten, "
               f"{row['worseThanFirst']} worse and {row['betterThanFirst']} better than current")
     current, candidate = summary
-    ok = candidate["meanDistance"] <= current["meanDistance"] and candidate["refusals"] <= current["refusals"]
+    # The app throws out a rewrite that fails its checks and types Polished instead, which hides
+    # a bad prompt behind the fallback: more fallbacks, or a worse raw reply, is worse too.
+    ok = (candidate["meanDistance"] <= current["meanDistance"] and candidate["meanRawDistance"] <= current["meanRawDistance"]
+          and candidate["refusals"] <= current["refusals"] and candidate["fallbacks"] <= current["fallbacks"])
     print(f"verdict: {'no worse' if ok else 'WORSE'} (lower distance is closer to his text)")
     print(f"per-case report (his words, local only): {report}")
     sys.exit(0 if ok else 1)

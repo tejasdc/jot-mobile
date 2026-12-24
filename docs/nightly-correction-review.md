@@ -58,9 +58,10 @@ jot-learns-from-his-dictation-corrections]).
    model`, project jot-mobile) to run `scripts/rewrite-prompt-compare.sh CURRENT CANDIDATE` with both
    prompts attached by `--file`. It pulls the evaluation set over `ssh remote-box`, runs each prompt through
    My style (`writer-bench.py compare`), deletes the set and returns counts only: mean word-level
-   distance to his final text, refusals, not-rewritten, and cases worse or better than current.
-3. Publish only if the verdict is "no worse" (candidate's mean distance is not higher than the
-   current prompt's) **and** it has no more refusals than the current one. Put those counts in the
+   distance to his final text (also of the model's own reply before the app's checks), refusals, not-rewritten, and cases worse or better than current.
+3. Publish only if the verdict is "no worse" (candidate's distances are not higher than the
+   current prompt's) **and** it has no more refusals and no more not-rewritten runs than the current one
+   (the app's own checks hide a bad prompt by typing Polished instead). Put those counts in the
    log entry. With fewer than about 10 cases a pass is weak evidence; say how many cases there were.
 
 The Mac's per-case report holds his words and is deleted with the set. The repository is public:
