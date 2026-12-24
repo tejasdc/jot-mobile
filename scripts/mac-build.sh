@@ -21,16 +21,17 @@ mkdir -p "$cache/tools"
 
 # This script owns two derived-data folders: dd (build) and dd-release (testflight). Each is fully
 # rebuildable, and xcodebuild reuses it, but nothing capped its growth (Mac full-disk case, Dec 24).
-# Before use, a folder over its cap is removed, unless a run that holds its lock is still alive.
-# Other folders under jot-build, such as dd-public, have no known producer and are never touched.
+# Ownership is a kernel lock on <folder>.lock (macOS lockf), taken before the size check and held
+# by the producer for its whole run (-k keeps the file, so every run locks the same file); the
+# kernel drops the lock when that run exits, so it is never left
+# stale and nothing else can remove it. Inside the lock, a folder over its cap is removed before the
+# producer starts. A busy folder is never checked, pruned or rebuilt by a second run: build and
+# testflight wait for it, prune skips it. Other folders under jot-build, such as dd-public, have no
+# known producer and are never touched.
 derived_cap_kb=$((10 * 1024 * 1024))   # 10 GB each; a fresh build of this project is about 1-2 GB
-bound_derived() {
-  local dir="$1" pid
-  if [[ -f "$dir.lock" ]]; then
-    pid="$(cat "$dir.lock" 2>/dev/null || true)"
-    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then echo "retention: $dir in use by $pid, kept"; return; fi
-  fi
-  [[ -d "$dir" ]] || return 0
+derived_bound() {
+  local dir="$1"
+  [[ -d "$dir" ]] || { echo "retention: $dir absent"; return 0; }
   local kb; kb="$(du -sk "$dir" | cut -f1)"
   if (( kb > derived_cap_kb )); then
     mv "$dir" "$dir.removing.$$" && rm -rf "$dir.removing.$$"
@@ -39,10 +40,22 @@ bound_derived() {
     echo "retention: $dir ${kb} KB, under ${derived_cap_kb} KB"
   fi
 }
-hold_derived() { echo "$1" > "$2.lock"; }
+bound_script="$cache/derived-bound.sh"
+# Written whole and renamed into place, so a run reading it never sees a half-written file.
+{ echo "derived_cap_kb=$derived_cap_kb"; declare -f derived_bound; echo 'derived_bound "$1"'; } > "$bound_script.$$"
+mv -f "$bound_script.$$" "$bound_script"
+# derived_locked <folder> <wait seconds> <producer...>: check, bound and run the producer under one lock.
+derived_locked() {
+  local dir="$1" wait="$2"; shift 2
+  lockf -k -s -t "$wait" "$dir.lock" bash -c 'bash "$0" "$1" && shift && exec "$@"' "$bound_script" "$dir" "$@"
+}
 
 if [[ "$action" == prune ]]; then
-  bound_derived "$cache/dd"; bound_derived "$cache/dd-release"
+  for dir in "$cache/dd" "$cache/dd-release"; do
+    status=0; derived_locked "$dir" 0 true || status=$?
+    (( status == 75 )) && echo "retention: $dir in use by a running build, kept"
+    (( status == 0 || status == 75 )) || exit "$status"
+  done
   exit 0
 fi
 
@@ -63,7 +76,6 @@ fi
 (cd "$src/ios" && xcodegen generate --quiet)
 
 if [[ "$action" == testflight ]]; then
-  bound_derived "$cache/dd-release"
   job="$(mktemp -d -t jot-release)"
   label="nyc.tejas.jot-release.$$"
   : > "$job/out"
@@ -78,10 +90,11 @@ if [[ "$action" == testflight ]]; then
      ln -sfn "$rel" "$2/release"
      # Built IPAs are rebuilt on demand; keep the five newest releases for their logs.
      ls -1dt "$2"/releases/*/ | tail -n +6 | while read -r old; do rm -rf "$old"; done
-     echo $$ > "$2/dd-release.lock"; trap '"'"'rm -f "$2/dd-release.lock"'"'"' EXIT
      export JOT_RELEASE_DIR="$rel" JOT_DERIVED_DATA_PATH="$2/dd-release"
      export TESTFLIGHT_BASE_REVISION="$4" TESTFLIGHT_NOTES_FILE="$5" PYTHON="$6" JOT_LANDING_DECISION="$7"
-     "$3/scripts/testflight.sh"; echo "JOB-EXIT=$?"' \
+     # The release holds dd-release for its whole run; another release waits up to an hour.
+     lockf -k -s -t 3600 "$2/dd-release.lock" bash -c '"'"'bash "$0" "$1" && exec "$2"'"'"' \
+       "$2/derived-bound.sh" "$2/dd-release" "$3/scripts/testflight.sh"; echo "JOB-EXIT=$?"' \
     jot-release "$job" "$cache" "$src" "${TESTFLIGHT_BASE_REVISION:-}" \
     "${TESTFLIGHT_NOTES_FILE:-}" "${PYTHON:-$HOME/workspace/command-line-tools/.venv/bin/python}" \
     "${JOT_LANDING_DECISION:-}"
@@ -101,12 +114,9 @@ case "$action" in
   *) echo "usage: mac-build.sh build|testflight|prune [branch]" >&2; exit 2 ;;
 esac
 
-bound_derived "$cache/dd"
-hold_derived $$ "$cache/dd"
-trap 'rm -f "$cache/dd.lock"' EXIT
 
 status=0
-nice -n 5 xcodebuild "$xcode_action" \
+derived_locked "$cache/dd" 3600 nice -n 5 xcodebuild "$xcode_action" \
   -project "$src/ios/HEXMobile.xcodeproj" -scheme HEXMobile \
   -destination "generic/platform=iOS Simulator" \
   -derivedDataPath "$cache/dd" > "$log" 2>&1 || status=$?
