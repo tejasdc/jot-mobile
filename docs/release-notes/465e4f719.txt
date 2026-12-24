@@ -1,0 +1,1 @@
+Behind the scenes only: the nightly review can now check a new rewrite prompt against your own corrections before it reaches the phone. Nothing changes in the app.
