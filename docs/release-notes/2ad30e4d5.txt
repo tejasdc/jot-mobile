@@ -1,0 +1,1 @@
+Behind the scenes only: the check on new rewrite prompts now also catches prompts the app would throw out. Nothing changes in the app.
