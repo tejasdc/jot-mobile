@@ -1,0 +1,1 @@
+Build machine housekeeping only: the Mac build cache cap now locks each folder for the whole build. Nothing changes in the app.
