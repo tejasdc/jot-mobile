@@ -47,8 +47,14 @@ final class KeyboardParakeet {
     private var loadTask: Task<Void, Never>?
     /// Models that didn't load or didn't run on the Neural Engine in this process.
     private var setAside: Set<Bool> = []
+    /// Whether this process counted what the last one left running (`KeyboardParakeetKillGuard`).
+    private var notedLaunch = false
     private var memoryWarnedAt: Date?
     private var isTranscribing = false
+    /// A live-words read (`preview`) still running, which the dictation's own read waits for.
+    private var previewInFlight: Task<String?, Never>?
+    /// The dictation's own read is waiting for `previewInFlight`: no new live-words read starts.
+    private var dictationWaiting = false
     private var releasesAfterTranscription = false
     private var lastNote = ""
 
@@ -82,6 +88,15 @@ final class KeyboardParakeet {
         if measured.available > 0 {
             KeyboardParakeetSettings().recordKeyboardLimit(measured.footprint + measured.available)
         }
+        if !notedLaunch {
+            notedLaunch = true
+            KeyboardParakeetKillGuard.noteLaunch()
+        }
+        // Never load Parakeet alongside the Labs 14-language model inside the keyboard extension.
+        if KeyboardCohereNano.wantsTakeover() {
+            releaseForOtherModel()
+            return
+        }
         // No model for this keyboard (`KeyboardParakeetPlan`): Hex reads the same plan and says
         // why itself (a limit under 131 MB, another language, nothing downloaded).
         guard let choice = Self.choice() else { return }
@@ -94,7 +109,17 @@ final class KeyboardParakeet {
             return
         }
         // Try again in Hex, or a model Hex removed: what didn't load in this process may load now.
-        if settings.purgesCompiled { setAside.removeAll() }
+        if settings.purgesCompiled {
+            setAside.removeAll()
+            KeyboardParakeetKillGuard.forget()
+        }
+        // A load or transcription of this model ended the keyboard twice in a row: loading it
+        // again would most likely end it again, and iOS would show the system keyboard each time.
+        if KeyboardParakeetKillGuard.isSetAside(multilingual: choice.multilingual) {
+            note("parakeet: \(choice.label) set aside, it ended the keyboard twice in a row \(Self.memory())")
+            settings.setKeyboardState(.unavailable, multilingual: choice.multilingual, reason: .loadFailed)
+            return
+        }
         // A load in flight said `.preparing`; one set aside said why when it was.
         guard loadTask == nil, !setAside.contains(choice.multilingual) else { return }
         // iOS warned this keyboard about memory (this view controller, or within
@@ -130,7 +155,11 @@ final class KeyboardParakeet {
         KeyboardProbeLog.shared.write("parakeet: loading \(choice.label) \(memory)")
         let started = Date()
         let checksPlanFirst = ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27
+        let loads = KeyboardParakeetKillGuard.loads(multilingual: choice.multilingual)
+        loads.begin()
         loadTask = Task { [weak self] in
+            var loadedOK = false
+            defer { loads.end(loaded: loadedOK) }
             let precheckedPlan = checksPlanFirst ? await Self.plansNeuralEngine(choice) : nil
             if Task.isCancelled { return }
             if let precheckedPlan, !precheckedPlan {
@@ -170,6 +199,7 @@ final class KeyboardParakeet {
                         let seconds = Date().timeIntervalSince(started)
                         let cold = seconds >= Self.compilingLoad
                         self.loaded = Loaded(multilingual: choice.multilingual, manager: reloaded, seconds: seconds, cold: cold, at: Date())
+                        loadedOK = true
                         settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                         settings.setLoadedOnce(true, multilingual: choice.multilingual)
                         return
@@ -189,6 +219,7 @@ final class KeyboardParakeet {
                 }
                 let cold = seconds >= Self.compilingLoad
                 self.loaded = Loaded(multilingual: choice.multilingual, manager: manager, seconds: seconds, cold: cold, at: Date())
+                loadedOK = true
                 settings.setKeyboardState(.ready, multilingual: choice.multilingual)
                 settings.setLoadedOnce(true, multilingual: choice.multilingual)
                 KeyboardProbeLog.shared.write(
@@ -220,6 +251,14 @@ final class KeyboardParakeet {
     /// an error.
     func transcribe(_ url: URL, audioSeconds: Double) async -> Transcript? {
         guard let choice = Self.choice() else { return nil }
+        // A live-words read still running ends first, so the dictation never goes to Apple's
+        // speech recognition for it; no new one starts meanwhile (talk, Send, talk keeps the
+        // capture and its live words going).
+        if let preview = previewInFlight {
+            dictationWaiting = true
+            _ = await preview.value
+            dictationWaiting = false
+        }
         let before = Self.memory()
         func fallback(_ code: DictationRecord.ParakeetFallback, _ reason: String) -> Transcript? {
             TranscriptionWatch.declined(url, code, reason)
@@ -235,7 +274,11 @@ final class KeyboardParakeet {
             return fallback(.shortOfMemory, "short of memory to transcribe")
         }
         isTranscribing = true
+        let runs = KeyboardParakeetKillGuard.loads(multilingual: choice.multilingual)
+        runs.begin()
+        var ranOK = false
         defer {
+            runs.end(loaded: ranOK)
             isTranscribing = false
             if releasesAfterTranscription {
                 releasesAfterTranscription = false
@@ -250,6 +293,7 @@ final class KeyboardParakeet {
             let layers = await manager.decoderLayerCount
             var state = TdtDecoderState.make(decoderLayers: layers)
             let result = try await manager.transcribe(url, decoderState: &state)
+            ranOK = true
             let seconds = Date().timeIntervalSince(started)
             let peak = sampler.stop()
             let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -271,6 +315,52 @@ final class KeyboardParakeet {
         }
     }
 
+    /// Whether the dictation starting now would be read by Parakeet, so live words can come
+    /// from it too (Settings › Labs › Live words from the speech model): the model the keyboard
+    /// would use is loaded, and the 14-language model isn't taking over.
+    var readsLiveWords: Bool {
+        guard ParakeetLiveWordsSettings().isEnabled, !KeyboardCohereNano.wantsTakeover(),
+              let choice = Self.choice(), let loaded else { return false }
+        return loaded.multilingual == choice.multilingual
+    }
+
+    /// Live words: the recording so far (16 kHz) read with the loaded model, or nil when it
+    /// can't run now (the model not loaded, another read running, past `longestAudio`, short of
+    /// memory, or an error). `reuse` is the recording's, so windows already read aren't decoded
+    /// again. The dictation's own read (`transcribe`) waits for one still running.
+    func preview(_ samples: [Float], reuse: BatchWindowReuseContext) async -> String? {
+        guard let choice = Self.choice(), let loaded, loaded.multilingual == choice.multilingual,
+              !isTranscribing, !dictationWaiting else { return nil }
+        let seconds = Double(samples.count) / ParakeetLiveWords.sampleRate
+        let memory = Self.memory()
+        guard KeyboardParakeetBudget.allowsTranscription(
+            footprint: memory.footprint, available: memory.available, audioSeconds: seconds
+        ) else { return nil }
+        isTranscribing = true
+        let manager = loaded.manager
+        let read = Task { [weak self] () -> String? in
+            // Cleared before the read's value is seen, so `transcribe` waiting on it finds no read running.
+            defer { self?.endPreview() }
+            let layers = await manager.decoderLayerCount
+            var state = TdtDecoderState.make(decoderLayers: layers)
+            guard let result = try? await manager.transcribe(samples, decoderState: &state, reuse: reuse) else {
+                return nil
+            }
+            return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        previewInFlight = read
+        return await read.value
+    }
+
+    private func endPreview() {
+        previewInFlight = nil
+        isTranscribing = false
+        if releasesAfterTranscription {
+            releasesAfterTranscription = false
+            release(reason: "memory warning")
+        }
+    }
+
     /// iOS warned the keyboard about memory: the model goes, now or once its transcription
     /// ends, and no new load starts in this process for `reloadAfterWarning`.
     func handleMemoryWarning() {
@@ -289,6 +379,20 @@ final class KeyboardParakeet {
             releasesAfterTranscription = true
         } else {
             release(reason: "memory warning")
+        }
+    }
+
+    /// Unloads Parakeet when another in-keyboard speech model takes over.
+    func releaseForOtherModel() {
+        if let inFlight = loadTask {
+            loadTask = nil
+            inFlight.cancel()
+        }
+        guard loaded != nil else { return }
+        if isTranscribing {
+            releasesAfterTranscription = true
+        } else {
+            release(reason: "14-language model active")
         }
     }
 
@@ -446,7 +550,7 @@ final class KeyboardParakeet {
 }
 
 /// The highest footprint while a transcription runs, sampled every 20 ms.
-private nonisolated final class FootprintPeak: @unchecked Sendable {
+nonisolated final class FootprintPeak: @unchecked Sendable {
     private let lock = NSLock()
     private var peak = 0
     private var timer: DispatchSourceTimer?
@@ -482,6 +586,11 @@ private nonisolated final class FootprintPeak: @unchecked Sendable {
 @available(iOS 26.0, *)
 enum KeyboardTranscription {
     static func transcribe(_ url: URL, hints: [String], audioSeconds: Double) async throws -> (String, SpeechLanguage, String) {
+        if CohereNanoSettings().isEnabled,
+           let cohere = await KeyboardCohereNano.shared.transcribe(url, audioSeconds: audioSeconds) {
+            noteLanguage(cohere.language)
+            return (cohere.text, cohere.language, cohere.engine)
+        }
         if let parakeet = await KeyboardParakeet.shared.transcribe(url, audioSeconds: audioSeconds) {
             noteLanguage(parakeet.language)
             return (parakeet.text, parakeet.language, parakeet.engine)

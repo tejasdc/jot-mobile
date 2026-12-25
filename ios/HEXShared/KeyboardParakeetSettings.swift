@@ -43,7 +43,9 @@ nonisolated struct KeyboardParakeetSettings {
         case noNeuralEngine
         /// It loaded, but not on the Neural Engine. Set aside in that keyboard process.
         case notOnNeuralEngine
-        /// The load threw. Set aside in that keyboard process until Try again (`purgesCompiled`).
+        /// The load threw (set aside in that keyboard process), or a load or transcription ended
+        /// the keyboard twice in a row (`KeyboardParakeetKillGuard`, a day on this build). Either
+        /// until Try again (`purgesCompiled`).
         case loadFailed
     }
 
@@ -257,6 +259,11 @@ nonisolated struct KeyboardParakeetNotice {
 /// - FluidAudio reads a short recording into memory (about 0.42 MB a second measured). Past
 ///   `diskBackedSamples` it maps the audio from disk and takes it a window at a time, so a
 ///   recording's length costs no memory and none is too long.
+/// - `KeyboardPCMFile` downsamples 48 kHz capture chunks incrementally to a 16 kHz mono PCM16 WAV
+///   during recording (~23 KB scratch), avoiding `AudioConverter.resampleAudioFile`'s post-stop
+///   48 kHz 3-buffer float spike (~0.45 MB/s, up to 45 MB at 90 s). Post-stop, 16 kHz Float32 is
+///   64 KB/s (and clips longer than 15 s map the 16 kHz PCM16 WAV in place one window at a time),
+///   counted conservatively at 0.125 MB/s (`megabyte / 8`, 2x a 16 kHz float copy).
 /// So a keyboard needs a limit of the recording footprint, the transcription's rise and `margin`
 /// (131 MB), as much left (`os_proc_available_memory`) as the load's rise plus 16 MB before it
 /// loads, and the transcription's rise plus 8 MB before each transcription. Tighter goes to
@@ -275,6 +282,18 @@ nonisolated enum KeyboardParakeetBudget {
     /// samples, so what it holds in memory (6 MB) stays inside `transcribeHeadroom`'s spare
     /// 8 MB (its own default, 30 s, is 13 MB). Above it, the windows are the same ones.
     static let diskBackedSamples = 240_000
+    /// What a second of 16 kHz audio costs while an in-keyboard speech model transcribes it
+    /// (16 kHz Float32 is 64 KB/s, counted at 128 KB/s for working headroom).
+    static let audioCostPerSecond = megabyte / 8
+    /// The longest recording Parakeet transcribes in the keyboard: 11.25 MB of audio budget at
+    /// `audioCostPerSecond`, keeping peak footprint safely under even 131–177 MB keyboard limits.
+    /// Almost every dictation is far shorter.
+    static let longestAudio: TimeInterval = 90
+
+    /// Room left for a transcription of `audioSeconds` of audio.
+    static func transcribeHeadroom(audioSeconds: Double) -> Int {
+        transcribeHeadroom + Int(max(0, audioSeconds) * Double(audioCostPerSecond))
+    }
 
     /// Whether a keyboard with `footprint` and `available` (bytes) may load the model.
     /// `available` 0 is a process iOS sets no limit for (the simulator): it may.
@@ -287,5 +306,13 @@ nonisolated enum KeyboardParakeetBudget {
     static func allowsTranscription(footprint: Int, available: Int) -> Bool {
         guard available > 0 else { return true }
         return footprint + available >= requiredLimit && available >= transcribeHeadroom
+    }
+
+    /// The same for Hex's live words, which read the recording so far and stop at `longestAudio`
+    /// (the dictation's own read has no limit: `allowsTranscription(footprint:available:)`).
+    static func allowsTranscription(footprint: Int, available: Int, audioSeconds: Double) -> Bool {
+        guard audioSeconds <= longestAudio else { return false }
+        guard available > 0 else { return true }
+        return footprint + available >= requiredLimit && available >= transcribeHeadroom(audioSeconds: audioSeconds)
     }
 }

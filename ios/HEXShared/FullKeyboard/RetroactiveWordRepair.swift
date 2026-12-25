@@ -137,8 +137,7 @@ enum RetroactiveWordRepair {
               !litCodes.contains(where: { $0 == model.apostropheCode }) else { return [] }
 
         guard let costs = TypingDecoder.tapCostMatrix(
-            taps: taps, model: model, keys: keys, parameters: parameters,
-            gaussians: SwipeDecoder.KeyGaussians.bundled(model.language)
+            taps: taps, model: model, keys: keys, parameters: parameters
         ) else { return [] }
 
         var litSpatial = 0.0
@@ -385,7 +384,7 @@ extension FullKeyboardEngine {
         if retroactiveRepair.isSuppressed(wrong: lower) { return true }
         if autocorrect.suppressedInSession.contains(lower)
             || autocorrect.learning.rejected.contains(lower)
-            || autocorrect.learnedWords.contains(lower)
+            || (autocorrect.learnedWords.contains(lower) && TypingLearning.apostropheKey(lower) == nil)
             || AutocorrectEngine.shorthandAllowlist.contains(lower) {
             return true
         }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Labs: unfinished features grouped by domain (Dictation, Languages,
+/// Settings › Labs: unfinished features grouped by domain (Dictation, Output, Languages,
 /// Keyboard layout, Typing), off until turned on, except Adaptive touch, Shift key targets,
 /// Smart context autocorrect, Swipe typing in more languages, Trackpad haptics, and Steadier
 /// key haptics, which are on until turned off. They live in the App Group so the keyboard reads
@@ -12,6 +12,7 @@ struct ExperimentsSettingsPage: View {
     @State private var cleanupAvailability = AppleIntelligenceCleanupAvailability.current
     @State private var adaptiveTouchStatus = AdaptiveTouchStatus.sessionOnly
     @State private var confirmingTouchReset = false
+    @State private var signatureDraft = SignatureSettings().signedText
 
     private func toggleBinding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
         Binding(
@@ -48,7 +49,17 @@ struct ExperimentsSettingsPage: View {
         return FullKeyboardSettings().keyboardThemesEnabled
     }
 
+    private var clipboardHistoryOn: Bool {
+        _ = revision
+        return ClipboardHistorySettings().isEnabled
+    }
+
     /// Smart context autocorrect as the keyboard runs it: its switch, on an iPhone that runs it.
+    private var cohereNanoOn: Bool {
+        _ = revision
+        return CohereNanoSettings().isEnabled
+    }
+
     private var smartContextOn: Bool {
         _ = revision
         return FullKeyboardSettings().smartContextAutocorrect && TypingLMHardwareGate.isEligible()
@@ -63,12 +74,16 @@ struct ExperimentsSettingsPage: View {
     var body: some View {
         SettingsPageScaffold(title: "Labs") {
             dictationSection
+            outputSection
             languagesSection
+            ClipboardHistorySettingsSection(revision: $revision)
             layoutSection
             typingSection
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
+        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: clipboardHistoryOn)
+        .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: cohereNanoOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: smartContextOn)
         .onAppear {
             cleanupAvailability = AppleIntelligenceCleanupAvailability.current
@@ -97,6 +112,25 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "Show what goes in"),
+                detail: String(localized: "The words over the keys are provisional: the text Gari inserts can read differently. This shows that text for a moment before it goes in."),
+                isOn: toggleBinding(
+                    { ShowWhatGoesInSettings().isEnabled },
+                    { ShowWhatGoesInSettings().isEnabled = $0 }
+                )
+            )
+            SettingsToggleRow(
+                title: String(localized: "Live words from the speech model"),
+                detail: String(localized: "The words over the keys come from the speech model that writes your text, so they read like what goes in. Uses more battery while you dictate."),
+                isOn: toggleBinding(
+                    { ParakeetLiveWordsSettings().isEnabled },
+                    { ParakeetLiveWordsSettings().isEnabled = $0 }
+                )
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Voice isolation"),
                 detail: String(localized: "Lets Mic Mode in Control Center isolate your voice. Other audio may go quiet, and Bluetooth headphones may drop to call quality while you dictate."),
                 isOn: toggleBinding(
@@ -116,6 +150,32 @@ struct ExperimentsSettingsPage: View {
                 )
             )
             .disabled(!cleanupAvailability.isAvailable)
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "14-language speech model"),
+                detail: String(localized: "On-device speech model for 14 languages including Arabic, Chinese, Japanese, Korean, Vietnamese, and Greek, with automatic language detection (~418 MB on Wi-Fi)."),
+                isOn: toggleBinding(
+                    { CohereNanoSettings().isEnabled },
+                    { enabled in
+                        CohereNanoSettings().isEnabled = enabled
+                        if enabled {
+                            CohereNanoDownload.shared.switchTurnedOn()
+                        } else {
+                            CohereNanoDownload.shared.switchTurnedOff()
+                        }
+                        DictationController.shared.cohereNanoChanged()
+                    }
+                )
+            )
+
+            if cohereNanoOn || CohereNanoDownload.shared.isInstalled {
+                CohereNanoStatus(download: CohereNanoDownload.shared) {
+                    DictationController.shared.cohereNanoChanged()
+                    revision += 1
+                }
+            }
         }
     }
 
@@ -150,6 +210,71 @@ struct ExperimentsSettingsPage: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: 50)
+    }
+
+    @ViewBuilder
+    private var outputSection: some View {
+        SettingsSectionHeader(title: "Output")
+
+        SettingsCard {
+            SettingsToggleRow(
+                title: String(localized: "Signature"),
+                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from Gari”"),
+                isOn: toggleBinding(
+                    { SignatureSettings().isEnabled },
+                    { SignatureSettings().isEnabled = $0 }
+                )
+            )
+
+            if signatureOn {
+                SettingsDivider()
+                signatureTextRow
+            }
+        }
+    }
+
+    /// The saved line, or the draft while it could be saved: an invalid draft never replaces
+    /// it, as on desktop and Android. Empty saves, and appends nothing.
+    private var signatureTextRow: some View {
+        let problem = Signature.textProblem(signatureDraft)
+        return VStack(alignment: .leading, spacing: 4) {
+            TextField(Signature.defaultText, text: $signatureDraft)
+                .font(.body)
+                .foregroundStyle(HexTheme.textBase)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .onChange(of: signatureDraft) { _, value in
+                    guard Signature.textProblem(value) == nil else { return }
+                    SignatureSettings().signedText = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                .accessibilityIdentifier("signature-text")
+                .accessibilityLabel(String(localized: "Signature"))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 38)
+                .background(
+                    HexTheme.layer01,
+                    in: RoundedRectangle(
+                        cornerRadius: HexTheme.controlRadius,
+                        style: .continuous
+                    )
+                )
+            if let problem {
+                Text(problem == .line
+                    ? String(localized: "Use one line")
+                    : String(localized: "Use 200 characters or fewer"))
+                    .font(.footnote)
+                    .foregroundStyle(HexTheme.textMuted)
+                    .accessibilityIdentifier("signature-text-problem")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 50)
+    }
+
+    private var signatureOn: Bool {
+        _ = revision
+        return SignatureSettings().isEnabled
     }
 
     @ViewBuilder
@@ -218,6 +343,38 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "No comma key"),
+                detail: String(localized: "Leaves the comma off the keys beside space and the 123 page, and keeps the period"),
+                isOn: keyboardBinding(\.noCommaKey)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Emoji favourites"),
+                detail: String(localized: "Hold an emoji in the panel to pin it above your frequently used ones"),
+                isOn: keyboardBinding(\.emojiFavourites)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Hold space to dictate"),
+                detail: String(localized: "Instead of moving the cursor. A slide still switches language, and a tap still types a space"),
+                isOn: keyboardBinding(\.holdSpaceDictates)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Numbers on row 1"),
+                detail: String(localized: "Hold a top-row letter and pull straight down to type its number"),
+                isOn: keyboardBinding(\.rowOneNumbers)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Dvorak punctuation keys"),
                 detail: String(localized: "Adds comma, period and semicolon keys to the English Dvorak keyboard"),
                 isOn: keyboardBinding(\.dvorakPunctuation)
@@ -229,6 +386,14 @@ struct ExperimentsSettingsPage: View {
                 title: String(localized: "Quick accents"),
                 detail: String(localized: "Holding a letter selects its main accent, so letting go types it. Slide to pick another."),
                 isOn: keyboardBinding(\.quickAccents)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Punctuation on the period key"),
+                detail: String(localized: "Holding the period offers ? and ! as well as …"),
+                isOn: keyboardBinding(\.periodPunctuation)
             )
 
             SettingsDivider()

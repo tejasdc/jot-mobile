@@ -23,6 +23,8 @@ struct HEXMobileApp: App {
         HinglishSettings().applyLaunchArguments()
         GreeklishSettings().applyLaunchArguments()
         TwoLanguageDictationSettings().applyLaunchArguments()
+        ShowWhatGoesInSettings().applyLaunchArguments()
+        ParakeetLiveWordsSettings().applyLaunchArguments()
         VoiceIsolationSettings().applyLaunchArguments()
         WhileDictatingAudioSettings().applyLaunchArguments()
         MultilingualParakeetSettings().applyLaunchArguments()
@@ -125,7 +127,7 @@ struct HEXMobileApp: App {
             }
             dictation.handleKeyboardLaunch(request)
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .background {
                 // The next open counts as plain again unless a link comes with it.
                 WhatsNew.openedByLink = false
@@ -138,6 +140,8 @@ struct HEXMobileApp: App {
                 dictation.startKeyboardParakeetDownloadIfWanted()
                 // Settings › Labs › Smart context autocorrect: downloads its model on Wi-Fi.
                 TypingLMDownload.shared.startAutomaticallyIfNeeded()
+                // Settings › Labs › 14-language speech model: downloads on Wi-Fi when opted in.
+                CohereNanoDownload.shared.startAutomaticallyIfNeeded()
             }
         }
         #endif

@@ -223,6 +223,16 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
     /// Said as `transcript` is inserted: a command that couldn't be applied, or why My style
     /// wasn't used.
     let jotNote: String?
+    // Optional on the wire so snapshots from an older app decode as false.
+    private let appDucking: Bool?
+    var appDucksOtherAudio: Bool { appDucking ?? false }
+
+    private enum CodingKeys: String, CodingKey {
+        case state, heartbeat, expiresAt, recordingStartedAt, audioLevel, loudnessDB, jobID
+        case resultID, resultExpiresAt, transcript, message, heard, stages, translationFailure, messageAt
+        case jotNote
+        case appDucking = "appDucksOtherAudio"
+    }
 
     init(
         state: KeyboardDictationState,
@@ -240,7 +250,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
         stages: DictationStages? = nil,
         translationFailure: TranslationFailure? = nil,
         messageAt: TimeInterval? = nil,
-        jotNote: String? = nil
+        jotNote: String? = nil,
+        appDucksOtherAudio: Bool = false
     ) {
         self.state = state
         self.heartbeat = heartbeat
@@ -258,6 +269,7 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
         self.translationFailure = translationFailure
         self.messageAt = messageAt
         self.jotNote = jotNote
+        self.appDucking = appDucksOtherAudio
     }
 
     var effectiveLoudnessDB: Float {
@@ -369,7 +381,8 @@ nonisolated struct KeyboardSnapshot: Codable, Equatable, Sendable {
             heard: heard,
             stages: stages,
             translationFailure: translationFailure,
-            jotNote: jotNote
+            jotNote: jotNote,
+            appDucksOtherAudio: appDucksOtherAudio
         )
     }
 
@@ -586,6 +599,13 @@ struct KeyboardBridge {
         nonmutating set {
             defaults?.set(newValue.rawValue, forKey: Key.warmDuration)
         }
+    }
+
+    /// Only a saved non-Off choice opts into warming when Hex opens.
+    var hasExplicitWarmDuration: Bool {
+        guard let raw = defaults?.string(forKey: Key.warmDuration),
+              let duration = WarmSessionDuration(rawValue: raw) else { return false }
+        return duration != .off
     }
 
     func defaultWarmDuration(

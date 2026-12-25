@@ -174,6 +174,9 @@ nonisolated struct DictationPipeline: Sendable {
     var register = WritingRegister.normal
     /// Apple's on-device model for commands and My style; nil is Apple's. Tests stand in for it.
     var writer: (any OnDeviceWriting)?
+    /// The iPhone's region locale (`Locale.current`), whose currency decides whether
+    /// engine-written pound amounts ("£30") become words ("30 pounds").
+    var locale: Locale = .current
 
     /// Snapshot of processing preferences captured once when a dictation starts, shared by
     /// `DictationController` and `KeyboardLocalDictation` so neither path re-reads defaults mid-flight.
@@ -250,7 +253,8 @@ nonisolated struct DictationPipeline: Sendable {
         translationEngine: TranslationEngine? = nil,
         commandTrigger: String = "",
         register: WritingRegister = .normal,
-        writer: (any OnDeviceWriting)? = nil
+        writer: (any OnDeviceWriting)? = nil,
+        locale: Locale = .current
     ) {
         self.style = style
         self.language = language
@@ -269,12 +273,14 @@ nonisolated struct DictationPipeline: Sendable {
         self.commandTrigger = commandTrigger
         self.register = register
         self.writer = writer
+        self.locale = locale
     }
 
     init(
         preferences: Preferences,
         language: String,
-        translationEngine: TranslationEngine? = nil
+        translationEngine: TranslationEngine? = nil,
+        locale: Locale = .current
     ) {
         self.init(
             style: preferences.style,
@@ -292,7 +298,8 @@ nonisolated struct DictationPipeline: Sendable {
             endsWithPeriod: preferences.endsWithPeriod,
             translationEngine: translationEngine,
             commandTrigger: preferences.commandTrigger,
-            register: preferences.register
+            register: preferences.register,
+            locale: locale
         )
     }
 
@@ -382,6 +389,9 @@ nonisolated struct DictationPipeline: Sendable {
         )
         let spelled = SoundAlikeSpelling.apply(vocabulary + JotVocabulary().soundAlikeTerms(), to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
+            + vocabulary.filter { $0.contains("£") }
+            + corrections.map(\.meant).filter { $0.contains("£") }
+            + replacements.map(\.meant)
         let writer: any OnDeviceWriting = self.writer ?? AppleOnDeviceWriter()
         let split = SpokenCommands.split(spelled, trigger: commandTrigger)
         let unplaced = split.dictated.isEmpty ? split.instructions : []
@@ -396,14 +406,26 @@ nonisolated struct DictationPipeline: Sendable {
                 language: language
             )
             let deterministic = numbersAsDigits
-                ? SpokenNumbers.digits(in: counted, language: language, protectedTerms: protectedTerms)
+                ? SpokenNumbers.digits(
+                    in: counted,
+                    language: language,
+                    protectedTerms: protectedTerms,
+                    locale: locale
+                )
                 : counted
             if !cleanupTagger {
                 return deterministic
             } else if !SpeechLanguagePicker.isEnglish(language) {
                 return SpokenCleanupRules.clean(deterministic, language: language)
             } else if let cleanupOverride, let overridden = await cleanupOverride(deterministic) {
-                return overridden
+                return numbersAsDigits
+                    ? SpokenNumbers.pounds(
+                        in: overridden,
+                        language: language,
+                        protectedTerms: protectedTerms,
+                        locale: locale
+                    )
+                    : overridden
             }
             return deterministic
         }

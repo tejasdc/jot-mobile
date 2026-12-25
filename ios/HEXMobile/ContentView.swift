@@ -487,7 +487,7 @@ struct ContentView: View {
 
                 Button {
                     withAnimation(HexMotion.settleAnimation(reduceMotion: reduceMotion)) {
-                        dictation.endWarmSession()
+                        dictation.turnOffWarmSession()
                     }
                 } label: {
                     HStack(spacing: 6) {

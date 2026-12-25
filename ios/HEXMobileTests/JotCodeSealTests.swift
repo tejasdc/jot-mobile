@@ -49,7 +49,7 @@ final class JotCodeSealTests: XCTestCase {
         // Opening has no freshness check; the store applies it.
         XCTAssertEqual(JotCodeSeal.open(userInfo: push, with: key), JotPushedCode(
             code: "123987",
-            label: "Jot fixture",
+            label: "Gari fixture",
             arrivedAt: try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-11T08:00:00Z"))
         ))
     }

@@ -34,6 +34,10 @@ private final class FakeAudioManager: AudioManaging {
     var sessionNeedsDeactivationToRestoreOtherAudio = false
     var audioEvents: [String] = []
     var permissionGranted = true
+    var recordPermission: AVAudioApplication.recordPermission = .undetermined
+    var permissionRequests = 0
+    var delegatesLowerAudioToKeyboard = false
+    var appDucksOtherAudio: Bool { sessionNeedsDeactivationToRestoreOtherAudio }
     var keepaliveShouldThrow = false
     var keepaliveError: Error = CocoaError(.coderInvalidValue)
     var nextCaptureDuration: TimeInterval = 1.4
@@ -52,7 +56,8 @@ private final class FakeAudioManager: AudioManaging {
     var onUnexpectedCaptureEnd: ((URL, Bool) -> Void)?
 
     func requestPermission() async -> Bool {
-        permissionGranted
+        permissionRequests += 1
+        return permissionGranted
     }
 
     func startKeepalive() throws {
@@ -125,6 +130,11 @@ private actor ControlledTranscriber: LocalTranscribing {
     private(set) var vocabularyArguments: [[String]] = []
     private var suspendNext = false
     private var nextError: Error?
+    private(set) var lastTranscriptLanguage: String?
+
+    func setLastTranscriptLanguage(_ language: String?) {
+        lastTranscriptLanguage = language
+    }
 
     func failNext(with error: Error) {
         nextError = error
@@ -1502,6 +1512,34 @@ final class DictationControllerTests: XCTestCase {
     /// (TestFlight build 56: Spanish speech transcribed as English was "incomprehensible"); a
     /// language picked by hand stays put. With the switch off, a switch on the space bar
     /// prepares nothing (TestFlight build 150: English speech came out as German).
+    /// Labs › Two-language dictation on an English iPhone: the German reading won, so the steps
+    /// after it run in German. In English, the filler rules dropped "Er" and "um" from German
+    /// ("Er kommt um acht." -> "Kommt acht."; https://x.com/hybridherbst/status/2130799274170490957).
+    func testTheStepsAfterTranscriptionRunInTheLanguageTheTranscriptCameOutIn() async throws {
+        let transcriber = ControlledTranscriber()
+        await transcriber.setCannedOutput("Er kommt um acht.")
+        await transcriber.setLastTranscriptLanguage("de-DE")
+        let bridge = KeyboardBridge(defaults: defaults)
+        bridge.style = .polished
+        let controller = DictationController(
+            audio: FakeAudioManager(),
+            keyboardBridge: bridge,
+            transcriber: transcriber,
+            transcriberFactory: { transcriber },
+            autoPrepareOnInit: false,
+            cleanupTaggerSettings: CleanupTaggerSettings(defaults: defaults),
+            languageSettings: LanguageSettings(defaults: defaults)
+        )
+        controller.prepareModel()
+        try await settle()
+        XCTAssertEqual(controller.transcriptionLanguageID, "en-US", "the engine's language is English")
+        controller.startRecording()
+        try await settle()
+        controller.finishRecording()
+        try await settle()
+        XCTAssertEqual(controller.transcript, "Er kommt um acht.")
+    }
+
     func testAutomaticDictationFollowsTheKeyboardsLanguage() async throws {
         let transcriber = ControlledTranscriber()
         let languages = LanguageSettings(defaults: defaults)
@@ -1556,6 +1594,56 @@ final class DictationControllerTests: XCTestCase {
         try await settle()
         XCTAssertEqual(preparations, 5, "a language picked by hand doesn't follow")
         XCTAssertEqual(languages.effectiveDictationLanguage, "es-MX")
+    }
+
+    /// Automatic made German speech come out as German-looking gibberish until the language
+    /// was switched to English and back in Settings (https://x.com/hybridherbst/status/2130957110624067842):
+    /// Hex picks its engine once, and an App Group change it didn't hear about (the keyboard's
+    /// language switch outside a warm session; a launch before the first unlock, which reads
+    /// Multilingual as off) kept the engine picked before. Back in front, Hex picks again.
+    func testComingToTheFrontPicksTheEngineTheAppGroupNowAsksFor() async throws {
+        let transcriber = ControlledTranscriber()
+        let languages = LanguageSettings(defaults: defaults)
+        languages.supportedDictationLanguages = ["en-US", "de-DE"]
+        var switches = EngineSettings(multilingual: false, cohereNano: false)
+        var preparations = 0
+        let controller = DictationController(
+            audio: FakeAudioManager(),
+            keyboardBridge: KeyboardBridge(defaults: defaults),
+            transcriber: transcriber,
+            transcriberFactory: {
+                preparations += 1
+                return transcriber
+            },
+            autoPrepareOnInit: false,
+            languageSettings: languages,
+            engineSettings: { switches }
+        )
+        controller.prepareModel()
+        try await settle()
+        XCTAssertEqual(preparations, 1)
+        controller.appMovedToBackground()
+        controller.appBecameActive()
+        try await settle()
+        XCTAssertEqual(preparations, 1, "nothing changed, nothing prepared")
+
+        // Multilingual reads on once the App Group can be read.
+        switches.multilingual = true
+        controller.appMovedToBackground()
+        controller.appBecameActive()
+        try await settle()
+        XCTAssertEqual(preparations, 2, "the engine Multilingual picks")
+        controller.appBecameActive()
+        try await settle()
+        XCTAssertEqual(preparations, 2, "once")
+
+        // The keyboard's language switch wrote German while Hex wasn't warm.
+        languages.dictationLanguage = "de-DE"
+        controller.appMovedToBackground()
+        controller.appBecameActive()
+        try await settle()
+        XCTAssertEqual(controller.dictationLanguage, "de-DE")
+        XCTAssertEqual(preparations, 3, "German's model")
     }
 
     /// Parakeet V2 knows only English: Spanish goes to Apple Speech whatever happens, even when
@@ -1943,6 +2031,38 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "parakeet.loadInterrupted"))
     }
 
+    /// #2574: one interrupted Ultra load before an update and one after it set the downloaded
+    /// model aside, until the experiment was turned off and on (a 632 MB download again).
+    func testAnUpdateStartsTheInterruptedLoadCountAgain() {
+        func guardOn(_ build: String) -> ParakeetLoadGuard {
+            ParakeetLoadGuard(model: ParakeetUltraTranscriber.loadGuardModel, defaults: defaults, build: build)
+        }
+        let before = guardOn("148")
+        before.noteLaunch()
+        before.begin()
+        // The update ends build 148 mid-load; build 149 launches.
+        let after = guardOn("149")
+        after.noteLaunch()
+        XCTAssertFalse(after.lastLoadWasInterrupted, "a load the update ended is no strike")
+        after.begin()
+        after.noteLaunch()
+        XCTAssertFalse(after.lastLoadWasInterrupted, "one strike on this build tries again")
+        after.begin()
+        after.noteLaunch()
+        XCTAssertTrue(after.lastLoadWasInterrupted, "two in a row on one build still set it aside")
+
+        // Strikes counted before an update never carry over, even from a build that kept no record.
+        let legacy = guardOn("150")
+        defaults.removeObject(forKey: "\(ParakeetUltraTranscriber.loadGuardModel).loadCountBuild")
+        defaults.set(1, forKey: "\(ParakeetUltraTranscriber.loadGuardModel).loadInterruptions")
+        defaults.set(Date().timeIntervalSince1970, forKey: "\(ParakeetUltraTranscriber.loadGuardModel).loadStartedAt")
+        legacy.noteLaunch()
+        XCTAssertFalse(legacy.lastLoadWasInterrupted)
+        legacy.begin()
+        legacy.noteLaunch()
+        XCTAssertFalse(legacy.lastLoadWasInterrupted, "the old build's strike was forgotten")
+    }
+
     // MARK: - Settings › Dictation › Model: Multilingual
 
     /// 6 GB and 4 GB iPhones report about this much.
@@ -2020,6 +2140,39 @@ final class DictationControllerTests: XCTestCase {
         KeyboardParakeetSettings(defaults: defaults).isEnabled = false
         XCTAssertNil(keyboard.handoffReason(osMajorVersion: 26, includeRecentHandoff: false), "Speech model in keyboard off")
         XCTAssertEqual(keyboard.handoffReason(osMajorVersion: 18, includeRecentHandoff: false), .openedHex, "before iOS 26, as before")
+    }
+
+    /// #2526: with Labs › Two-language dictation and the multilingual model both on, the
+    /// keyboard's Parakeet plan never loads the multilingual model, so the keyboard dictates in
+    /// place with two-language Apple Speech instead of waiting on a model it never loads and
+    /// sending every dictation to Hex (TestFlight 147, before #2707 removed that handoff).
+    func testTwoLanguageDictationWithTheMultilingualModelDictatesInTheKeyboard() {
+        LanguageSettings(defaults: defaults).chooseDictationLanguage("de-DE")
+        MultilingualParakeetSettings(defaults: defaults).isEnabled = true
+        TwoLanguageDictationSettings(defaults: defaults).isEnabled = true
+
+        let plan = KeyboardParakeetPlan.resolve(
+            isEnabled: true,
+            fitsDevice: true,
+            twoLanguageEnabled: TwoLanguageDictationSettings(defaults: defaults).isEnabled,
+            multilingualLanguage: "de-DE",
+            wantedLanguage: "de-DE",
+            keyboardLimit: 177 * KeyboardParakeetBudget.megabyte,
+            v2Downloaded: true,
+            ultraDownloaded: true
+        )
+        XCTAssertEqual(plan, .twoLanguage)
+        XCTAssertNil(plan.modelChoice, "Apple Speech, two languages, in the keyboard")
+
+        let reason = KeyboardSelfDictation(defaults: defaults).handoffReason(osMajorVersion: 26, includeRecentHandoff: false)
+        XCTAssertNil(reason, "nothing about the multilingual model sends the dictation to Gari")
+        XCTAssertEqual(
+            DictationRoute.resolve(
+                hasFullAccess: true, isModelInstalled: true, isWarmAvailable: false,
+                localAvailable: reason == nil, opensHexReason: reason
+            ),
+            .inKeyboard
+        )
     }
 
     func testOnlyASwitchTurnedOffDeletesTheMultilingualModelAtLaunch() {
@@ -3141,6 +3294,151 @@ final class DictationControllerTests: XCTestCase {
     }
 
     /// `twice` lets the warm session loop (every 100 ms) look at least twice.
+
+    private func automaticWarmController(_ audio: FakeAudioManager) -> DictationController {
+        let transcriber = ControlledTranscriber()
+        return DictationController(audio: audio, keyboardBridge: KeyboardBridge(defaults: defaults),
+                                  transcriber: transcriber, transcriberFactory: { transcriber },
+                                  autoPrepareOnInit: false)
+    }
+
+    func testAutomaticWarmWaitsForActiveLaunchModelAndGrantedPermission() async throws {
+        let audio = FakeAudioManager()
+        let controller = automaticWarmController(audio)
+        defer { controller.endWarmSession() }
+        controller.setWarmDuration(.fiveMinutes)
+        controller.appBecameActive() // The initial scene callback precedes model readiness.
+        XCTAssertEqual(audio.keepaliveStarts, 0)
+        controller.prepareModel()
+        try await settle()
+        for permission in [AVAudioApplication.recordPermission.undetermined, .denied] {
+            audio.recordPermission = permission
+            controller.appBecameActive()
+            XCTAssertEqual(audio.keepaliveStarts, 0)
+        }
+        audio.recordPermission = .granted
+        controller.automaticallyWarmIfNeeded(isSnapshot: true)
+        XCTAssertEqual(audio.keepaliveStarts, 0, "snapshot fixtures must never open the microphone")
+        controller.appBecameActive()
+        controller.appBecameActive()
+        XCTAssertEqual(audio.keepaliveStarts, 1, "duplicate active notifications are harmless")
+        XCTAssertEqual(audio.permissionRequests, 0)
+        controller.endWarmSession()
+        controller.prepareModel()
+        try await settle()
+        XCTAssertEqual(audio.keepaliveStarts, 2, "model preparation finishing in an active scene arms once")
+        controller.endWarmSession()
+        controller.appMovedToBackground()
+        controller.prepareModel()
+        try await settle()
+        XCTAssertEqual(audio.keepaliveStarts, 2)
+        controller.appBecameActive()
+        XCTAssertEqual(audio.keepaliveStarts, 3)
+    }
+
+    func testOnlyManualTurnOffSuppressesAutomaticWarmAndFailureDeactivates() async throws {
+        let audio = FakeAudioManager()
+        audio.recordPermission = .granted
+        let controller = automaticWarmController(audio)
+        defer { controller.endWarmSession() }
+        controller.setWarmDuration(.fiveMinutes)
+        controller.prepareModel()
+        try await settle()
+        controller.appBecameActive()
+        controller.turnOffWarmSession()
+        controller.appBecameActive()
+        XCTAssertFalse(controller.keyboardSessionEnabled)
+        controller.appMovedToBackground()
+        controller.appBecameActive()
+        XCTAssertTrue(controller.keyboardSessionEnabled)
+        controller.setWarmSession(.warm(expiresAt: 0, suspendedOnInterruption: false))
+        try await settle(twice: true) // The real expiry loop tears it down.
+        XCTAssertFalse(controller.suppressedAutomaticWarmUntilForeground)
+        XCTAssertFalse(controller.keyboardSessionEnabled)
+        audio.keepaliveShouldThrow = true
+        let deactivations = audio.deactivateCount
+        controller.automaticallyWarmIfNeeded()
+        XCTAssertEqual(audio.deactivateCount, deactivations + 1)
+        XCTAssertEqual(controller.phase, .ready)
+        XCTAssertNil(KeyboardBridge(defaults: defaults).snapshot().message)
+        XCTAssertFalse(controller.suppressedAutomaticWarmUntilForeground)
+        audio.keepaliveShouldThrow = false
+        controller.automaticallyWarmIfNeeded()
+        XCTAssertTrue(controller.keyboardSessionEnabled)
+    }
+
+    func testOnlyAcceptedInAppCaptureArmsWarmCarryover() async throws {
+        let audio = FakeAudioManager()
+        audio.recordPermission = .granted
+        let controller = automaticWarmController(audio)
+        defer { controller.endWarmSession() }
+        controller.setWarmDuration(.fiveMinutes)
+        controller.prepareModel()
+        try await settle()
+        controller.appBecameActive()
+        controller.endWarmSession() // Expired, with the app still active.
+        for duration in [0.1, 1.0] {
+            audio.nextCaptureDuration = duration
+            controller.startRecording()
+            try await settle()
+            XCTAssertFalse(controller.keyboardSessionEnabled, "capture start never arms carryover")
+            controller.cancelCurrentJob()
+            XCTAssertFalse(audio.isKeepaliveRunning)
+            controller.startRecording()
+            try await settle()
+            controller.finishRecording()
+            XCTAssertEqual(audio.isKeepaliveRunning, duration >= 0.30)
+            try await settle()
+        }
+        controller.setWarmDuration(.off)
+        XCTAssertFalse(audio.isKeepaliveRunning)
+    }
+
+    func testShortcutWarmIsOneShotAndOffStillEndsAnInFlightWarmSession() async throws {
+        let audio = FakeAudioManager()
+        let controller = automaticWarmController(audio)
+        defer { controller.endWarmSession() }
+        controller.setWarmDuration(.off)
+        controller.prepareModel()
+        try await settle()
+        _ = await HexSystemCommandBus.shared.dispatch(.warmSession)
+        try await settle()
+        let bridge = KeyboardBridge(defaults: defaults)
+        XCTAssertTrue(controller.keyboardSessionEnabled)
+        XCTAssertEqual(bridge.warmDuration, .off)
+        XCTAssertFalse(bridge.hasExplicitWarmDuration, "a Shortcut is not a permanent opt-in")
+        controller.startRecording(keyboardJobID: "one-shot")
+        try await settle()
+        controller.finishRecording()
+        XCTAssertTrue(audio.isKeepaliveRunning, "the one-shot warm window survives a capture")
+        try await settle()
+        controller.startRecording()
+        try await settle()
+        controller.selectWarmDuration(.off)
+        controller.finishRecording()
+        XCTAssertFalse(audio.isKeepaliveRunning)
+    }
+
+    func testOnlyBackgroundKeyboardCaptureDelegatesLowerAudio() async throws {
+        let audio = FakeAudioManager()
+        let controller = automaticWarmController(audio)
+        controller.prepareModel()
+        try await settle()
+        for background in [false, true] {
+            if background { controller.appMovedToBackground() } else { controller.appBecameActive() }
+            for keyboardJob in [String?.none, "keyboard"] {
+                audio.captureChangesOtherAudio = !(background && keyboardJob != nil)
+                controller.startRecording(keyboardJobID: keyboardJob, copyToPasteboard: keyboardJob == nil)
+                try await settle()
+                XCTAssertEqual(audio.delegatesLowerAudioToKeyboard, background && keyboardJob != nil)
+                XCTAssertEqual(KeyboardBridge(defaults: defaults).snapshot().appDucksOtherAudio,
+                               audio.captureChangesOtherAudio)
+                controller.cancelCurrentJob()
+                XCTAssertFalse(KeyboardBridge(defaults: defaults).snapshot().appDucksOtherAudio)
+            }
+        }
+    }
+
     private func settle(twice: Bool = false) async throws {
         for _ in 0..<(twice ? 16 : 8) {
             try await Task.sleep(for: .milliseconds(25))

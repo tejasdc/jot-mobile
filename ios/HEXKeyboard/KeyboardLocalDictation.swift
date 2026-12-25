@@ -23,6 +23,9 @@ final class KeyboardLocalDictation {
         /// Where the recording stopped when the keyboard closed during it.
         var stoppedAfter: TimeInterval?
         var jot = JotRecordingNotes()
+        /// Whether the preview showed words for this dictation when it stopped, which Labs ›
+        /// Show what goes in needs to hold the text it inserts (`ShowWhatGoesInSettings`).
+        var previewShown = false
 
         init(id: String, document: UUID?, preferences: DictationPipeline.Preferences) {
             self.id = id
@@ -58,7 +61,7 @@ final class KeyboardLocalDictation {
 
         mutating func discard() {
             stopLive()
-            _ = pcmFile.close()
+            pcmFile.cancel()
             try? FileManager.default.removeItem(at: pcmFile.url)
             if let earlier { try? FileManager.default.removeItem(at: earlier) }
         }
@@ -76,7 +79,7 @@ final class KeyboardLocalDictation {
         mutating func setAside() -> AVAudioFramePosition? {
             let stem = pcmFile.url.deletingPathExtension()
             let kept = stem.appendingPathExtension("kept.wav")
-            guard let next = try? KeyboardPCMFile(url: stem.appendingPathExtension("on.wav"), sampleRate: pcmFile.sampleRate) else { return nil }
+            guard let next = try? KeyboardPCMFile(url: stem.appendingPathExtension("on.wav"), inputSampleRate: pcmFile.inputSampleRate) else { return nil }
             _ = pcmFile.close()
             guard let frames = JotHiddenRecording.join([earlier, pcmFile.url].compactMap { $0 }, into: kept) else {
                 _ = next.close()
@@ -222,6 +225,10 @@ final class KeyboardLocalDictation {
 
     private func setSession(_ next: Session) {
         let oldPhase = session.phase
+        if next.isHoldingAudioSession && !session.isHoldingAudioSession {
+            Self.releaseGeneration &+= 1
+            Self.warmDucking.end()
+        }
         session = next
         if next.isHoldingAudioSession {
             Self.activeAudioHolders.insert(ownerID)
@@ -243,6 +250,9 @@ final class KeyboardLocalDictation {
     /// Fired when the visible dictation stage changes (e.g. starting -> recording on first audio),
     /// so the keyboard refreshes on the same frame without waiting for the next poll tick.
     var onPhaseChange: (() -> Void)?
+    /// The page found WebKit's microphone or audio gone (Lockdown Mode,`KeyboardCaptureAvailability`):
+    /// the keyboard says why a dictation can't start, with Open Hex, and hands it to Hex after.
+    var onCaptureUnavailable: (() -> Void)?
     /// The words so far while recording (`KeyboardLiveDictation`), for the keyboard to show.
     var liveText: LiveDictationText?
     /// One capture web view shared across presentations in this extension process: making a new
@@ -262,9 +272,21 @@ final class KeyboardLocalDictation {
     private var otherAudioAtStart = false
     /// After a capture ends, long enough for WebKit to have let its audio session go.
     static let resumeOtherAudioDelay: TimeInterval = 0.15
-    private var releaseGeneration = 0
+    private static var releaseGeneration = 0
+    private static let warmDucking = KeyboardWarmDucking()
     private var keyboardHiding = false
-    private static let audioSessionQueue = DispatchQueue(label: "anomaly.hex.keyboard.audio-session", qos: .userInitiated)
+    private static let audioSessionQueue = KeyboardWarmDucking.audioSessionQueue
+
+    func syncWarmDucking(snapshot: KeyboardSnapshot, eligible: Bool, now: TimeInterval) {
+        let generation = Self.warmDucking.generation
+        Self.warmDucking.sync(owner: ownerID, snapshot: snapshot, eligible: eligible,
+                             coldCaptureActive: !Self.activeAudioHolders.isEmpty, now: now,
+                             behavior: WhileDictatingAudioSettings().behavior)
+        if generation != Self.warmDucking.generation { Self.releaseGeneration &+= 1 }
+    }
+
+    func endWarmDucking() { Self.warmDucking.end(owner: ownerID) }
+
 
     /// Keyboard dictation sets this process's audio session to record (WebKit captures for
     /// it), and iOS mutes a recording session's haptics by default: key haptics stay on. Runs
@@ -428,6 +450,7 @@ final class KeyboardLocalDictation {
     }
 
     private static func ownerDidDeinit(_ id: Int) {
+        warmDucking.end(owner: id)
         activeAudioHolders.remove(id)
         if let dedicated = dedicatedCaptures.removeValue(forKey: id) {
             dedicated.stop(discardPendingBuffer: true)
@@ -447,6 +470,7 @@ final class KeyboardLocalDictation {
             break
         }
         KeyboardParakeet.shared.handleMemoryWarning()
+        KeyboardCohereNano.shared.handleMemoryWarning()
         // Evict WebKit whenever microphone capture has already finished (including .transcribing!).
         guard !session.isHoldingAudioSession else { return }
         let current = capture
@@ -664,12 +688,13 @@ final class KeyboardLocalDictation {
         Self.pendingOtherAudioResume = Self.pendingOtherAudioResume || otherAudioAtStart
         otherAudioAtStart = false
         guard Self.pendingOtherAudioResume else { return }
-        releaseGeneration += 1
-        let generation = releaseGeneration
+        Self.releaseGeneration &+= 1
+        let generation = Self.releaseGeneration
         let settle = keyboardHiding ? 0.06 : Self.resumeOtherAudioDelay
-        let restore = { [self] in
-            DispatchQueue.main.asyncAfter(deadline: .now() + settle) { [self] in
-                guard releaseGeneration == generation, Self.activeAudioHolders.isEmpty,
+        let restore = {
+            DispatchQueue.main.asyncAfter(deadline: .now() + settle) {
+                guard Self.releaseGeneration == generation, Self.activeAudioHolders.isEmpty,
+                      !Self.warmDucking.isActive,
                       Self.pendingOtherAudioResume else { return }
                 Self.pendingOtherAudioResume = false
                 Self.audioSessionQueue.async {
@@ -746,7 +771,7 @@ final class KeyboardLocalDictation {
         let log = KeyboardProbeLog.shared
         switch event {
         case .started(let sampleRate, let bufferFrames, let device, let steps):
-            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz from \(device) \(KeyboardProbeLog.memory())")
+            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz (-> \(Int(KeyboardPCMFile.targetSampleRate)) Hz) from \(device) \(KeyboardProbeLog.memory())")
             var openError: Error?
             var accepted = false
             let matched = mutateCapturing(jobID: jobID) { state in
@@ -757,7 +782,7 @@ final class KeyboardLocalDictation {
                 }
                 do {
                     let url = FileManager.default.temporaryDirectory.appendingPathComponent("keyboard-\(jobID).wav")
-                    let pcmFile = try KeyboardPCMFile(url: url, sampleRate: sampleRate)
+                    let pcmFile = try KeyboardPCMFile(url: url, inputSampleRate: sampleRate)
                     let live = KeyboardLiveDictation.start(sampleRate: sampleRate, text: liveText)
                     state.resources = .awaitingFirstAudio(
                         sink: AudioSink(pcmFile: pcmFile, live: live),
@@ -836,6 +861,16 @@ final class KeyboardLocalDictation {
             fail(UserFacingError.Context.microphone.fallback, detail: "WebKit capture process ended")
         case .loaded:
             break
+        case .capability(let capability):
+            // The page just loaded, so this is the one probe per keyboard (and the first tap's
+            // answer, as the page loads before it). Lockdown Mode's missing microphone is kept
+            // for the next tap and the next keyboard; nothing else changes.
+            let known = KeyboardCaptureAvailability()
+            let wasUnavailable = known.isUnavailable
+            known.record(capability)
+            guard capability.isUnavailable, !wasUnavailable else { return }
+            KeyboardProbeLog.shared.write("web capture unavailable: mic=\(capability.hasGetUserMedia) audio=\(capability.hasAudioContext)")
+            onCaptureUnavailable?()
         }
     }
 
@@ -910,7 +945,7 @@ final class KeyboardLocalDictation {
               case .streaming(var sink, var startedAt) = state.resources,
               let held = sink.sendHeld else { return }
         sink.sendHeld = nil
-        let ms = Int(Double(held.reduce(0) { $0 + $1.count } / 2) / sink.pcmFile.sampleRate * 1000)
+        let ms = Int(Double(held.reduce(0) { $0 + $1.count } / 2) / sink.pcmFile.inputSampleRate * 1000)
         KeyboardProbeLog.shared.write("\(sent ? "a send" : "not a send"): \(held.count) chunks (\(ms) ms) held since the field read empty go to the \(sent ? "new" : "same") dictation")
         if sent {
             guard let refreshed = startAfresh(sink: &sink, startedAt: startedAt) else { return }
@@ -941,13 +976,13 @@ final class KeyboardLocalDictation {
             text.begin(showsPreview: text.showsPreview, typesIntoField: text.typesIntoField)
         }
         do {
-            sink.pcmFile = try KeyboardPCMFile(url: old.url, sampleRate: old.sampleRate)
+            sink.pcmFile = try KeyboardPCMFile(url: old.url, inputSampleRate: old.inputSampleRate)
         } catch {
             capture?.stop()
             fail(UserFacingError.Context.microphone.fallback, detail: "Could not create audio file: \(Self.describe(error))")
             return nil
         }
-        sink.live = KeyboardLiveDictation.start(sampleRate: old.sampleRate, text: liveText)
+        sink.live = KeyboardLiveDictation.start(sampleRate: old.inputSampleRate, text: liveText)
         let restartedAt = Date().timeIntervalSince1970
         KeyboardProbeLog.shared.write("sent after \(String(format: "%.1f", restartedAt - startedAt)) s, frames=\(frames): a new dictation from the next chunk \(KeyboardProbeLog.memory())")
         return restartedAt
@@ -959,6 +994,7 @@ final class KeyboardLocalDictation {
     /// the page (WebKit may not answer once the keyboard is gone); and the job's text is held
     /// for the next keyboard instead of being lost with this one.
     func keyboardWillHide() {
+        endWarmDucking()
         keyboardHiding = true
         switch session {
         case .armed:
@@ -1137,13 +1173,27 @@ final class KeyboardLocalDictation {
         endCaptureOwnership()
         releaseAudioSession()
         let job = state.job
+        // Labs › Show what goes in: the preview's words are not this dictation's text, so note
+        // whether there were any before the sink drops them (`ShowWhatGoesInSettings`).
+        job.previewShown = liveText.map { $0.showsPreview && $0.transcript != nil } ?? false
         let file = sink.pcmFile
         var seconds = Date().timeIntervalSince1970 - startedAt
-        let frames = sink.rejoin(file.close())
+        let closed: AVAudioFramePosition
+        do {
+            closed = try file.finish()
+        } catch {
+            sink.discard()
+            fail(
+                UserFacingError.Context.microphone.fallback,
+                detail: "Could not save audio file: \(Self.describe(error))"
+            )
+            return
+        }
+        let frames = sink.rejoin(closed)
         job.jot.shown(at: Date().timeIntervalSince1970)
         if job.jot.hides > 0 {
             // The length of the audio there is: what iOS withheld while hidden isn't in it.
-            seconds = Double(frames) / file.sampleRate
+            seconds = Double(frames) / file.outputSampleRate
             jotForgetHidden()
             JotHiddenRecording.hold(job.id, until: 0)
             KeyboardInterruptedRecording.clear(jobID: job.id)
@@ -1152,7 +1202,7 @@ final class KeyboardLocalDictation {
         #if targetEnvironment(simulator)
         Self.keepForSimulator(file.url)
         #endif
-        guard !EmptyCapture.isTooShort(frames: frames, sampleRate: file.sampleRate) else {
+        guard !EmptyCapture.isTooShort(frames: frames, sampleRate: file.outputSampleRate) else {
             try? FileManager.default.removeItem(at: file.url)
             if state.stopRequested {
                 fail(
@@ -1181,7 +1231,7 @@ final class KeyboardLocalDictation {
         let hints = preferences.recognitionHints
         let dictation = UUID(uuidString: job.id)
         if let dictation { DictationRecords().recordingStopped(dictation, audio: url, seconds: seconds, style: preferences.style.rawValue, livePreview: liveText?.transcript?.text) }
-        if let dictation { DictationRecords().recordingEnded(dictation, job.jot, sampleRate: file.sampleRate) }
+        if let dictation { DictationRecords().recordingEnded(dictation, job.jot, sampleRate: file.outputSampleRate) }
         Self.transcribingJobs.insert(job.id)
         let task = Task { [weak self] in
             defer { Self.transcribingJobs.remove(job.id) }
@@ -1251,6 +1301,7 @@ final class KeyboardLocalDictation {
                         formatted: steps.formatted
                     )
                     : nil
+                await self.showAndHoldFinalWords(text, job: job)
                 self.setSession(.finished(
                     job: job,
                     result: KeyboardResult(
@@ -1283,6 +1334,25 @@ final class KeyboardLocalDictation {
         if case .transcribing(let currentJob, let startedAt, _) = session, currentJob === job {
             setSession(.transcribing(job: job, startedAt: startedAt, task: task))
         }
+    }
+
+    /// Labs › Show what goes in: the preview's words are provisional, and the text that goes in
+    /// comes from the whole recording read again once it stopped (the speech model, the style,
+    /// clean-up, punctuation and numbers), so it can read differently from them. While the
+    /// preview is up, its words become that text, which stays `holdMilliseconds` before it goes
+    /// in, so the last words seen are the words inserted. Off, the text goes in at once.
+    private func showAndHoldFinalWords(_ text: String, job: Job) async {
+        guard ShowWhatGoesInSettings.holds(
+            enabled: ShowWhatGoesInSettings().isEnabled,
+            previewShown: job.previewShown,
+            text: text,
+            interrupted: job.interrupted
+        ) else { return }
+        liveText?.update(LiveTranscript(settled: text))
+        KeyboardProbeLog.shared.write(
+            "show what goes in: holding \(text.count) chars for \(ShowWhatGoesInSettings.holdMilliseconds) ms"
+        )
+        try? await Task.sleep(for: .milliseconds(ShowWhatGoesInSettings.holdMilliseconds))
     }
 
     /// `message` is what the keyboard shows; `detail`, for the log only, may carry codes.
@@ -1352,7 +1422,7 @@ final class KeyboardLocalDictation {
             jobID: job.id,
             fileName: earlier.lastPathComponent,
             document: job.document,
-            seconds: Double(frames) / sink.pcmFile.sampleRate,
+            seconds: Double(frames) / sink.pcmFile.outputSampleRate,
             cutShort: true,
             at: now
         ).save()
@@ -1465,7 +1535,7 @@ final class KeyboardLocalDictation {
         keyboardHiding = false
         capture?.attach(to: host)
         let now = Date().timeIntervalSince1970
-        let heard = Double(state.job.jot.hiddenAudioBytes / 2) / sink.pcmFile.sampleRate
+        let heard = Double(state.job.jot.hiddenAudioBytes / 2) / sink.pcmFile.inputSampleRate
         KeyboardProbeLog.shared.write("keyboard back: the same dictation goes on, hidden \(Int(now - (state.job.jot.hiddenSince ?? now))) s, \(String(format: "%.1f", heard)) s of audio from hidden time so far")
         state.job.jot.shown(at: now)
         JotHiddenRecording.hold(state.job.id, until: now + 600)
@@ -1477,7 +1547,7 @@ final class KeyboardLocalDictation {
         state.watch = watch
         // Words typed live that the app couldn't take back wait for the final text to replace.
         if LiveDictationSettings().leftover == nil {
-            sink.live = KeyboardLiveDictation.start(sampleRate: sink.pcmFile.sampleRate, text: liveText)
+            sink.live = KeyboardLiveDictation.start(sampleRate: sink.pcmFile.inputSampleRate, text: liveText)
         }
         state.resources = .streaming(sink: sink, audioStartedAt: startedAt)
         setSession(.active(state))
