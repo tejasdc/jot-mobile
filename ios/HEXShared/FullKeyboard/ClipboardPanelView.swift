@@ -297,7 +297,8 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
             let selected = filter == activeFilter
             var config = UIButton.Configuration.plain()
             config.title = filter.label
-            config.baseForegroundColor = selected ? palette.textBase : palette.textMuted
+            let ledgerSelection = selected && palette.theme == .ledger
+            config.baseForegroundColor = ledgerSelection ? palette.actionText : selected ? palette.textBase : palette.textMuted
             config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
             config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
                 var out = attrs
@@ -305,7 +306,7 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
                 return out
             }
             button.configuration = config
-            button.backgroundColor = selected ? (palette.isDark ? palette.selectFill : palette.keyFill) : .clear
+            button.backgroundColor = ledgerSelection ? palette.warmCore : selected ? (palette.isDark ? palette.selectFill : palette.keyFill) : .clear
             button.accessibilityTraits = selected ? [.button, .selected] : [.button]
         }
     }
@@ -622,7 +623,9 @@ final class ClipboardPanelView: UIView, UITableViewDataSource, UITableViewDelega
         let header = UIView()
         header.backgroundColor = .clear
         let label = UILabel()
-        label.font = .systemFont(ofSize: 11.5, weight: .semibold)
+        label.font = palette.theme == .ledger
+            ? .monospacedSystemFont(ofSize: 11.5, weight: .semibold)
+            : .systemFont(ofSize: 11.5, weight: .semibold)
         label.textColor = palette.textMuted
         label.text = sections[section].bucket.title
         label.translatesAutoresizingMaskIntoConstraints = false

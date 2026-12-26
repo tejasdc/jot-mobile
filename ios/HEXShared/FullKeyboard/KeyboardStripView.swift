@@ -533,7 +533,12 @@ final class KeyboardStripView: UIView {
             height: chipH
         ))
         if showsEmails {
-            jotPlaceEmails(beside: nextShown ? nextKeyboardChip : nil, appearance: nextKeyboardChip.configuration, centerX: midX, y: chipY, height: chipH)
+            jotPlaceEmails(
+                beside: nextShown ? nextKeyboardChip : nil,
+                appearance: nextKeyboardChip.configuration,
+                available: minChipX...max(minChipX, maxChipX),
+                centerX: midX, y: chipY, height: chipH
+            )
         }
         if pasteShown && !nextShown && clipboard?.jotCodeTitle == nil {
             var area = barTouchFrame ?? bounds

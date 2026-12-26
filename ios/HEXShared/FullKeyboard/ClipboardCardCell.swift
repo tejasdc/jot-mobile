@@ -67,7 +67,6 @@ final class ClipboardCardCell: UITableViewCell {
         cardView.addGestureRecognizer(hold)
         tap.require(toFail: hold)
 
-        previewLabel.font = .systemFont(ofSize: 13.5, weight: .regular)
         previewLabel.numberOfLines = 3
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -141,7 +140,6 @@ final class ClipboardCardCell: UITableViewCell {
         remoteIcon.contentMode = .scaleAspectFit
         remoteIcon.setContentHuggingPriority(.required, for: .horizontal)
 
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -242,6 +240,14 @@ final class ClipboardCardCell: UITableViewCell {
 
         previewLabel.text = entry.previewText.isEmpty ? entry.text : entry.previewText
         previewLabel.numberOfLines = expanded ? 4 : (compactHeight ? 2 : 3)
+        let previewFont = UIFont.systemFont(ofSize: 13.5)
+        let rounded = previewFont.fontDescriptor.withDesign(.rounded)
+        previewLabel.font = palette.theme == .ledger
+            ? rounded.map { UIFont(descriptor: $0, size: previewFont.pointSize) } ?? previewFont
+            : previewFont
+        timeLabel.font = palette.theme == .ledger
+            ? .monospacedSystemFont(ofSize: 11, weight: .regular)
+            : .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         previewLabel.textColor = palette.keyText
 
         pinIcon.isHidden = !entry.pinned

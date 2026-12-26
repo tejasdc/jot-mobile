@@ -112,16 +112,18 @@ extension KeyboardStripView {
     /// Lays the email chips out with the Passwords chip, the pair on the keyboard's middle. They
     /// take the room the Passwords chip leaves, so a long address is cut before the chip is.
     func jotPlaceEmails(
-        beside passwords: UIButton?, appearance: UIButton.Configuration?, centerX: CGFloat, y: CGFloat, height: CGFloat
+        beside passwords: UIButton?, appearance: UIButton.Configuration?, available: ClosedRange<CGFloat>,
+        centerX: CGFloat, y: CGFloat, height: CGFloat
     ) {
         let gap = JotEmailChipsView.gap
         let passwordsW = passwords.map { $0.sizeThatFits(CGSize(width: bounds.width, height: height)).width } ?? 0
         let reserved = passwords == nil ? 0 : passwordsW + gap
-        let leading = max(8, jotAutofillEmailLeadingInset)
+        let leading = max(available.lowerBound, 8, jotAutofillEmailLeadingInset)
+        let trailing = min(available.upperBound, bounds.width - 8)
         jotEmails.match(appearance)
-        let emailsW = jotEmails.width(fitting: max(0, bounds.width - leading - 8 - reserved))
+        let emailsW = jotEmails.width(fitting: max(0, trailing - leading - reserved))
         let rowW = emailsW + reserved
-        let x = max(leading, min(bounds.width - 8 - rowW, centerX - rowW / 2))
+        let x = max(leading, min(trailing - rowW, centerX - rowW / 2))
         // Bounds and centre, as the strip places its other chips: they may be mid-scale.
         jotEmails.bounds = CGRect(x: 0, y: 0, width: emailsW, height: height)
         jotEmails.center = CGPoint(x: x + emailsW / 2, y: y + height / 2)
