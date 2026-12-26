@@ -325,13 +325,11 @@ final class MobileTypingPolicyTests: XCTestCase {
             }
         }
 
-        // Session 1: revert "is" -> "js" once; pending keeps == 1, not yet learned.
+        // Session 1: immediate Backspace reverts "is" -> "js" once; pending keeps == 1, not yet learned.
         let (t1, e1) = makeEngine()
         try typeLowJs(e1)
         XCTAssertEqual(t1.text, "that is ")
         e1.deleteBackward()
-        let revert1 = try XCTUnwrap(e1.suggestions.first { $0.kind == .revert })
-        e1.acceptSuggestion(revert1)
         XCTAssertEqual(t1.text, "that js")
         XCTAssertFalse(LearnedWordsStore(defaults: defaults).contains("js"))
         XCTAssertEqual(LearnedWordsStore(defaults: defaults).pendingCounts(for: "js")?.keeps, 1)
@@ -341,8 +339,7 @@ final class MobileTypingPolicyTests: XCTestCase {
         try typeLowJs(e2)
         XCTAssertEqual(t2.text, "that is ")
         e2.deleteBackward()
-        let revert2 = try XCTUnwrap(e2.suggestions.first { $0.kind == .revert })
-        e2.acceptSuggestion(revert2)
+        XCTAssertEqual(t2.text, "that js")
         XCTAssertTrue(LearnedWordsStore(defaults: defaults).contains("js"))
         XCTAssertNil(LearnedWordsStore(defaults: defaults).pendingCounts(for: "js"))
 
