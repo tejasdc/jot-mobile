@@ -486,11 +486,14 @@ nonisolated final class StreamingAudioResampler {
 
         let isPacketized = file.fileFormat.streamDescription.pointee.mFormatID != kAudioFormatLinearPCM
         var readAny = false
-        while true {
+        while isPacketized || file.framePosition < totalSourceFrames {
             let posBeforeRead = file.framePosition
             scratch.frameLength = 0
             do {
-                try file.read(into: scratch)
+                // Linear PCM has an exact frame count. Do not ask the reader to go beyond it.
+                let framesToRead = isPacketized ? scratchFrames
+                    : AVAudioFrameCount(min(Int64(scratchFrames), totalSourceFrames - posBeforeRead))
+                try file.read(into: scratch, frameCount: framesToRead)
             } catch {
                 let ns = error as NSError
                 if ns.domain == NSOSStatusErrorDomain && ns.code == Int(kAudioFileEndOfFileError) {
