@@ -1,0 +1,47 @@
+{
+  "fingerprint": "3c126f6ca0e7342948bc48b2856721a6b3fe7dbaad6e88b88876a80ef1ec5b52",
+  "base": "6139702b4c97bae3a02505c1eaa895fd79cd9898",
+  "head": "eb41c39a855f8a4996781d8743adf9fbac69bf06",
+  "reviewed_at": "2026-12-26T17:19:33+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": null,
+  "changelog": "New from Hex 1.0.7, all off until you turn them on in Settings › Labs:\n- Clipboard history: your recent copies and dictations above the keyboard, with pinning and filters. Kept only on this iPhone, never from password managers or password and card boxes, and gone after a day unless pinned.\n- Signature: one line added to the end of each dictation.\n- A 14-language speech model that runs on the iPhone (a 418 MB download).\n- An optional preview of the final text before it goes in, and live words from the speech model while you talk.\n\nAlso: pound amounts read more clearly outside the UK, and the clipboard screens use Gari's look.\n\nWhat to try first: turn on Clipboard history in Labs, copy a few things, and open the history from the strip above the keys.",
+  "findings": "Range 6139702b4..eb41c39a8: the Hex 1.0.7 merge into Gari plus Ledger styling, an audio read fix and test updates (147 files, about 17,600 lines added). Read as Hex code arriving in the keyboard, focused on what the keyboard can reach and keep.\n\nEntitlements, Info.plists, project targets: unchanged. The keyboard's keychain and App Group access is the same, and the autofill entitlement check passes.\nNetwork: no new network call in the keyboard. The only keyboard network code is still the vocabulary sync. The new 14-language speech model (418 MB) is downloaded by the app only, from Hex's pinned GitHub release, and checked against a fixed SHA-256 before install; the keyboard loads it from the App Group without network access. One new print in the app's download path prints an error, never user text.\nClipboard history (new, Hex's Labs feature, off by default): once turned on, the keyboard reads copies it sees and keeps up to 40 recent and 30 pinned clips plus 30 dictations in one file in the App Group, owner-only (0600), excluded from backups, file-protected until first unlock. Unpinned clips expire after the chosen retention (24 hours by default). It skips copies marked concealed, transient or auto-generated, and copies from 1Password and Apple Passwords, and never captures or shows in password, login, one-time-code or card fields. Turning it off deletes every stored clip. It is never uploaded (the uploader reads dictation records only). Residual, not a hold: a card number or other secret copied from an app that does not mark it concealed would be kept as plain text in that local file until it expires.\nSignature (Labs, off by default): appends one saved line to dictations. Pound amounts: written as words outside GBP regions.\nGari's privacy rules survive the merge: the typing log still keeps only Gari's own insertions, Fill values only as lengths, card numbers masked; Gari's autofill, code and keyboard code paths are untouched apart from email-chip styling.\n\nChecks: Linux 128/128; writer bench passes (91.5%); per the building session, Xcode built app, keyboard and tests, the iOS 26.3 suite's new failures were fixed in focused runs, known emoji, number-pad and trackpad Simulator failures predate the merge, and the iOS 27.2 full suite was still running.",
+  "flags": [],
+  "scan": [
+    {
+      "risk": "Network code in the keyboard (it may reach only thnkr.ing's vocabulary endpoint)",
+      "where": [
+        {
+          "file": "ios/HEXShared/CohereNanoModelStore.swift",
+          "line": "return URL(string: \"https://github.com/anomalyco/hex/releases/download/\\(tag)/\\(asset)\")!"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Logging added (must never log typed text, dictated text or codes)",
+      "where": [
+        {
+          "file": "ios/HEXMobile/CohereNanoDownload.swift",
+          "line": "print(\"14-language speech model: install stopped: \\(error)\")"
+        },
+        {
+          "file": "ios/HEXShared/CohereNanoFrontend.swift",
+          "line": "vForce.log(guardedMel, result: &mel)"
+        }
+      ],
+      "count": 2
+    },
+    {
+      "risk": "Hex upstream merged: new Hex code to read as a whole",
+      "where": [
+        {
+          "file": "ios/HEX_BASE"
+        }
+      ],
+      "count": 1
+    }
+  ]
+}
