@@ -1,0 +1,35 @@
+{
+  "fingerprint": "dc53c8135d24f073b3f949f08dc507cee9ae02116da8ff5a4da8c7ed00d7a640",
+  "base": "e4e86ec7cad47cc8d3047f081f34ae513b074ef0",
+  "head": "966af4eb6e29436de06f4886897ae9e41cf80310",
+  "reviewed_at": "2026-12-25T15:02:50+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": null,
+  "changelog": "Nothing you will notice in the app: this build only changes the Mac that builds Gari (it now keeps its build caches from filling the disk) and adds a behind-the-scenes check on new rewrite prompts against your own corrections before they reach the phone.",
+  "findings": "Range e4e86ec7c..1a9ac13b5 (four changes plus docs). Whole diff of ios, build.sh and scripts read. No file the app, keyboard or extensions are built from changed: only the Mac's build script, the Mac-only writing bench, and two new review scripts.\n\nRelease script (gate change, flagged): mac-build.sh caps each of its two Xcode build-cache folders at 10 GB. Under a kernel file lock, a folder over the cap is moved aside and deleted before the build that owns it starts. A busy folder is never touched by a second run, and other folders are never touched. The cache is rebuildable output. It adds a 'prune' action and does not change what is built, signed or uploaded, or the review check.\nRewrite-prompt comparison (bench and scripts): the nightly review can score a proposed rewrite prompt against his own past corrections on the Mac's on-device model before it reaches the phone. The evaluation set is his dictated words derived from records already on his server. It is written root-only (0600) on the server and never committed. The Mac pulls it over ssh into a private temporary folder that is deleted on exit, and only counts are printed. The per-case report goes to a 0600 file in that temporary folder. Nothing reaches the phone, a log or a message.\n\nChecks: writer bench was stale (the bench changed), so it was rerun on the Mac before recording.",
+  "flags": [
+    "The Mac's build script changed: it now caps its build caches at 10 GB so they can't fill the disk. Read as safe; it doesn't change what is built or shipped."
+  ],
+  "scan": [
+    {
+      "risk": "Logging added (must never log typed text, dictated text or codes)",
+      "where": [
+        {
+          "file": "ios/bench/writer/main.swift",
+          "line": "print(\"Apple's on-device model is unavailable here: \\(reason). Nothing was scored.\")"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Release or signing scripts changed",
+      "where": [
+        {
+          "file": "scripts/mac-build.sh"
+        }
+      ],
+      "count": 1
+    }
+  ]
+}
