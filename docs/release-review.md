@@ -35,6 +35,10 @@ release review conversation writes records; an agent never reviews its own chang
    why it is safe or not) and the changelog.
 4. `python3 scripts/writer-bench.py check` must pass; if the score is stale, ask the Mac session
    that does Gari releases to rerun the bench and commit it, and ship at the next firing.
+   Exit 75 (`DEFERRED:`) from `scripts/linux-check.sh` or the bench means the Swift image is not
+   cached and the server disk is below its floor: neither a pass nor a failure. Ship nothing on
+   it, record "deferred: Swift image not cached, server disk below floor", and check again at the
+   next firing. Run checks only from the fresh `origin/jot-on-hex` checkout of step 1.
 5. Pass: record with `--verdict pass`, commit the record alone ("Release review <date>"), `git push origin
    HEAD:jot-on-hex` (rebase on conflict; the record's code hash is unaffected), then decide the landing
    page per [the TestFlight runbook](testflight.md#landing-page) and ask the Mac release session
