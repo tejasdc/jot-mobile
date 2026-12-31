@@ -23,6 +23,12 @@ cached() { docker image inspect "$image" >/dev/null 2>&1; }
 
 cached && exit 0
 
+# Cold path. Concurrent cold callers queue here; each decides only after taking the lock, from the
+# image state and free space at that moment, so a waiter never acts on a reading taken before an
+# earlier holder's download (or its failure, which can leave partial layers behind).
+exec 9>/tmp/jot-swift-image.lock
+flock 9
+cached && exit 0
 docker_root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
 alerts=/root/workspace/remote-box/observability/alerts.json
 free=$(df --output=avail -B1 "$docker_root" | tail -1)
@@ -47,9 +53,5 @@ if (( free < need )); then
   exit "$deferred"
 fi
 
-# Concurrent cold callers: one downloads, the others wait and find it cached.
-exec 9>/tmp/jot-swift-image.lock
-flock 9
-cached && exit 0
 echo "$image is not cached; downloading it ($(gb "$free") GB free, floor $(gb "${floor:-0}") GB)." >&2
 docker pull --quiet "$image" >&2
