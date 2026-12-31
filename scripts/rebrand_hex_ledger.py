@@ -360,13 +360,13 @@ def chrome(ios):
     change_line(keys, "Jot key ink", r"private var ink: UIColor \{ inStrip \? palette\.textBase : palette\.keyText \}",
                 "private var ink: UIColor { inStrip ? palette.stripMarkInk : palette.keyText }", "HexKeyControl")
     for name, anchor, addition in (
-        ("recording status field", "    private let well = UIView()", "    private let statusChip = LedgerRecordingStatus()"),
-        ("recording status attachment", "        well.addSubview(scope)", "        statusChip.attach(to: well)"),
-        ("recording status update", "        showsSpinner = phase == .starting || phase == .processing", "        statusChip.update(phase: phase)"),
-        ("recording status layout", "        scope.frame = well.bounds", "        statusChip.position(rowHeight: rowH)"),
-        ("recording layout invalidation", "        statusChip.update(phase: phase)", "        setNeedsLayout()"),
+        ("recording status field", re.escape("    private let well = UIView()"), "    private let statusChip = LedgerRecordingStatus()"),
+        ("recording status attachment", re.escape("        well.addSubview(scope)"), "        statusChip.attach(to: well)"),
+        ("recording status update", r"        showsSpinner = phase == (?:\.starting \|\| phase == )?\.processing", "        statusChip.update(phase: phase)"),
+        ("recording status layout", re.escape("        scope.frame = well.bounds"), "        statusChip.position(rowHeight: rowH)"),
+        ("recording layout invalidation", re.escape("        statusChip.update(phase: phase)"), "        setNeedsLayout()"),
     ):
-        keys.change(name, rf"^({re.escape(anchor)})$(?!\n{re.escape(addition)}$)",
+        keys.change(name, rf"^({anchor})$(?!\n{re.escape(addition)}$)",
                     rf"^{re.escape(addition)}$", lambda m: m[1] + "\n" + addition, "HexKeyRecordingPanel")
     amber_flag = "        let isAmber = isPrimary && !isPlain && isEnabled && palette.theme == .ledger"
     guard = "        guard let context = UIGraphicsGetCurrentContext() else { return }"
