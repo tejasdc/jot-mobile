@@ -1,0 +1,1 @@
+No app change. The Swift image check now reads free disk space only after it has the download lock.
