@@ -130,8 +130,7 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
     val recognitionHints: List<String> get() {
         val local = if (!learnFixes || translate) vocabulary else hints
         if (translate || profile == null) return local
-        return (profile.speechList.map { it.term } + local + profile.entries.map { it.term })
-            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
+        return VocabularySpelling.sanitize(local + profile.speechList.map { it.term })
     }
 }
 
