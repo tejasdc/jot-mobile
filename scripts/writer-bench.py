@@ -42,6 +42,15 @@ PROMPT_SOURCES = [
 ]
 
 
+def linux_swift(work, command):
+    """The container command on Linux. scripts/swift-image.sh decides whether swift:6.1 may be
+    downloaded (exit 75: deferred, not cached and no disk room); the run itself never pulls."""
+    ready = subprocess.run(["bash", str(REPO / "scripts/swift-image.sh")]).returncode
+    if ready:
+        sys.exit(ready)
+    return ["docker", "run", "--rm", "--pull=never", "-v", f"{work}:/work", "-w", "/work", "swift:6.1", *command]
+
+
 def prompt_hash():
     digest = hashlib.sha256()
     for name in PROMPT_SOURCES:
@@ -124,7 +133,7 @@ def run(args):
         if args.only:
             command.append(args.only)
         if platform.system() != "Darwin":
-            command = ["docker", "run", "--rm", "-v", f"{work}:/work", "-w", "/work", "swift:6.1", *command]
+            command = linux_swift(work, command)
         status = subprocess.run(command, cwd=work).returncode
         if status:
             sys.exit(status)
@@ -171,7 +180,7 @@ def compare(args):
         command = ["swift", "run", "-c", "release", "Bench", "compare", "eval.jsonl", "candidates.json",
                    "report.json", "summary.json", str(args.repeats)]
         if platform.system() != "Darwin":
-            command = ["docker", "run", "--rm", "-v", f"{work}:/work", "-w", "/work", "swift:6.1", *command]
+            command = linux_swift(work, command)
         status = subprocess.run(command, cwd=work).returncode
         if status:
             sys.exit(status)

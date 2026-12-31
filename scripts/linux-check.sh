@@ -7,11 +7,13 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$repo/scripts/hex-footprint.py" check
 python3 "$repo/scripts/testflight-autofill-signing.py" --entitlements-only
+# Exit 75 means DEFERRED: the image is not cached and the disk has no room to download it.
+bash "$repo/scripts/swift-image.sh"
 work="$(mktemp -d /tmp/jot-linux-XXXXXX)"
 # This run owns its scratch folder and removes it however the run ends, passing or failing.
 # The container writes as another user on some machines, so a container clears what the host
-# cannot. That one never pulls: swift:6.1 is cached on this machine and shared by every check
-# (do not remove it between runs), and cleanup must not fetch it. The test run's exit status
+# cannot. No container here pulls: scripts/swift-image.sh alone decides whether swift:6.1 may be
+# downloaded, and cleanup must not fetch it. The test run's exit status
 # survives cleanup, and a folder that could not be removed is named.
 hold_image() {
   # The server's disk cleanup removes unused images but never a running container's. This one
@@ -54,4 +56,4 @@ printf '%s\n' '// swift-tools-version: 6.0' 'import PackageDescription' \
   'let package = Package(name: "HEX", targets: [.target(name: "HEX"), .testTarget(name: "HEXTests", dependencies: ["HEX"])])' \
   > "$work/Package.swift"
 
-docker run --rm --cpus 6 -v "$work:/work" -w /work swift:6.1 swift test -Xswiftc -DJOT_AUTOFILL_SENSITIVE 2>&1
+docker run --rm --pull=never --cpus 6 -v "$work:/work" -w /work swift:6.1 swift test -Xswiftc -DJOT_AUTOFILL_SENSITIVE 2>&1
