@@ -42,6 +42,7 @@
  "HEXShared/FullKeyboard/KeyboardStripView.swift": 14,
  "HEXShared/FullKeyboard/RetroactiveWordRepair.swift": 10,
  "HEXShared/FullKeyboard/SmartPunctuation.swift": 3,
+ "HEXShared/FullKeyboard/StripTools.swift": 1,
  "HEXShared/FullKeyboard/TypingJournal.swift": 3,
  "HEXShared/FullKeyboard/View/FullKeyboardView+FullAccess.swift": 2,
  "HEXShared/FullKeyboard/View/FullKeyboardView+Recording.swift": 1,

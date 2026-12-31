@@ -457,7 +457,7 @@ final class StripToolsView: UIView {
         var isLit = false { didSet { if isLit != oldValue { refresh() } } }
         var palette = FullKeyboardPalette(isDark: false) {
             didSet {
-                pill.backgroundColor = palette.stripPillFill
+                pill.backgroundColor = JotLedger.menuSelectionUI
                 icon.tintColor = palette.textBase
                 dot.backgroundColor = palette.actionFill
             }
