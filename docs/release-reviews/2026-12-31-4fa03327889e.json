@@ -1,0 +1,32 @@
+{
+  "fingerprint": "c26cdb4303cb5f3ce224e1150ea3a08782d50be43d783f16a0bac1f264dc002f",
+  "base": "1d2a73780b27e4f6959f66f013b773db6800a210",
+  "head": "4fa03327889e0b6ac42ec052c8b18ced1478caab",
+  "reviewed_at": "2026-12-31T12:43:46+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": null,
+  "changelog": "From Hex 1.0.8:\n- Words that fix themselves as you type, and learn from your own corrections (never from text that was already in the box).\n- Optional tools in the bar above the keys (turn on in Settings › Labs): clipboard, writing style, translate, undo, hide keyboard and settings.\n- Active keyboard tools now light up in Gari's amber.\n\nWhat to try first: type a common word with a typo and watch it fix itself; then turn on Tools in the bar in Labs and try Undo.",
+  "findings": "Range 1d2a73780..4fa033278 (Hex 1.0.8 merge, Gari live-word ownership, Ledger toolbar accent, a recording-panel restyle fix and test updates; 47 files). Read as Hex code arriving in the keyboard.\n\nAccess: no change to entitlements, Info.plists, project targets or release scripts. The keyboard makes no new network call and has no new keychain, App Group or file storage. The autofill entitlement boundary check passes.\nClipboard: the new bar tools (Labs › Tools in the bar: clipboard, style, translate, undo, hide keyboard, settings) check only the pasteboard's change count and whether it holds text, as the Paste chip already did. Contents are read only when he taps Paste. It is hidden in password fields and needs Full Access.\nLive words (Hex 1.0.8: words that fix themselves as you type): a correction is offered and learned only when the keyboard can prove it typed the word itself (b4395aec5). Existing field text and selections are never learned, and the prediction is dropped when the field context is forgotten. Learning goes into the existing on-device typing journal, which keeps card-number masking. Undo's typing-log entries keep only lengths for text Gari didn't type.\nGari privacy rules hold: typing logs keep Fill values as lengths only, card masking is unchanged, and autofill and verification-code code paths are untouched except a test fixture label.\n\nChecks: Linux 128/128; writer bench passes (91.5%, prompts unchanged); per the building session, Xcode built app, extensions and tests, and the typing-ownership regression test passed. Publication is held on the building session's final Simulator and signing validation.",
+  "flags": [],
+  "scan": [
+    {
+      "risk": "Verification codes changed",
+      "where": [
+        {
+          "file": "ios/HEXMobileTests/JotCodeSealTests.swift"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "risk": "Hex upstream merged: new Hex code to read as a whole",
+      "where": [
+        {
+          "file": "ios/HEX_BASE"
+        }
+      ],
+      "count": 1
+    }
+  ]
+}
