@@ -234,6 +234,10 @@ final class FullKeyboardEngine {
     var noCommaKey = false {
         didSet { if noCommaKey != oldValue { rebuildLayout(cause: "no_comma_key") } }
     }
+    /// Settings › Labs › Tools in the bar: the width its arrow takes from the suggestions.
+    var stripToolsWidth: CGFloat = 0 {
+        didSet { if stripToolsWidth != oldValue { rebuildLayout(cause: "bar_tools") } }
+    }
     /// Settings › Labs › Quick accents (off by default): a held letter's callout opens
     /// on its language's preferred accent (`AccentCatalog.primaryVariant`, Spanish "o" → "ó"),
     /// so letting go types it; sliding into another cell still picks that one.
@@ -561,7 +565,7 @@ final class FullKeyboardEngine {
            AutocorrectEngine.currentToken(in: typingContext) != nil
             || typingContext.map({ !($0.isEmpty || $0.last == " " || $0.last!.isNewline) }) == true
             || !suggestions.contains(suggestion) { return }
-        if stripState.rejects(suggestion) { return }
+        if stripState.rejects(suggestion) || keepTypedWord(suggestion) { return }
         // The strip shows a swipe's readings: mid-swipe they're only shown, after it one
         // takes the swiped word's place.
         if isSwiping { return }
@@ -622,16 +626,6 @@ final class FullKeyboardEngine {
             }
         }
         insertPicked(suggestion.replacement)
-    }
-
-    /// Types an emoji from the emoji panel: no spacing or autocorrect around it.
-    func insertEmoji(_ text: String, source: String) {
-        commitHangulComposition()
-        adaptiveTouch?.forget()
-        let before = typingContext
-        let token = AutocorrectEngine.currentToken(in: before)
-        if ownsWord(token, before: before) { learning?.didFinish(word: token, language: autocorrect.language.rawValue) }
-        insert(text, source: source)
     }
 
     // MARK: - Touches
@@ -1079,6 +1073,7 @@ final class FullKeyboardEngine {
         let before = typingContext
         let erasedWord = AutocorrectEngine.currentToken(in: before)
         if ownsWord(erasedWord, before: before) { learning?.willErase(word: erasedWord) }
+        liveWordWillDelete(before: before)
         if autocorrect.revertibleCorrection(before: before.map { String($0.dropLast()) }) == nil {
             adaptiveLearning?.willDelete(before: before)
         }
@@ -1199,54 +1194,12 @@ final class FullKeyboardEngine {
         return true
     }
 
-    /// Puts your text replacement in place of its shortcut as `ending` (a space or a closing
-    /// mark; nothing for return, whose new line follows) finishes it, as Apple's keyboard does
-    /// (black box, iOS 27.2), whatever autocorrect would do. There, delete right after takes
-    /// only `ending` back, never the replacement, and keeping the shortcut never turns it
-    /// off: so no undo is recorded and nothing is learned. False, typing nothing, when no
-    /// shortcut ends the text.
-    private func applyTextReplacement(ending: String) -> Bool {
-        let decodeStarted = DispatchTime.now().uptimeNanoseconds
-        let before = typingContext
-        guard field.takesWords, target.autocorrectionType != .no,
-              let replaced = autocorrect.textReplacement(before: before) else { return false }
-        let wasOwned = ownsWord(replaced.typed, before: before)
-        let decodeUs = Int((DispatchTime.now().uptimeNanoseconds - decodeStarted) / 1_000)
-        adaptiveLearning?.finish(token: replaced.typed, corrected: replaced.replacement, before: before)
-        let prefix = before.map { String($0.dropLast(replaced.typed.count)) }
-        ownWordEnded(nil, before: prefix)
-        let rendered = replaced.replacement + smartened(ending, after: replaced.replacement.last)
-        rememberTypingContext(before: prefix, inserted: rendered)
-        typingLog?.edit("autocorrect", [
-            TypingLogField("from", .string(replaced.typed)),
-            TypingLogField("to", .string(replaced.replacement)),
-            TypingLogField("deleted", .string(replaced.typed)),
-            TypingLogField("inserted", .string(replaced.replacement + ending)),
-            TypingLogField("textReplacement", .bool(true)),
-            TypingLogField("decode_us", .int(decodeUs)),
-        ] + correctionFeatures(from: replaced.typed, to: replaced.replacement))
-        withOwnEdit {
-            for _ in 0..<replaced.typed.count {
-                target.deleteBackward()
-            }
-            target.insertText(rendered)
-        }
-        noteOwnedReplacement(before: before, replaced: replaced.typed, inserted: rendered, wasOwned: wasOwned)
-        tokenTaps.removeAll()
-        swipedWord = nil
-        finishedWord = nil
-        retroactiveRepair.clearTransient()
-        lastSpaceAt = nil
-        layerState.didInsert(ending, field: field)
-        rebuildLayoutIfNeeded()
-        didEdit()
-        return true
-    }
-
     var finishedWord: FinishedWord?
     var retroactiveRepair = RetroactiveWordRepair.State()
     /// Labs › Smart context autocorrect (`FullKeyboardEngine+NeuralLM`).
     var neuralTyping = NeuralTyping()
+    /// Labs › Words fix themselves as you type (`FullKeyboardEngine+LiveWords`).
+    var liveWords = LiveWords()
     /// A word typed as it is that may be your own, until the next word shows it stood
     /// (`FullKeyboardEngine+OwnWords`).
     var stagedOwnWord: StagedOwnWord?
@@ -1307,9 +1260,11 @@ final class FullKeyboardEngine {
             swipedWord = nil
             return true
         }
+        let live = changedLiveWord(token)
         let fix = sureOnly
             ? autocorrect.replacementBeforeSlash(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
-            : autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
+            : live.map { replacementOnSpace(of: $0, before: before) }
+                ?? autocorrect.replacementOnSpace(beforeInput: before, field: field, autocorrectionType: target.autocorrectionType)
         let fixLanguage = autocorrect.lastFixLanguage
         let word = fix?.replacement ?? token
         if !sureOnly, let finished = finishedWord,
@@ -1349,15 +1304,21 @@ final class FullKeyboardEngine {
             target.insertText(rendered)
         }
         noteOwnedReplacement(before: before, replaced: fix.original, inserted: rendered, wasOwned: wasOwned)
-        let changes: [AutocorrectEngine.AppliedCorrection.Change] = [.init(from: fix.original, to: word, language: fixLanguage)]
-        if wasOwned { learning?.record(.autocorrected, typed: fix.original, final: word, language: fixLanguage?.rawValue) }
-        recordCorrection(original: fix.original, corrected: word, changes: changes, isOwned: wasOwned)
+        let typed = live?.typed ?? fix.original
+        liveWordEnded(nil, ending: ending)
+        if typed != word {
+            if wasOwned { learning?.record(.autocorrected, typed: typed, final: word, language: fixLanguage?.rawValue) }
+            recordCorrection(
+                original: typed, corrected: word, ending: ending,
+                changes: [.init(from: typed, to: word, language: fixLanguage)], isOwned: wasOwned
+            )
+        }
         swipedWord = nil
         return true
     }
 
     /// Keeps the autocorrection just typed (`corrected` then `ending`) for the strip's revert.
-    func recordCorrection(original: String, corrected: String, changes: [AutocorrectEngine.AppliedCorrection.Change], isOwned: Bool = false) {
+    func recordCorrection(original: String, corrected: String, ending: String = "", changes: [AutocorrectEngine.AppliedCorrection.Change], isOwned: Bool = false) {
         let before = typingContext ?? ""
         let anchor = before.range(of: corrected, options: .backwards).map { String(before[..<$0.upperBound]) } ?? before
         autocorrect.recordAppliedCorrection(
@@ -1477,17 +1438,25 @@ final class FullKeyboardEngine {
             ownWordEnded(token, taps: taps, before: before)
         }
         let contextBefore = typingContext
-        typeIntoField(text, source: source, before: contextBefore)
+        let isLetter = text.count == 1 && text.first?.isLetter == true
+        let ended = isLetter ? nil : changedLiveWord(AutocorrectEngine.currentToken(in: contextBefore))
+        let edit = liveEdit(typing: text, source: source, before: contextBefore)
+        if let edit {
+            typeLiveEdit(edit, before: contextBefore)
+        } else {
+            typeIntoField(text, source: source, before: contextBefore)
+        }
+        if !isLetter { liveWordEnded(ended, ending: text) }
         lastSpaceAt = nil
         layerState.didInsert(text, field: field)
         rebuildLayoutIfNeeded()
         didEdit()
         if let source {
             typingLog?.edit("insert", [
-                TypingLogField("inserted", .string(text)),
+                TypingLogField("inserted", .string(edit?.insert ?? text)),
                 TypingLogField("src", .string(source)),
                 TypingLogField("decode_us", .int(stripDecodeUs + ((text.isEmpty || text == " ") ? spaceDecodeUs : 0))),
-            ])
+            ] + liveLogFields(edit, before: contextBefore))
         }
     }
 
@@ -1546,7 +1515,7 @@ final class FullKeyboardEngine {
             return
         }
         layoutRevision &+= 1
-        layout = KeyboardLayout(
+        var next = KeyboardLayout(
             width: width,
             orientation: orientation,
             layer: layerState.layer,
@@ -1568,6 +1537,8 @@ final class FullKeyboardEngine {
             noCommaKey: noCommaKey,
             availableHeight: availableHeight
         )
+        next.stripToolsWidth = stripToolsWidth
+        layout = next
         autocorrect.setKeys(layout.language, letters: layout.letters)
         syncDecoderKeys()
         logState(cause)

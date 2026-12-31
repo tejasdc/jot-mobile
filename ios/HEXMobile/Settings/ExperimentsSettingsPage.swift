@@ -337,6 +337,14 @@ struct ExperimentsSettingsPage: View {
 
         SettingsCard {
             SettingsToggleRow(
+                title: String(localized: "Tools in the bar"),
+                detail: String(localized: "An arrow above the keys opens clipboard, style, translation, undo and more"),
+                isOn: keyboardBinding(\.barTools)
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Comma and period keys"),
                 detail: String(localized: "Comma and period beside the space bar"),
                 isOn: keyboardBinding(\.commaPeriodKeys)
@@ -469,6 +477,17 @@ struct ExperimentsSettingsPage: View {
             if smartContextOn || !TypingLMHardwareGate.isEligible() || TypingLMDownload.shared.isInstalled {
                 SmartContextStatus(download: TypingLMDownload.shared)
             }
+
+            SettingsDivider()
+
+            SettingsToggleRow(
+                title: String(localized: "Words fix themselves as you type"),
+                detail: spatialAutocorrectOn
+                    ? String(localized: "Reads the whole word from your taps, so a slip corrects itself before you press space")
+                    : String(localized: "Needs Spatial autocorrect"),
+                isOn: keyboardBinding(\.liveWords)
+            )
+            .disabled(!spatialAutocorrectOn)
 
             SettingsDivider()
 

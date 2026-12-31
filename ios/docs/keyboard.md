@@ -599,6 +599,61 @@ not be there.
   type stays out of): there nothing is handed over and what was held is dropped. The first
   word of a text or a line stays with the typing model both ways: a model that reads left
   to right has nothing to read there.
+
+## Words fix themselves as you type (Settings › Labs › Words fix themselves as you type)
+
+Off until turned on (`experiments.liveWords`, `--experiment-live-words`). Off, the keyboard
+types exactly as before. On, the word being typed is read again as a whole after every letter
+and the field shows its likeliest reading, so "yhe" turns into "the" at its third tap instead
+of at space (`FullKeyboardEngine+LiveWords`, `LiveWordDecoder`).
+
+- **The reading:** a beam of 20 letter strings, one letter a tap, each priced by how near its
+  taps landed to its keys (a Gaussian with a wide tail, on the same centres Spatial
+  autocorrect reads: Adaptive touch's when it has them) and by how likely a word starting
+  with it is here. That is the word list's frequencies, the word before (`.hextm`), and with
+  Smart context autocorrect the neural model's odds, from the one prediction it already makes
+  a word (`TypingLMSnapshot.words`): no letter runs the model. The odds of every word that
+  starts with some letters are one range of a sorted list, added up beforehand
+  (`LiveWordOdds`, `TypingLMWordOdds`).
+- **What it may show:** the letters typed, unless the start of a real word beats them by a nat.
+  One of your own words, a word you kept and chat shorthand (`shorthandAllowlist`) stay as
+  typed, and so do letters on the way to a word Hex never suggests; no reading is ever on its
+  way to one. It reads letters only: apostrophes, accents and capitals go in at space.
+- **Space** reads a word that shows something else once more, now as a finished one
+  (`replacementOnSpace(of:before:)`): the likeliest whole word, which must beat letters that
+  are a word themselves by four nats, with what autocorrect makes of it (an apostrophe, an
+  accent, a capital). Autocorrect's own fix of the letters typed is not asked: it would swap
+  a word that already shows right for another. A word that shows just what was typed gets
+  autocorrect as always.
+- **Taking it back:** while the word shows something else, the strip's left slot offers the
+  letters typed. Picking them, or delete and then the strip after the word, puts them back and
+  teaches the keys as reverting any autocorrection does. Delete inside a word this changed
+  leaves the rest of that word as the keys type it.
+- **Where it stays out:** without Spatial autocorrect or a typing model for the language, with
+  a second language beside the first (bilingual autocorrect), in Caps Lock, in front of other
+  letters, where the field turns autocorrection off, in secure fields, and with VoiceOver on.
+- **A changed letter is one edit:** what differs is deleted and the new letters go in. A host
+  that reports the field late may show any step of it, which `HostShadowText.earlier` knows.
+- **Typing logs:** `docs/typing-logs.md`'s `insert`, and `liveWords` in `session_start.settings`.
+
+Measured with `TypingGateReplayTests` (`HEX_TYPING_GATE_LIVE=1`, Smart context autocorrect on),
+as the share of words wrong just before space and after it, off and on:
+
+| Taps | Before space | After space |
+|---|---|---|
+| 6,848 words tapped by Google's typists | 9.8% → 1.3% | 0.55% → 0.53% |
+| 7,407 words from one person's typing logs | 13.3% → 3.1% | 1.76% → 1.90% |
+| Held-out gate, English (every fourth item) | 22.6% → 10.3% | 3.26% → 3.14% |
+| Held-out gate, Spanish | 29.9% → 18.9% | 7.36% → 7.54% |
+| Held-out gate, German | 26.1% → 8.9% | 6.09% → 5.68% |
+| Held-out gate, French | 30.4% → 21.4% | 8.47% → 8.47% |
+| Held-out gate, Italian | 28.2% → 13.9% | 7.40% → 7.67% |
+
+What it costs after space is mostly rare words typed on purpose that no list has, until they
+are learned or kept. Google's taps are its [Tap Typing with Touch Sensing
+Images](https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images)
+dataset, CC BY 4.0.
+
 ## Offensive words (Settings › Keyboard › Suggest swear words)
 
 Like Apple's
@@ -1299,6 +1354,47 @@ changes before then just show. One frame of the switch is iOS's: on iOS 26 (26.5
 iPhone and iPad mini) it sizes every third-party keyboard's view taller for about 25 ms as it
 switches in (448 pt for a 353 pt keyboard on an iPad mini), with the same frame in a keyboard
 that is a plain grey view; iOS 27.2 doesn't.
+
+## Tools in the bar (full keyboard, Settings › Labs › Tools in the bar)
+
+Off until turned on (`experiments.barTools`, `--experiment-bar-tools`). Off, the bar is drawn
+exactly as it was.
+
+An arrow sits at the bar's end away from the Hex key, in a 52 pt cell that comes off the
+suggestions (`KeyboardLayout.stripToolsWidth`). Tapping it moves the suggestions aside and shows
+six tools; tapping it again brings them back. With the Hex key on the left everything mirrors. On
+a wide bar (a turned iPhone, an iPad) the tools stay together beside the arrow, 72 pt each.
+
+| Tool | What it does |
+| --- | --- |
+| Clipboard | Opens Clipboard history when that lab is on and the field isn't a password, else pastes. Dimmed with nothing to paste |
+| Style | The Hex key menu's styles and dictation language, under the tool |
+| Translation | The languages to translate dictation to, and Off. Opens Settings › Dictation when none is chosen |
+| Undo | Takes back one step per tap, and leaves the tools open |
+| Hide keyboard | Puts the keyboard away |
+| Settings | Opens Settings › Keyboard (`KeyboardLaunchRequest.keyboardSettings`) |
+
+- **When it closes:** typing, dictating, a new field and every tool but Undo close it. A notice or
+  the Full Access hint takes the whole bar, arrow included. Style and Translation need Full
+  Access and show that hint without it.
+- **A blue dot** on the arrow, or on Clipboard while the tools are open, says something was
+  copied in the last while and not pasted yet. Not while the bar itself offers Paste. The
+  keyboard asks iOS only as it appears and as the tools open, never on a key press.
+- **Undo** (`KeyboardUndoStack`): a keyboard can't reach the app's own undo, so it keeps its own.
+  The last dictation goes first, then what these keys did: a word at a time, an autocorrection
+  with its word, a held delete in one, a paste in one. A step applies only where the text before
+  the cursor is still what it left; elsewhere Undo is dimmed. At most 40 steps, in memory only,
+  gone with the field or the keyboard, and nothing from a password field.
+- **Motion** (`StripToolsMotion`): the suggestions leave before the tools arrive, so the two never
+  show through each other, on one spring with no bounce (0.21 s in, 0.16 s back). It is sampled
+  into keyframes the render server plays, so a busy keyboard drops no frame, and turning back
+  midway carries on from where it was at the speed it had. With Reduce Motion, or Animate
+  suggestions off, they crossfade in place.
+
+Scenes: `full-keyboard-strip-tools`, `-strip-tools-closed`, `-strip-tools-style`,
+`-strip-tools-translation` and `-tools-sequence` (opens, closes and turns back midway, for
+`--motion-trace`), each with `--experiment-bar-tools`; `full-keyboard-morph` starts dictating from
+the open tools with it on.
 
 ## Background (full keyboard and dictation bar)
 

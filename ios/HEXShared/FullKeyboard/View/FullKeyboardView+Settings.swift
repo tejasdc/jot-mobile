@@ -135,6 +135,8 @@ extension FullKeyboardView {
             }
             engine.adaptiveHitTest = kbSettings.adaptiveTouchHitTest
             syncSmartContext(kbSettings)
+            // VoiceOver reads each letter back as it goes in; a word that rewrites itself would garble it.
+            engine.setLiveWords(kbSettings.liveWords && !UIAccessibility.isVoiceOverRunning)
             engine.korean.isEnabled = kbSettings.koreanKeyboard
             engine.showsKeyPopups = kbSettings.keyPopups
             StripMotion.animatesSuggestions = kbSettings.animateSuggestions
@@ -178,6 +180,7 @@ extension FullKeyboardView {
             syncCommaPeriodKeys()
             syncNoCommaKey()
             syncRowOneNumbers()
+            syncBarTools()
             refreshEmojiKey()
             let wantsAutocorrect = kbSettings.autocorrect
             if engine.autocorrect.isEnabled != wantsAutocorrect {
