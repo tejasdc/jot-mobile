@@ -66,6 +66,11 @@ class GariWritingTest {
         val result = dictate("Hashtag. Make it uppercase.", "Meet at noon.")
         assertTrue(result.instructionOnly)
         assertEquals("MEET AT NOON.", result.editedText)
+        for (punctuation in listOf(".", "…", "!", "?")) {
+            val draft = dictate("Meet at noon. Hashtag${punctuation} Make it uppercase.")
+            assertEquals("MEET AT NOON.", draft.editedText)
+            assertNull(draft.warning)
+        }
     }
 
     @Test fun wordsPackedAfterACommandAreBoundedAsProse() {
@@ -75,6 +80,19 @@ class GariWritingTest {
         assertNotNull(unsafe.warning)
         val drafted = dictate("I leave Tuesday. #ReplaceTuesdayWithThursdayI'mStayingHome.")
         assertEquals("I leave Thursday. I'm staying home.", drafted.editedText)
+        for (transcript in listOf("#ReplaceTuesdayWithThursdayIAmStayingHome.",
+            "#ReplaceTuesdayWithThursdayI'm staying home.", "#ReplaceTuesdayWithThursdayBlueBanner.")) {
+            val result = dictate(transcript, "Tuesday")
+            assertTrue(result.instructionOnly)
+            assertFalse(result.changed)
+            assertNotNull(result.warning)
+        }
+    }
+
+    @Test fun twoCommandsCanEditTheSameDraftInOneBreath() {
+        val result = dictate("Meet me Tuesday at noon. Hashtag replace Tuesday with Thursday. Hashtag replace noon with one.")
+        assertEquals("Meet me Thursday at one.", result.editedText)
+        assertNull(result.warning)
     }
 
     @Test fun bothApostropheFormsProtectNegativeContractions() {

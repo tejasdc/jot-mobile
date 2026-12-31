@@ -24,9 +24,10 @@ internal object GariWriting {
         """(?iu)(?<![\p{L}\p{N}_])(?:hashtag|hash[ -]?tag)(?![\p{L}\p{N}_])|(?<!\S)#(?=\s|(?-i:(?:Make|Replace|Delete|Remove|Add|Put|Fix|Undo|Keep|Uppercase|Lowercase)\p{Lu}))"""
     )
     private val resume = Regex("""(?iu)\bback\s+to\s+text\b""")
-    private val sentenceEnd = Regex("""[.!?…]+(?=\s|$)""")
+    private val sentenceEnd = Regex("""[.!?…。]+(?=\s|$)|\R""")
     private val packedBoundary = Regex("""(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})""")
-    private val packedProseStart = Regex("""I['’](?:m|ll|ve|d)""", RegexOption.IGNORE_CASE)
+    private val packedProseStart = Regex("""^I(?:['’](?:m|ll|ve|d))?(?=\s|$)""", RegexOption.IGNORE_CASE)
+    private val unambiguousPackedReplace = Regex("""(?iu)replace [\p{L}\p{N}]+ with [\p{L}\p{N}]+""")
     private val replace = Regex("""(?iu)^replace (.+?) with (.+)$""")
     private val undo = setOf("undo", "undo that", "keep the original", "keep original", "put it back")
     private val rewriteTokens = Regex("""\d[\d.,:/-]*\b|[\p{L}]+(?:['’][\p{L}]+)*""")
@@ -104,7 +105,7 @@ internal object GariWriting {
             val next = marker.find(text, afterMark)?.range?.first ?: text.length
             var start = afterMark
             // Recognizers sometimes punctuate the spoken marker itself before the instruction.
-            while (start < next && text[start] in " \t,.:;-") start++
+            while (start < next && text[start] in " \t,.:;-!?…。") start++
             val sentence = sentenceEnd.find(text, start)?.takeIf { it.range.first < next }
             val endOfInstruction = sentence?.range?.first ?: next
             val boundary = resume.find(text, start)?.takeIf {
@@ -115,8 +116,13 @@ internal object GariWriting {
             val instruction = text.substring(start, end).trim(::separator)
             val packed = mark.value == "#" && start == afterMark
             val words = if (packed) packedBoundary.split(instruction) else listOf(instruction)
-            val tail = if (packed) words.indices.drop(2).firstOrNull { packedProseStart.matches(words[it]) } else null
-            add(Part.Edit(words.take(tail ?: words.size).joinToString(" ")))
+            val tail = if (packed) words.indices.drop(2).firstOrNull { packedProseStart.containsMatchIn(words[it]) } else null
+            val command = words.take(tail ?: words.size).joinToString(" ")
+            // In a packed replacement there is no reliable boundary for a multiword operand.
+            // Ordinary spoken replacements still accept phrases.
+            val ambiguous = packed && command.startsWith("replace ", ignoreCase = true) &&
+                !unambiguousPackedReplace.matches(command)
+            add(Part.Edit(if (ambiguous) "" else command))
             if (tail != null) {
                 val remaining = words.drop(tail + 1).joinToString(" ") { it.lowercase(Locale.ROOT) }
                 val punctuation = sentence?.value.orEmpty()
@@ -126,7 +132,7 @@ internal object GariWriting {
             while (offset < next && separator(text[offset])) offset++
         }
     }
-    private fun separator(char: Char) = char.isWhitespace() || char in ".,:;!?…"
+    private fun separator(char: Char) = char.isWhitespace() || char in ".,:;!?…。"
 
     private fun join(a: String, b: String) = if (a.isEmpty() || b.isEmpty()) a + b else "$a $b"
 

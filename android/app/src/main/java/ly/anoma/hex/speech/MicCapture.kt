@@ -356,6 +356,9 @@ internal class MicCapture(
                 val message = written.warning ?: if (written.changed) "Spoken edit applied" else dictationNote(note, heard.note)
                 if (written.undoPrevious) {
                     complete(ticket, "No recent edit to undo.", editorAction = ticket.edit?.undo)
+                } else if (marked && written.warning != null) {
+                    // A missed command boundary can look like prose. Never insert an uncertain command's fallback.
+                    complete(ticket, written.warning)
                 } else if (written.instructionOnly) {
                     val action = ticket.edit?.apply?.takeIf { written.changed && written.warning == null }
                         ?.let { apply -> { apply(written.editedText) } }
