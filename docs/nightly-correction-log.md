@@ -70,3 +70,14 @@ profile's `why`.
   heard one letter off (mishearing, a one-off).
 - Speech list unchanged (4 terms): add the abbreviation if it repeats. Rewrite prompt unchanged.
 - Script guess agreed 1 of 1; running total 12 of 16.
+
+## 2026-12-31
+
+- 2 new corrections: a word he meant but mistyped while fixing a mishearing of a common word
+  (spelling; the guess called it a mishearing), and a person's name heard one vowel off
+  (mishearing).
+- Speech list: added that name with its misheard form (revision `e1523dd5`, now 5 terms). Across
+  all dictations the list has run on, it has made 0 swaps, so nothing to remove. Rewrite prompt
+  unchanged.
+- Script guess agreed 1 of 2; running total 13 of 18. Note: the health report timed out once on
+  12-30; the correction script alone is enough for the nightly decision.
