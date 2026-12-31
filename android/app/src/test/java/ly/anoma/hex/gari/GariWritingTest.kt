@@ -39,4 +39,35 @@ class GariWritingTest {
         assertEquals("I will not be there at 5.", styled.editedText)
         assertNotNull(styled.warning)
     }
+
+    @Test fun aCommandEndsAtItsSentenceAndKeepsLaterProse() {
+        val result = dictate("Meet at noon. Hashtag make it uppercase. Bring the deck.")
+        assertEquals("MEET AT NOON. Bring the deck.", result.editedText)
+    }
+
+    @Test fun packedCommandsAndStandaloneUndoAreNeverInserted() {
+        val packed = GariWriting.process("One. #MakeItShorter.", formatProse = { it },
+            writer = { text, _ -> if (text == "One.") "One" else null })
+        assertEquals("One", packed.editedText)
+        val undo = dictate("Hashtag keep the original.")
+        assertTrue(undo.instructionOnly)
+        assertTrue(undo.undoPrevious)
+        assertEquals("", undo.editedText)
+    }
+
+    @Test fun aLeadingCommandWithLaterProseCannotBecomeAnInsertion() {
+        val mixed = dictate("Hashtag make it uppercase. Back to text. Bring the deck.", "Meet at noon.")
+        assertTrue(mixed.instructionOnly)
+        assertEquals("", mixed.editedText)
+        assertNotNull(mixed.warning)
+    }
+
+    @Test fun bothApostropheFormsProtectNegativeContractions() {
+        for (original in listOf("I can't attend.", "I can’t attend.")) {
+            val result = GariWriting.process(original, GariWriting.Style.MY_STYLE,
+                formatProse = { it }, writer = { _, _ -> "I can attend." })
+            assertEquals(original, result.editedText)
+            assertNotNull(result.warning)
+        }
+    }
 }

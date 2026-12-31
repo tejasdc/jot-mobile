@@ -6,10 +6,15 @@
     <string name="gari_selection">Selection · %1$s</string>
     <string name="gari_last_dictation">Last dictation · %1$s</string>
     <string name="gari_edit_applied">Edit applied</string>
-    <string name="gari_edit_undo">Undo edit · %1$s</string>
+    <string name="gari_edit_undo">Undo edit · %1$s → %2$s</string>
+    <string name="gari_deleted">deleted</string>
     <string name="gari_edit_undone">Edit undone</string>
     <string name="gari_edit_stale">Text changed. Nothing edited.</string>
     <string name="gari_undo_stale">Text changed. Couldn’t undo.</string>
+    <string name="gari_edit_unconfirmed">Couldn’t verify the edit. Check the text.</string>
+    <string name="gari_undo_unconfirmed">Couldn’t verify Undo. Check the text.</string>
+    <string name="gari_edit_requires_keys">Open the keyboard to edit and undo.</string>
+    <string name="gari_no_edit_to_undo">No recent edit to undo.</string>
     <string name="style_my_style">My style</string>
     <string name="gari_bundled_english">Parakeet runs on this phone. Other languages use Whisper.</string>
     <string name="gari_vocab_title">thnkr.ing vocabulary</string>

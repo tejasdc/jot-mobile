@@ -11,7 +11,7 @@
     <string name="setup_on_device" formatted="false">100% on device</string>
     <string name="setup_welcome_title">Talk instead of type,\nin any app.</string>
     <string name="setup_microphone">Microphone</string>
-    <string name="setup_microphone_note">Only while you hold the Gari key</string>
+    <string name="setup_microphone_note">Hold Dictate and release, or tap Dictate and then Finish. Voice-only mode starts when its bar opens. Tap × to cancel hands-free recording.</string>
     <string name="setup_microphone_blocked">In Settings: Permissions › Microphone</string>
     <string name="setup_keyboard">Gari keyboard</string>
     <string name="setup_keyboard_chosen">Current keyboard</string>
@@ -38,7 +38,7 @@
     <string name="setup_try_detail">Hold the Gari key, say a few words, then let go.</string>
     <string name="setup_try_hint">Your words appear here</string>
     <string name="setup_try_model_loading">Speech model %1$d%%. Until it’s done, Gari uses the smaller built-in one.</string>
-    <string name="setup_try_done">That’s Hex. Hold the Gari key in any app.</string>
+    <string name="setup_try_done">That’s Gari. Use Dictate wherever you type.</string>
     <string name="setup_try_built_in">This try used the smaller built-in model.</string>
     <string name="setup_try_built_in_loading">This try used the smaller built-in model. The full one is %1$d%% downloaded.</string>
     <string name="setup_try_built_in_ready">This try used the smaller built-in model. The full one is ready, so try once more.</string>

@@ -271,10 +271,32 @@ internal class KeyboardEngine(
     fun clipboardChanged() { surface?.toolsChanged() }
 
     /** Android's personal dictionary changed: every loaded language reads it again, off the main thread. */
-    fun personalWordsChanged() { for (decoder in models.values) loadPersonal(decoder) }
+    private var personalWordsGeneration = 0
+    fun personalWordsChanged(clearImmediately: Boolean = false) {
+        personalWordsGeneration++
+        for (decoder in models.values) {
+            if (clearImmediately) decoder.personal = null
+            loadPersonal(decoder)
+        }
+        if (clearImmediately) {
+            cancelSwipe()
+            forgetSwipe()
+            retries.forget()
+            showSuggestions(word)
+        }
+    }
     private fun loadPersonal(decoder: SpatialDecoder) {
         val read = readPersonal ?: return
-        background.execute { decoder.personal = read(decoder.model) }
+        val generation = personalWordsGeneration
+        background.execute {
+            val personal = read(decoder.model)
+            main.post {
+                if (generation == personalWordsGeneration) {
+                    decoder.personal = personal
+                    if (word?.decoder === decoder && !swiping && swiped == null && takenBack == null) showSuggestions(word)
+                }
+            }
+        }
     }
 
     /** Whether the field asks for a capital here (with Auto-capitalisation on), or caps lock is on: what shift would show. */

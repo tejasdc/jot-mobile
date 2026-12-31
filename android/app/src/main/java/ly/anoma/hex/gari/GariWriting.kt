@@ -1,5 +1,6 @@
 package ly.anoma.hex.gari
 
+import ly.anoma.hex.speech.SpokenCleanup
 import java.util.Locale
 
 /** Parses the spoken edit boundary before punctuation and filler cleanup run. */
@@ -12,6 +13,7 @@ internal object GariWriting {
         val warning: String? = null,
         val instructionOnly: Boolean = false,
         val changed: Boolean = false,
+        val undoPrevious: Boolean = false,
     )
 
     fun interface LocalWriter {
@@ -19,12 +21,14 @@ internal object GariWriting {
     }
 
     private val marker = Regex(
-        """(?iu)(?<![\p{L}\p{N}_])(?:hashtag|hash[ -]?tag)(?![\p{L}\p{N}_])|(?<!\S)#(?=\s)"""
+        """(?iu)(?<![\p{L}\p{N}_])(?:hashtag|hash[ -]?tag)(?![\p{L}\p{N}_])|(?<!\S)#(?=\s|(?-i:(?:Make|Replace|Delete|Remove|Add|Put|Fix|Undo|Keep|Uppercase|Lowercase)\p{Lu}))"""
     )
     private val resume = Regex("""(?iu)\bback\s+to\s+text\b""")
+    private val sentenceEnd = Regex("""[.!?…]+(?=\s|$)""")
+    private val packedBoundary = Regex("""(?<=[\p{Ll}\p{N}])(?=\p{Lu})""")
     private val replace = Regex("""(?iu)^replace (.+?) with (.+)$""")
     private val undo = setOf("undo", "undo that", "keep the original", "keep original", "put it back")
-    private val protected = Regex("""\b(?iu:no|not|never|cannot|won['’]t|don['’]t|must|\d[\d.,:/-]*)\b""")
+    private val rewriteTokens = Regex("""\d[\d.,:/-]*\b|[\p{L}]+(?:['’][\p{L}]+)*""")
     private val modelEdit = Regex("""(?iu)^(?:make (?:it|that|this) (?:softer|clearer|shorter|warmer|more (?:formal|casual))|fix (?:the )?grammar)$""")
     private const val unsupported = "Couldn’t apply the spoken edit."
     private const val unavailable = "My style unavailable. Used Polished."
@@ -41,6 +45,13 @@ internal object GariWriting {
     ): Result {
         val parts = parse(transcript)
         val formatted = formatProse(parts.filterIsInstance<Part.Prose>().joinToString(" ") { it.text })
+        val firstEdit = parts.firstOrNull() as? Part.Edit
+        if (firstEdit != null && parts.any { it is Part.Prose }) {
+            return Result(formatted, "", "Say the edit and the new text separately.", instructionOnly = true)
+        }
+        if (parts.size == 1 && firstEdit?.text?.lowercase(Locale.ROOT) in undo) {
+            return Result("", "", instructionOnly = true, undoPrevious = true)
+        }
         val instructionOnly = formatted.isBlank() && parts.any { it is Part.Edit }
         val original = if (instructionOnly) selectedText.orEmpty() else formatted
         if (instructionOnly && original.isBlank()) return Result(formatted, "", "Select text to edit.", true)
@@ -89,18 +100,22 @@ internal object GariWriting {
             if (prose.isNotEmpty()) add(Part.Prose(prose))
             if (mark == null) break
             val start = mark.range.last + 1
-            val next = marker.find(text, start)
-            val boundary = resume.find(text, start)?.takeIf { it.range.first < (next?.range?.first ?: text.length) }
-            val end = boundary?.range?.first ?: next?.range?.first ?: text.length
-            val instruction = text.substring(start, end).trim { it.isWhitespace() || it in ".,:;!?" }
-            if (instruction.isNotEmpty()) add(Part.Edit(instruction))
-            offset = boundary?.range?.last?.plus(1)?.let { after ->
-                var proseStart = after
-                while (proseStart < text.length && (text[proseStart].isWhitespace() || text[proseStart] in ".,:;!?")) proseStart++
-                proseStart
-            } ?: end
+            val next = marker.find(text, start)?.range?.first ?: text.length
+            val sentence = sentenceEnd.find(text, start)?.takeIf { it.range.first < next }
+            val endOfInstruction = sentence?.range?.first ?: next
+            val boundary = resume.find(text, start)?.takeIf {
+                it.range.first < next && (it.range.first <= endOfInstruction ||
+                    text.substring(endOfInstruction, it.range.first).all(::separator))
+            }
+            val end = minOf(endOfInstruction, boundary?.range?.first ?: next)
+            val instruction = text.substring(start, end).trim(::separator)
+            val packed = mark.value == "#" && text.getOrNull(start)?.isWhitespace() == false
+            if (instruction.isNotEmpty()) add(Part.Edit(if (packed) packedBoundary.replace(instruction, " ") else instruction))
+            offset = boundary?.range?.last?.plus(1) ?: sentence?.range?.last?.plus(1) ?: next
+            while (offset < next && separator(text[offset])) offset++
         }
     }
+    private fun separator(char: Char) = char.isWhitespace() || char in ".,:;!?…"
 
     private fun join(a: String, b: String) = if (a.isEmpty() || b.isEmpty()) a + b else "$a $b"
 
@@ -136,7 +151,8 @@ internal object GariWriting {
     private fun safeRewrite(original: String, rewritten: String): Boolean {
         if (rewritten.length !in (original.length / 2)..(original.length * 2 + 20)) return false
         if (marker.containsMatchIn(rewritten) || rewritten.any { it.isISOControl() && it !in "\n\t" }) return false
-        fun terms(value: String) = protected.findAll(value).map { it.value.lowercase(Locale.ROOT) }.toList()
+        fun terms(value: String) = rewriteTokens.findAll(value).map { it.value.lowercase(Locale.ROOT).replace('’', '\'') }
+            .filter { it.first().isDigit() || it == "must" || SpokenCleanup.negation(it) }.toList()
         return terms(original) == terms(rewritten)
     }
 

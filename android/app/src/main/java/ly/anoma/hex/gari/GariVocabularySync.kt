@@ -1,6 +1,7 @@
 package ly.anoma.hex.gari
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import org.json.JSONArray
@@ -104,14 +105,26 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
     private val prefs = context.applicationContext.getSharedPreferences("gari_vocabulary_snapshot", Context.MODE_PRIVATE)
     fun configured() = credential.read() != null
 
+    fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+
+    fun unlisten(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+
     fun connect(token: String) = synchronized(lock) {
         credential.store(token.trim())
-        check(prefs.edit().clear().commit())
+        clearSnapshot()
     }
 
     fun disconnect() = synchronized(lock) {
         credential.clear()
-        check(prefs.edit().clear().commit())
+        clearSnapshot()
+    }
+
+    private fun clearSnapshot() = synchronized(snapshotLock) {
+        decoded = null
+        nextRefresh = 0L
+        check(prefs.edit().remove(SNAPSHOT).commit())
     }
 
     fun refreshIfDue(): Boolean = synchronized(lock) {
@@ -142,7 +155,10 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
                     val etag = connection.getHeaderField("ETag")?.takeIf { it.isNotBlank() } ?: return@synchronized null
                     val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readTextBounded(MAX_BODY_CHARS) }
                     val snapshot = decode(body, etag) ?: return@synchronized null
-                    if (prefs.edit().putString("snapshot", encode(snapshot)).commit()) snapshot else null
+                    synchronized(snapshotLock) {
+                        decoded = null
+                        if (prefs.edit().putString(SNAPSHOT, pack(body, etag)).commit()) snapshot else null
+                    }
                 }
                 else -> null
             }
@@ -153,17 +169,17 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
         }
     }
 
-    fun current(): GariVocabularySnapshot? {
-        val saved = prefs.getString("snapshot", null) ?: return null
-        decoded?.let { if (it.first == saved) return it.second }
-        val snapshot = runCatching { decodeStored(saved) }.getOrNull() ?: return null
+    fun current(): GariVocabularySnapshot? = synchronized(snapshotLock) {
+        val saved = prefs.getString(SNAPSHOT, null) ?: return@synchronized null
+        decoded?.let { if (it.first == saved) return@synchronized it.second }
+        val snapshot = runCatching { decodeStored(saved) }.getOrNull() ?: return@synchronized null
         decoded = saved to snapshot
-        return snapshot
+        snapshot
     }
 
     private fun decodeStored(raw: String): GariVocabularySnapshot {
-        val stored = JSONObject(raw)
-        return decode(stored.getString("body"), stored.getString("etag")) ?: error("Invalid cached vocabulary")
+        val (body, etag) = unpack(raw)
+        return decode(body, etag) ?: error("Invalid cached vocabulary")
     }
 
     private fun decode(raw: String, etag: String): GariVocabularySnapshot? = runCatching {
@@ -185,12 +201,6 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
         } else null
         GariVocabularySnapshot(etag, entries, corrections, speechList, prompt)
     }.getOrNull()
-
-    private fun encode(snapshot: GariVocabularySnapshot) = JSONObject().put("etag", snapshot.etag).put("body", JSONObject()
-        .put("version", 1).put("entries", JSONArray().also { a -> snapshot.entries.forEach { a.put(JSONObject().put("term", it.term).put("heard", JSONArray(it.heard))) } })
-        .put("corrections", JSONArray().also { a -> snapshot.corrections.forEach { a.put(JSONObject().put("term", it.term).put("heard", JSONArray(it.heard)).put("skipWhenFollowedBy", JSONArray(it.skipWhenFollowedBy))) } })
-        .put("speechList", JSONArray().also { a -> snapshot.speechList.forEach { a.put(JSONObject().put("term", it.term).put("heard", JSONArray(it.heard))) } })
-        .put("rewritePrompt", snapshot.rewritePrompt)).toString()
 
     // The endpoint also returns names from saved notes and the thesaurus, which may contain
     // punctuation the device's submitted-spelling schema would reject.
@@ -222,7 +232,16 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
         }
     }
 
-    private companion object {
+    companion object {
+        const val SNAPSHOT = "snapshot"
+        // Keep the accepted inner body intact so the offline reader applies the same size limit.
+        internal fun pack(body: String, etag: String): String =
+            JSONObject().put("etag", etag).put("body", body).toString()
+        internal fun unpack(raw: String): Pair<String, String> = JSONObject(raw).let {
+            it.getString("body") to it.getString("etag")
+        }
+
+        private val snapshotLock = Any()
         const val ENDPOINT = "https://thnkr.ing/api/jot/v1/vocabulary"
         const val MAX_BODY_CHARS = 256_000
         const val MAX_ENTRIES = 10_000
@@ -231,7 +250,7 @@ internal class GariVocabularySync(context: Context, private val credential: Gari
         const val MAX_FORMS = 5
         const val MAX_REPLAY_FORMS = 80
         val lock = Any()
-        @Volatile var decoded: Pair<String, GariVocabularySnapshot>? = null
+        private var decoded: Pair<String, GariVocabularySnapshot>? = null
         var nextRefresh = 0L
         const val MAX_PROMPT_CODE_POINTS = 1_500
     }

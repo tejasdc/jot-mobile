@@ -1,5 +1,6 @@
 package ly.anoma.hex.gari
 
+import android.os.Build
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 
@@ -12,29 +13,37 @@ internal class GariTarget private constructor(
     val text: String get() = snapshot.content.substring(start, end)
     fun matches(connection: InputConnection) = Snapshot.read(connection) == snapshot
 
-    data class Applied(val undo: GariTarget?)
+    sealed interface Edit {
+        data object Stale : Edit
+        data object Unconfirmed : Edit
+        data class Applied(val undo: GariTarget) : Edit
+    }
 
-    fun replace(connection: InputConnection, replacement: String): Applied? {
+    fun replace(connection: InputConnection, replacement: String): Edit {
         connection.beginBatchEdit()
-        val accepted = try {
-            if (!matches(connection) || !connection.setSelection(snapshot.offset + start, snapshot.offset + end)) {
-                return null
+        try {
+            if (!matches(connection)) return Edit.Stale
+            val absoluteStart = snapshot.offset + start
+            val absoluteEnd = snapshot.offset + end
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                connection.replaceText(absoluteStart, absoluteEnd, replacement, 1, null)
+            } else {
+                // In the older API commitText can replace a composing span before the selection.
+                if (!connection.finishComposingText() || !matches(connection) ||
+                    !connection.setSelection(absoluteStart, absoluteEnd)) return Edit.Stale
+                val selected = Snapshot.read(connection)
+                if (selected == null || selected.offset != snapshot.offset || selected.content != snapshot.content ||
+                    selected.selectionStart != start || selected.selectionEnd != end ||
+                    (start != end && connection.getSelectedText(0)?.toString() != text)) return Edit.Stale
+                connection.commitText(replacement, 1)
             }
-            // A batch groups editor notifications. The app can still change its own text
-            // while Android delivers the selection request, so check the selected occurrence again.
-            val selected = Snapshot.read(connection)
-            if (selected == null || selected.offset != snapshot.offset || selected.content != snapshot.content ||
-                selected.selectionStart != start || selected.selectionEnd != end ||
-                (start != end && connection.getSelectedText(0)?.toString() != text)) return null
-            connection.commitText(replacement, 1)
         } finally {
             connection.endBatchEdit()
         }
-        if (!accepted) return null
         val expected = snapshot.content.replaceRange(start, end, replacement)
         val current = Snapshot.read(connection)
         val after = current?.takeIf { it.offset == snapshot.offset && it.content == expected }
-        return Applied(after?.let { GariTarget(it, start, start + replacement.length) })
+        return if (after == null) Edit.Unconfirmed else Edit.Applied(GariTarget(after, start, start + replacement.length))
     }
 
     private data class Snapshot(val offset: Int, val content: String, val selectionStart: Int, val selectionEnd: Int) {

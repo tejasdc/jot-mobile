@@ -139,12 +139,12 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
             includeFontPadding = false; setLineSpacing(0f, 0.85f)
             setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_DIP)
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), 0, dp(4), 0); isFocusable = true
-            setOnClickListener { notice?.let { notice = null; update(); it.tap() } }
+            setOnClickListener { notice?.let { notice(null); it.tap() } }
         }
         noticeClose.apply {
             isFocusable = true
             addView(icon(R.drawable.ic_cancel), LayoutParams(dp(16), dp(16), Gravity.CENTER))
-            setOnClickListener { notice?.let { notice = null; update(); it.dismiss() } }
+            setOnClickListener { notice?.let { notice(null); it.dismiss() } }
         }
         noticeRow.addView(noticeText, LinearLayout.LayoutParams(0, -1, 1f))
         noticeRow.addView(noticeClose, LinearLayout.LayoutParams(dp(40), -1))
@@ -332,7 +332,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     fun suggestions(slots: List<Suggestion?>) {
         // Typing or swiping started: the suggestions (a swipe's word so far) matter more than the notice, which comes
         // back in the next field.
-        if (slots.any { it?.kind == Suggestion.Kind.Typed } || ime.engine.swiping) notice = null
+        if (notice != null && (slots.any { it?.kind == Suggestion.Kind.Typed } || ime.engine.swiping)) notice(null)
         val shown = List(Suggestion.SLOTS) { slots.getOrNull(it) }
         offered = Array(Suggestion.SLOTS) { shown[it]?.text }
         var chip = -1

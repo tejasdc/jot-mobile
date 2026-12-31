@@ -39,7 +39,7 @@ internal object SpokenCleanup {
     private val protect = ("not no never none nothing nobody nowhere neither nor cannot cant dont doesnt didnt " +
         "wont wouldnt shouldnt couldnt isnt arent wasnt werent hasnt havent hadnt mustnt neednt aint " +
         "nicht kein keine nunca ikke aldri").split(' ').toSet()
-    private fun negation(word: String) = bare(word).replace('’', '\'').let { it in protect || it.endsWith("n't") }
+    internal fun negation(word: String) = bare(word).replace('’', '\'').let { it in protect || it.endsWith("n't") }
     private fun capitalized(word: String) =
         if (word.first().isLowerCase() && word.drop(1).none(Char::isUpperCase)) word.replaceFirstChar { it.uppercase() } else word
 

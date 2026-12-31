@@ -114,7 +114,7 @@ internal class DictationTimes(val place: DictationPlace, val recordedMs: Long, v
 /** Held in memory only, so it goes when Hex's process ends; Home and the keyboard share the process. */
 internal val lastDictation = MutableStateFlow<DictationTimes?>(null)
 
-internal class SpeechEdit(val original: String, val apply: (String) -> String)
+internal class SpeechEdit(val original: String?, val apply: ((String) -> String)?, val undo: () -> String)
 
 // The IME calls start/finish/cancel on the main thread. One worker records, another transcribes,
 // so a dictation can start while the one before is still transcribing (as desktop Hex queues
@@ -130,7 +130,7 @@ internal class MicCapture(
     /** The text, what was heard, the options it was written with and the field number [start] was given. */
     private val insert: (String, String, SpeechOptions, Int) -> Unit,
 ) {
-    private class Ticket(val options: SpeechOptions, val field: Int, val edit: SpeechEdit?) {
+    private class Ticket(val options: SpeechOptions, val field: Int, @Volatile var edit: SpeechEdit?) {
         val job = jobs.incrementAndGet()
         @Volatile var finish = false
         @Volatile var cancelled = false
@@ -227,8 +227,8 @@ internal class MicCapture(
     /** The keyboard's field went away: a recording stops as with ✓ and is still transcribed, and nothing of it is shown
      * in the next field; [insert] gets each text with its old field number, so the keyboard keeps it rather than type it. */
     fun leave() {
-        queue.forEach { it.left = true }
-        active?.let { it.left = true; finish() }
+        queue.forEach { it.left = true; it.edit = null; it.editorAction = null }
+        active?.let { it.left = true; it.edit = null; finish() }
     }
 
     /** Nothing recording or transcribing goes in: Next keyboard, Home or the Quick Settings sheet closing. A decode in progress stops too, or the next dictation's load and decode would wait for it. */
@@ -348,11 +348,11 @@ internal class MicCapture(
                     ticket.edit?.original,
                 )
                 val message = written.warning ?: if (written.changed) "Spoken edit applied" else dictationNote(note, heard.note)
-                val edit = ticket.edit
-                if (written.instructionOnly) {
-                    val action: (() -> String)? = if (edit != null && written.changed && written.warning == null) {
-                        { edit.apply(written.editedText) }
-                    } else null
+                if (written.undoPrevious) {
+                    complete(ticket, "No recent edit to undo.", editorAction = ticket.edit?.undo)
+                } else if (written.instructionOnly) {
+                    val action = ticket.edit?.apply?.takeIf { written.changed && written.warning == null }
+                        ?.let { apply -> { apply(written.editedText) } }
                     complete(ticket, message ?: "No edit applied", editorAction = action)
                 } else if (written.editedText.isBlank()) {
                     complete(ticket, message ?: "No speech heard")

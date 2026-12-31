@@ -127,6 +127,10 @@ class HexKeyboard : InputMethodService() {
     // Android's personal dictionary is read off the main thread, and again whenever it changes.
     private val words = Executors.newSingleThreadExecutor { Thread(it, "Hex personal words") }
     private val vocabularyWorker = Executors.newSingleThreadExecutor { Thread(it, "Gari vocabulary") }
+    private val vocabulary by lazy { GariVocabularySync(applicationContext) }
+    private val vocabularyChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == GariVocabularySync.SNAPSHOT) engine.personalWordsChanged(clearImmediately = true)
+    }
     private val dictionaryChanged = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             engine.personalWordsChanged()
@@ -140,7 +144,7 @@ class HexKeyboard : InputMethodService() {
             { SpatialDecoder(TypingModel.asset(assets, it)) },
             readPersonal = {
                 val imported = if (feedback.importedWords) ImportedWords.read(this) else emptyList()
-                val shared = GariVocabularySync(this).current()?.entries.orEmpty().map { entry -> entry.term }
+                val shared = vocabulary.current()?.entries.orEmpty().map { entry -> entry.term }
                 PersonalWords.read(contentResolver, it, imported + shared)
             },
             background = words,
@@ -234,6 +238,7 @@ class HexKeyboard : InputMethodService() {
         setTheme(R.style.HexIme)
         super.onCreate()
         getSharedPreferences("typing", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(typingChanged)
+        vocabulary.listen(vocabularyChanged)
         contentResolver.registerContentObserver(UserDictionary.Words.CONTENT_URI, true, dictionaryChanged)
         capture = MicCapture(applicationContext, LocalSpeech(applicationContext), DictationPlace.Keyboard, update = ::showStatus, meter = ::showLevel,
             insert = ::commitSpeech)
@@ -262,6 +267,7 @@ class HexKeyboard : InputMethodService() {
 
     /** The bar for the voice subtype with the lab on, or the collapsed bar, else the full keyboard. */
     private fun inputView(): View {
+        clearGariUndo()
         bar?.removeCallbacks(pendingLeave)
         val kind = barKind()
         if (kind != null) {
@@ -328,6 +334,7 @@ class HexKeyboard : InputMethodService() {
     private var typeChanged = false
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        clearGariEditorState()
         typeChanged = restarting && fieldType != attribute.inputType to attribute.imeOptions
         fieldType = attribute.inputType to attribute.imeOptions
         nextEnglish = null
@@ -340,9 +347,7 @@ class HexKeyboard : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (!engine.secure) vocabularyWorker.execute {
-            if (GariVocabularySync(applicationContext).refreshIfDue()) main.post { engine.personalWordsChanged() }
-        }
+        if (!engine.secure) vocabularyWorker.execute { vocabulary.refreshIfDue() }
         matchNavigationBar()
         expireClips()
         // A subtype or lab change may have arrived while no view existed: it shows the right one.
@@ -590,7 +595,26 @@ class HexKeyboard : InputMethodService() {
         if (!switchToPreviousInputMethod()) getSystemService(InputMethodManager::class.java).showInputMethodPicker()
     }
     private var lastInsertion: Pair<Int, GariTarget>? = null
+    private val expireLastInsertion = Runnable { lastInsertion = null }
     private var speechScope: String? = null
+    private class GariUndo(val field: Int, val target: GariTarget, val original: String, val notice: StripNotice, val id: Long)
+    private var gariUndo: GariUndo? = null
+    private var gariUndoId = 0L
+    private val expireGariUndo = Runnable { clearGariUndo() }
+
+    private fun clearGariUndo() {
+        if (gariUndo != null && view?.shownNotice === gariUndo?.notice) view?.notice(null)
+        gariUndo = null
+        main.removeCallbacks(expireGariUndo)
+    }
+
+    private fun clearGariEditorState() {
+        clearGariUndo()
+        main.removeCallbacks(expireLastInsertion)
+        lastInsertion = null
+        speechScope = null
+        view?.status(SpeechPhase.Idle, "")
+    }
 
     private fun startGariSpeech() {
         val connection = currentInputConnection ?: return
@@ -603,28 +627,49 @@ class HexKeyboard : InputMethodService() {
             prior != null -> getString(R.string.gari_last_dictation, prior.text.lineSequence().first().take(42))
             else -> getString(R.string.gari_dictation)
         }
-        capture.start(preferences.options(nextEnglish), fieldId, target?.let {
-            SpeechEdit(it.text) { replacement -> applyGariEdit(fieldId, it, replacement) }
-        })
+        val undoId = gariUndo?.id
+        capture.start(preferences.options(nextEnglish), fieldId, SpeechEdit(target?.text,
+            target?.let { { replacement -> applyGariEdit(fieldId, it, replacement) } },
+            { undoGariEdit(undoId) }))
     }
 
     private fun applyGariEdit(fieldId: Int, target: GariTarget, replacement: String): String {
-        val connection = currentInputConnection
-        val result = if (connection != null && field.takes(fieldId, true, engine.secure)) {
-            target.replace(connection, replacement)
-        } else null
-        if (result == null) return getString(R.string.gari_edit_stale)
+        val strip = view ?: return getString(R.string.gari_edit_requires_keys)
+        if (!isInputViewShown) return getString(R.string.gari_edit_requires_keys)
+        val connection = currentInputConnection ?: return getString(R.string.gari_edit_stale)
+        if (!field.takes(fieldId, true, engine.secure)) return getString(R.string.gari_edit_stale)
+        clearGariUndo()
         lastInsertion = null
-        result.undo?.let { undo ->
-            val resultLabel = getString(R.string.gari_edit_undo, replacement.lineSequence().firstOrNull().orEmpty().take(30))
-            view?.notice(StripNotice(resultLabel, getString(R.string.keyboard_note_dismiss), tap = {
-                val editor = currentInputConnection
-                val undone = editor != null && field.takes(fieldId, true, engine.secure) &&
-                    undo.replace(editor, target.text) != null
-                showStatus(SpeechPhase.Idle, getString(if (undone) R.string.gari_edit_undone else R.string.gari_undo_stale))
-            }, dismiss = {}))
+        main.removeCallbacks(expireLastInsertion)
+        val result = when (val edit = target.replace(connection, replacement)) {
+            GariTarget.Edit.Stale -> return getString(R.string.gari_edit_stale)
+            GariTarget.Edit.Unconfirmed -> return getString(R.string.gari_edit_unconfirmed)
+            is GariTarget.Edit.Applied -> edit
         }
+        val id = ++gariUndoId
+        val before = target.text.lineSequence().first().take(15)
+        val after = replacement.lineSequence().first().take(15).ifEmpty { getString(R.string.gari_deleted) }
+        val resultLabel = getString(R.string.gari_edit_undo, before, after)
+        val notice = StripNotice(resultLabel, getString(R.string.keyboard_note_dismiss),
+            tap = { showStatus(SpeechPhase.Idle, undoGariEdit(id)) }, dismiss = ::clearGariUndo)
+        gariUndo = GariUndo(fieldId, result.undo, target.text, notice, id)
+        strip.notice(notice)
+        main.postDelayed(expireGariUndo, GARI_UNDO_MS)
         return getString(R.string.gari_edit_applied)
+    }
+
+    private fun undoGariEdit(id: Long?): String {
+        val undo = gariUndo?.takeIf { it.id == id } ?: return getString(R.string.gari_no_edit_to_undo)
+        clearGariUndo()
+        val connection = currentInputConnection ?: return getString(R.string.gari_undo_stale)
+        if (view == null || !isInputViewShown || !field.takes(undo.field, true, engine.secure)) {
+            return getString(R.string.gari_undo_stale)
+        }
+        return getString(when (undo.target.replace(connection, undo.original)) {
+            GariTarget.Edit.Stale -> R.string.gari_undo_stale
+            GariTarget.Edit.Unconfirmed -> R.string.gari_undo_unconfirmed
+            is GariTarget.Edit.Applied -> R.string.gari_edit_undone
+        })
     }
 
     private fun showStatus(phase: SpeechPhase, note: String?) {
@@ -674,9 +719,11 @@ class HexKeyboard : InputMethodService() {
         val signed = if (own) null else Signature.append(text, preferences.signatureText, preferences.signature)
         val inserted = engine.insertDictation(signed ?: text, if (options.translate) "en" else options.spoken.code, signed != null,
             heard, options.learnFixes && preferences.learnFixes && !options.translate)
-        lastInsertion = inserted?.let { actual ->
+        main.removeCallbacks(expireLastInsertion)
+        lastInsertion = inserted?.takeIf { isInputViewShown }?.let { actual ->
             currentInputConnection?.let { GariTarget.insertion(it, actual) }?.let { field.current to it }
         }
+        if (lastInsertion != null) main.postDelayed(expireLastInsertion, KEPT_MS)
     }
 
     /** A dictation whose field went away, held in memory only for [KEPT_MS], never written to disk, the clipboard or a
@@ -727,7 +774,7 @@ class HexKeyboard : InputMethodService() {
      * kept to offer, never typed into another field. Either way the microphone closes now. A kept dictation the strip
      * already offered goes with this showing. */
     private fun leaveEditor(fieldGone: Boolean) {
-        if (fieldGone) lastInsertion = null
+        clearGariEditorState()
         bar?.removeCallbacks(pendingLeave)
         viewing = false; watchClipboard()
         clearInline(); view?.reset(); view?.cancelGestures(); engine.leave(); nextEnglish = null
@@ -769,8 +816,10 @@ class HexKeyboard : InputMethodService() {
         if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN) SpeechModel.releaseSoon()
     }
     override fun onDestroy() {
+        clearGariEditorState()
         dropKept()
         getSharedPreferences("typing", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(typingChanged)
+        vocabulary.unlisten(vocabularyChanged)
         contentResolver.unregisterContentObserver(dictionaryChanged); words.shutdownNow()
         vocabularyWorker.shutdownNow()
         viewing = false; watchClipboard()
@@ -785,6 +834,7 @@ class HexKeyboard : InputMethodService() {
         const val VOICE_NOTE_MS = 1_200L
         /** How long a dictation whose field went away waits, in memory only, to be offered. */
         const val KEPT_MS = 120_000L
+        const val GARI_UNDO_MS = 30_000L
         /** Labs › Keyboard › Learn new words' line gives the strip back after this long. */
         const val LEARNED_NOTICE_MS = 4_000L
     }
