@@ -50,9 +50,10 @@ In a Jot worktree, run `python3 scripts/hex-sync.py merge ios-beta-appstore-<ver
 It rebrands both Hex releases before comparing them. A missing or ambiguous declaration stops
 the merge and names the affected rule. Resolve conflicts by keeping Hex's fixes and Jot's
 features, then stage the resolution and run the printed `finish` command. Ask Tejas
-only about conflicts that change what he gets. Run `bash scripts/linux-check-preflight.sh` before
-`scripts/linux-check.sh`: when the 4.5 GB Swift image is gone and the disk is short it exits 75, and the
-firing stops there, unpushed, to retry the next day, instead of pulling the image onto a full disk.
+only about conflicts that change what he gets. `bash scripts/linux-check.sh` exits 75 (prints `DEFERRED:`) when the Swift image is not cached and the
+disk has no room to download it: that is neither a pass nor a failure. Do not push or ship the merge on it,
+record "deferred: Swift image not cached, server disk below floor", and let the next firing redo the check
+(the validation requirement is unchanged). Run it from a checkout of `origin/jot-on-hex`, never an old worktree.
 Check new screens for Ledger styling and push; the
 [release review](docs/release-review.md) ships it.
 
