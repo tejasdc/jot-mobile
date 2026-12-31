@@ -28,6 +28,8 @@
  "HEXShared/FullKeyboard/ClipboardCardCell.swift": 3,
  "HEXShared/FullKeyboard/ClipboardPanelView.swift": 3,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+Emoji.swift": 2,
+ "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+HostText.swift": 1,
+ "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+LiveWords.swift": 4,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+NeuralLM.swift": 3,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+OwnWords.swift": 4,
  "HEXShared/FullKeyboard/Engine/FullKeyboardEngine+Revert.swift": 4,
@@ -55,6 +57,7 @@
  "HEXShared/TypingLog/TypingLogger.swift": 19,
  "README.md": 1,
  "docs/dictation.md": 1,
+ "docs/keyboard.md": 1,
  "project.yml": 7,
  "scripts/motion-capture.sh": 1
 }

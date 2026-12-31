@@ -201,6 +201,44 @@ extension FullKeyboardEngineTests {
         XCTAssertTrue(journal.current.corrections.isEmpty, "no typing fix: \(journal.current.corrections)")
     }
 
+    func testLiveWordLearningRequiresTheWholeWordToComeFromTheKeys() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let settings = TypingJournalSettings(defaults: defaults)
+        settings.isEnabled = true
+        let journal = TypingJournal(directory: directory, settings: settings)
+        engine.journal = journal
+        let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
+        engine.autocorrect.decoder = TypingDecoder(model: model)
+        engine.setLiveWords(true)
+
+        target.insertText("host ")
+        engine.textDidChange()
+        type("te")
+        var word = try XCTUnwrap(engine.liveWords.word)
+
+        // Use a fixed decoder result so model tuning cannot change the ownership case.
+        let token = word.shown
+        engine.typeLiveEdit((delete: token.count, insert: "the"), before: engine.typingContext)
+        word.typed = "teh"
+        word.shown = "the"
+        engine.liveWords.word = word
+        XCTAssertEqual(engine.ownedContextBefore(engine.typingContext), "the")
+        engine.insert(" ", source: "key")
+        XCTAssertEqual(target.text, "host the ")
+        XCTAssertEqual(journal.current.corrections.map(\.typed), ["teh"])
+        XCTAssertEqual(journal.current.corrections.map(\.final), ["the"])
+
+        target.insertText("the")
+        engine.textDidChange()
+        // Even a stale live-word result matching the new host text is ineligible.
+        engine.liveWords.word = word
+        engine.insert(" ", source: "key")
+        XCTAssertEqual(target.text, "host the the ")
+        XCTAssertEqual(journal.current.corrections.count, 1)
+    }
+
     func testAPickedSuggestionMidSentenceTypesNoSecondSpace() {
         typeOverBrown()
         type("blac")

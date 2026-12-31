@@ -61,6 +61,8 @@ extension FullKeyboardEngine {
         liveWords.word = nil
         guard source == "key", !liveWords.isPaused, allowsLiveWords, let left = typingLMLeftContext(before: before ?? "") else { return nil }
         let token = AutocorrectEngine.currentToken(in: before) ?? ""
+        // A matching number of taps alone does not prove they belong to this field's word.
+        guard token.isEmpty || ownsWord(token, before: before) else { return nil }
         let taps = tokenTaps.compactMap { $0 }
         guard taps.count == tokenTaps.count, taps.count == token.count + 1, let tap = taps.last else { return nil }
         let neural = autocorrect.typingLMReadsField ? autocorrect.typingLM?.snapshot(leftContext: left)?.words : nil
@@ -87,6 +89,7 @@ extension FullKeyboardEngine {
     /// Types a letter that changed the letters before it (`liveEdit`).
     func typeLiveEdit(_ edit: (delete: Int, insert: String), before: String?) {
         let prefix = String((before ?? "").dropLast(edit.delete))
+        noteLiveWordEdit(edit, before: before)
         rememberTypingContext(before: prefix, inserted: edit.insert, replacing: before)
         withOwnEdit {
             for _ in 0..<edit.delete { target.deleteBackward() }
@@ -110,7 +113,9 @@ extension FullKeyboardEngine {
 
     /// The word being finished as `token`, when what it shows isn't what the keys typed.
     func changedLiveWord(_ token: String?) -> LiveWord? {
-        liveWords.word.flatMap { $0.isChanged && $0.shown == token ? $0 : nil }
+        guard let word = liveWords.word, word.isChanged, word.shown == token,
+              ownsLiveWord(word.shown) else { return nil }
+        return word
     }
 
     /// What space puts in place of `word`: the likeliest whole word its taps read as, with what
@@ -135,7 +140,7 @@ extension FullKeyboardEngine {
         learning?.record(.autocorrected, typed: word.typed, final: word.shown, language: language.rawValue)
         recordCorrection(original: word.typed, corrected: word.shown, ending: ending, changes: [
             .init(from: word.typed, to: word.shown, language: language),
-        ])
+        ], isOwned: true)
     }
 
     // MARK: - Taking it back

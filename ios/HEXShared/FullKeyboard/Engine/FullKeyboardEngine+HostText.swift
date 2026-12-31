@@ -243,6 +243,8 @@ extension FullKeyboardEngine {
     /// Clears shadow state when moving the cursor or handing control to an external path.
     func forgetTypingContext() {
         hostShadow = nil
+        liveWords.word = nil
+        liveWords.isPaused = false
     }
 
     /// Marks `hostShadow` settled once the host catches up, keeping it so duplicate UIKit

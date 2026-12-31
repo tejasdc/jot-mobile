@@ -634,6 +634,9 @@ of at space (`FullKeyboardEngine+LiveWords`, `LiveWordDecoder`).
   letters, where the field turns autocorrection off, in secure fields, and with VoiceOver on.
 - **A changed letter is one edit:** what differs is deleted and the new letters go in. A host
   that reports the field late may show any step of it, which `HostShadowText.earlier` knows.
+- **Learning in Gari:** the whole word must come from Gari's keys. Live corrections keep
+  that proof through each rewrite, so Gari can learn from your own typing when you finish
+  the word or take the correction back. Existing text in the field supplies no such proof.
 - **Typing logs:** `docs/typing-logs.md`'s `insert`, and `liveWords` in `session_start.settings`.
 
 Measured with `TypingGateReplayTests` (`HEX_TYPING_GATE_LIVE=1`, Smart context autocorrect on),
