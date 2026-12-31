@@ -25,7 +25,8 @@ internal object GariWriting {
     )
     private val resume = Regex("""(?iu)\bback\s+to\s+text\b""")
     private val sentenceEnd = Regex("""[.!?…]+(?=\s|$)""")
-    private val packedBoundary = Regex("""(?<=[\p{Ll}\p{N}])(?=\p{Lu})""")
+    private val packedBoundary = Regex("""(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})""")
+    private val packedProseStart = Regex("""I['’](?:m|ll|ve|d)""", RegexOption.IGNORE_CASE)
     private val replace = Regex("""(?iu)^replace (.+?) with (.+)$""")
     private val undo = setOf("undo", "undo that", "keep the original", "keep original", "put it back")
     private val rewriteTokens = Regex("""\d[\d.,:/-]*\b|[\p{L}]+(?:['’][\p{L}]+)*""")
@@ -99,8 +100,11 @@ internal object GariWriting {
             val prose = text.substring(offset, mark?.range?.first ?: text.length).trim()
             if (prose.isNotEmpty()) add(Part.Prose(prose))
             if (mark == null) break
-            val start = mark.range.last + 1
-            val next = marker.find(text, start)?.range?.first ?: text.length
+            val afterMark = mark.range.last + 1
+            val next = marker.find(text, afterMark)?.range?.first ?: text.length
+            var start = afterMark
+            // Recognizers sometimes punctuate the spoken marker itself before the instruction.
+            while (start < next && text[start] in " \t,.:;-") start++
             val sentence = sentenceEnd.find(text, start)?.takeIf { it.range.first < next }
             val endOfInstruction = sentence?.range?.first ?: next
             val boundary = resume.find(text, start)?.takeIf {
@@ -109,8 +113,15 @@ internal object GariWriting {
             }
             val end = minOf(endOfInstruction, boundary?.range?.first ?: next)
             val instruction = text.substring(start, end).trim(::separator)
-            val packed = mark.value == "#" && text.getOrNull(start)?.isWhitespace() == false
-            if (instruction.isNotEmpty()) add(Part.Edit(if (packed) packedBoundary.replace(instruction, " ") else instruction))
+            val packed = mark.value == "#" && start == afterMark
+            val words = if (packed) packedBoundary.split(instruction) else listOf(instruction)
+            val tail = if (packed) words.indices.drop(2).firstOrNull { packedProseStart.matches(words[it]) } else null
+            add(Part.Edit(words.take(tail ?: words.size).joinToString(" ")))
+            if (tail != null) {
+                val remaining = words.drop(tail + 1).joinToString(" ") { it.lowercase(Locale.ROOT) }
+                val punctuation = sentence?.value.orEmpty()
+                add(Part.Prose(join(words[tail], remaining) + punctuation))
+            }
             offset = boundary?.range?.last?.plus(1) ?: sentence?.range?.last?.plus(1) ?: next
             while (offset < next && separator(text[offset])) offset++
         }

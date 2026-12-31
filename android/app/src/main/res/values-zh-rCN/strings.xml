@@ -7,7 +7,7 @@
     <string name="setup_on_device" formatted="false">100% 设备端处理</string>
     <string name="setup_welcome_title">在任何应用中，\n用说话代替打字。</string>
     <string name="setup_microphone">麦克风</string>
-    <string name="setup_microphone_note">只在你按住 Gari 键时使用</string>
+    <string name="setup_microphone_note">按住听写键，松开即结束。也可以点按听写，再点按完成。仅语音模式打开时会自动开始录音。点按 × 取消免手持录音。</string>
     <string name="setup_microphone_blocked">在“设置”中：权限 › 麦克风</string>
     <string name="setup_keyboard">Gari 键盘</string>
     <string name="setup_keyboard_chosen">当前键盘</string>

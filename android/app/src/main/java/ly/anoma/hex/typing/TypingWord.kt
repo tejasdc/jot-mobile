@@ -254,6 +254,12 @@ internal class TypingWord(val decoder: SpatialDecoder, val spatial: Boolean) {
         if (taps.size == token.length) { taps.removeAt(taps.lastIndex); drawn.removeAt(drawn.lastIndex) }
         token = token.dropLast(1); decision = null
     }
+
+    fun personalWordsChanged() {
+        decision = null
+        pending = null
+        finished = null
+    }
     private fun decision() = decision ?: guarded(decoder.decide(lookup(token.lowercase()), taps, previous, suggestSwearWords))
         .also { decision = it }
     // Adaptive touch's centres rank the readings, but space corrects a word only when the drawn centres would correct it

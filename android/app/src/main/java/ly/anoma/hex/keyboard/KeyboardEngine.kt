@@ -7,6 +7,7 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import java.util.concurrent.Executor
+import ly.anoma.hex.gari.GariTarget
 import ly.anoma.hex.speech.DictationEdit
 import ly.anoma.hex.speech.DictationEdits
 import ly.anoma.hex.speech.DictationText
@@ -153,10 +154,8 @@ internal class KeyboardEngine(
     private var heldAnchor: String? = null
     var secure = true
         private set
-    // Undo dictation, as iPhone Hex's: the dictation just inserted and the text after it then, offered
-    // back until the next edit, 12 s, or the cursor leaving its end, so the chip never does nothing.
-    private data class Dictated(val text: String, val after: String)
-    private var dictated: Dictated? = null
+    // A verified insertion is offered until the next edit, expiry, or a cursor change.
+    private var dictated: GariTarget.Insertion? = null
     private val dropDictation = Runnable { offerUndo(null) }
     private val continuation = DictationContinuation()
     // Labs › Learn from my fixes: the dictation just inserted, followed by anchors until it settles (60 s, a new
@@ -207,7 +206,7 @@ internal class KeyboardEngine(
     fun updateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int) {
         tracker.observe()
         selStart = newSelStart; selEnd = newSelEnd
-        dictated?.let { if (!undoable(it)) offerUndo(null) }
+        dictated?.let { if (!target.stillMatches(it)) offerUndo(null) }
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
             if (expectedCaret >= 0 && (newSelStart != expectedCaret || newSelEnd != expectedCaret)) {
                 // Editors may coalesce selection notifications. Compare the actual surrounding text
@@ -282,6 +281,7 @@ internal class KeyboardEngine(
             cancelSwipe()
             forgetSwipe()
             retries.forget()
+            word?.personalWordsChanged()
             showSuggestions(word)
         }
     }
@@ -293,7 +293,10 @@ internal class KeyboardEngine(
             main.post {
                 if (generation == personalWordsGeneration) {
                     decoder.personal = personal
-                    if (word?.decoder === decoder && !swiping && swiped == null && takenBack == null) showSuggestions(word)
+                    if (word?.decoder === decoder) {
+                        word?.personalWordsChanged()
+                        if (!swiping && swiped == null && takenBack == null) showSuggestions(word)
+                    }
                 }
             }
         }
@@ -909,7 +912,7 @@ internal class KeyboardEngine(
      * signature while the signed text is still right before the cursor, so it is never lowercased or
      * spaced onto the signature line. */
     fun insertDictation(text: String, language: String?, signature: Boolean = false, heard: String? = null,
-                        learn: Boolean = false): String? {
+                        learn: Boolean = false, expected: GariTarget? = null): GariTarget? {
         if (!target.connected) return null
         val before = if (secure) null else target.before(maxOf(64, continuation.reach))
         // The lab's anchors; off, the single character spacing has always read.
@@ -933,16 +936,17 @@ internal class KeyboardEngine(
         val result = if (smartQuotesHere()) SmartQuotes.text(spaced, before?.lastOrNull()) else spaced
         // The dictation before is judged against the field as it is now, never the one this call is about to add.
         tracker.settle()
-        if (result.isNotEmpty() && target.commit(result)) {
+        if (result.isNotEmpty()) {
+            val inserted = target.commitDictation(result, expected) ?: return null
             adaptive?.forget()
             continuation.record(if (signature) result else null)
-            if (!secure) offerUndo(Dictated(result, target.after(16).orEmpty()))
+            if (!secure) offerUndo(inserted)
             val words = DictationText.words(result).size
             // A signed dictation carries a line Hex added, not just what was said: it is never tracked.
             if (learn && !signature && heard != null && !secure && wordField && !keyEventEditor && learnsTyping &&
                 words in 1..DictationEdits.maxWords) tracker.inserted(heard, result, before, after)
             scheduleDictationCheck()
-            return result
+            return inserted.target
         }
         return null
     }
@@ -985,21 +989,18 @@ internal class KeyboardEngine(
         return true
     }
 
-    /** Undo dictation: the last dictation goes, if it is still right before the cursor with nothing selected. */
-    fun undoDictation() {
-        val d = dictated ?: return
+    /** Restore the range a verified dictation replaced, while the editor still matches the receipt. */
+    fun undoDictation(): GariTarget.Edit {
+        val d = dictated ?: return GariTarget.Edit.Stale
         offerUndo(null)
-        if (undoable(d) && replace(d.text, "")) {
+        val result = if (secure) GariTarget.Edit.Stale else target.undoDictation(d)
+        if (result is GariTarget.Edit.Applied) {
             tracker.undone()
             resetTyping(); clearSpaces(); showPredictions(before())
         }
+        return result
     }
-    private fun undoable(d: Dictated): Boolean {
-        if (secure || !target.connected || target.selected()?.isNotEmpty() == true || !endsWith(d.text)) return false
-        val after = target.after(d.after.length).orEmpty()
-        return after.startsWith(d.after) || d.after.startsWith(after)
-    }
-    private fun offerUndo(next: Dictated?) {
+    private fun offerUndo(next: GariTarget.Insertion?) {
         main.removeCallbacks(dropDictation)
         val shown = dictated != null
         dictated = next

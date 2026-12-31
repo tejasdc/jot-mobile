@@ -19,6 +19,8 @@ internal class GariTarget private constructor(
         data class Applied(val undo: GariTarget) : Edit
     }
 
+    data class Insertion(val target: GariTarget, val replaced: String)
+
     fun replace(connection: InputConnection, replacement: String): Edit {
         connection.beginBatchEdit()
         try {
@@ -60,6 +62,12 @@ internal class GariTarget private constructor(
     }
 
     companion object {
+        fun cursor(connection: InputConnection): GariTarget? {
+            val snapshot = Snapshot.read(connection) ?: return null
+            val caret = snapshot.selectionStart
+            return GariTarget(snapshot, caret, caret).takeIf { caret == snapshot.selectionEnd }
+        }
+
         fun selection(connection: InputConnection): GariTarget? {
             val snapshot = Snapshot.read(connection) ?: return null
             val start = minOf(snapshot.selectionStart, snapshot.selectionEnd)
@@ -69,13 +77,22 @@ internal class GariTarget private constructor(
             return target.takeIf { connection.getSelectedText(0)?.toString() == it.text }
         }
 
-        /** The editor must still contain the exact recorded insertion at the cursor. */
-        fun insertion(connection: InputConnection, inserted: String): GariTarget? {
-            val snapshot = Snapshot.read(connection) ?: return null
-            val end = snapshot.selectionEnd
-            val start = end - inserted.length
-            if (snapshot.selectionStart != end || start < 0 || inserted.isBlank()) return null
-            return GariTarget(snapshot, start, end).takeIf { it.text == inserted }
+        /** Ordinary typing still works in editors that cannot provide a full snapshot.
+         * Only a confirmed change can become an edit target or be undone. */
+        fun commitInsertion(connection: InputConnection, text: String, expected: GariTarget?): Insertion? {
+            val before = expected ?: run {
+                val snapshot = Snapshot.read(connection)
+                if (snapshot == null) {
+                    connection.commitText(text, 1)
+                    return null
+                }
+                val start = minOf(snapshot.selectionStart, snapshot.selectionEnd)
+                val end = maxOf(snapshot.selectionStart, snapshot.selectionEnd)
+                GariTarget(snapshot, start, end)
+            }
+            val result = before.replace(connection, text) as? Edit.Applied ?: return null
+            if (before.text == text) return null
+            return Insertion(result.undo, before.text)
         }
     }
 }

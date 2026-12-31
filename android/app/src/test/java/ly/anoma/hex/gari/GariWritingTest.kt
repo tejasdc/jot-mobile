@@ -62,10 +62,34 @@ class GariWritingTest {
         assertNotNull(mixed.warning)
     }
 
+    @Test fun punctuationAfterTheSpokenMarkerDoesNotTurnACommandIntoProse() {
+        val result = dictate("Hashtag. Make it uppercase.", "Meet at noon.")
+        assertTrue(result.instructionOnly)
+        assertEquals("MEET AT NOON.", result.editedText)
+    }
+
+    @Test fun wordsPackedAfterACommandAreBoundedAsProse() {
+        val unsafe = dictate("#ReplaceTuesdayWithThursdayI'mStayingHome.", "Tuesday")
+        assertTrue(unsafe.instructionOnly)
+        assertEquals("", unsafe.editedText)
+        assertNotNull(unsafe.warning)
+        val drafted = dictate("I leave Tuesday. #ReplaceTuesdayWithThursdayI'mStayingHome.")
+        assertEquals("I leave Thursday. I'm staying home.", drafted.editedText)
+    }
+
     @Test fun bothApostropheFormsProtectNegativeContractions() {
         for (original in listOf("I can't attend.", "I can’t attend.")) {
             val result = GariWriting.process(original, GariWriting.Style.MY_STYLE,
                 formatProse = { it }, writer = { _, _ -> "I can attend." })
+            assertEquals(original, result.editedText)
+            assertNotNull(result.warning)
+        }
+    }
+
+    @Test fun negativeDoubleContractionsCannotBecomePositive() {
+        for (original in listOf("I shouldn't've agreed.", "I shouldn’t’ve agreed.")) {
+            val result = GariWriting.process(original, GariWriting.Style.MY_STYLE,
+                formatProse = { it }, writer = { _, _ -> "I should’ve agreed." })
             assertEquals(original, result.editedText)
             assertNotNull(result.warning)
         }

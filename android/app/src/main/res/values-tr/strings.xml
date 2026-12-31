@@ -7,7 +7,7 @@
     <string name="setup_on_device" formatted="false">%100 cihazda</string>
     <string name="setup_welcome_title">Her uygulamada\nyazmak yerine konuşun.</string>
     <string name="setup_microphone">Mikrofon</string>
-    <string name="setup_microphone_note">Yalnızca Gari tuşunu basılı tuttuğunuzda</string>
+    <string name="setup_microphone_note">Dikte düğmesini basılı tutup bırakın veya Dikte’ye, ardından Bitir’e dokunun. Yalnızca ses modu açılınca kayıt başlar. Kaydı iptal etmek için × simgesine dokunun.</string>
     <string name="setup_microphone_blocked">Ayarlar\'da: İzinler › Mikrofon</string>
     <string name="setup_keyboard">Gari klavyesi</string>
     <string name="setup_keyboard_chosen">Geçerli klavye</string>
@@ -31,7 +31,7 @@
     <string name="setup_try_detail">Gari tuşunu basılı tutun, birkaç kelime söyleyin, sonra bırakın.</string>
     <string name="setup_try_hint">Söyledikleriniz burada görünür</string>
     <string name="setup_try_model_loading">Konuşma modeli %%%1$d. Bitene kadar Gari daha küçük yerleşik modeli kullanır.</string>
-    <string name="setup_try_done">İşte Hex. Herhangi bir uygulamada Gari tuşunu basılı tutun.</string>
+    <string name="setup_try_done">İşte Gari. Yazı yazdığınız her yerde Dikte’yi kullanın.</string>
     <string name="setup_try_built_in">Bu deneme daha küçük yerleşik modeli kullandı.</string>
     <string name="setup_try_built_in_loading">Bu deneme daha küçük yerleşik modeli kullandı. Tam modelin %%%1$d kadarı indirildi.</string>
     <string name="setup_try_built_in_ready">Bu deneme daha küçük yerleşik modeli kullandı. Tam model hazır, bir kez daha deneyin.</string>

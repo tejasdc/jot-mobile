@@ -628,9 +628,18 @@ class HexKeyboard : InputMethodService() {
             else -> getString(R.string.gari_dictation)
         }
         val undoId = gariUndo?.id
+        val cursor = if (selection == null) GariTarget.cursor(connection) else null
         capture.start(preferences.options(nextEnglish), fieldId, SpeechEdit(target?.text,
             target?.let { { replacement -> applyGariEdit(fieldId, it, replacement) } },
-            { undoGariEdit(undoId) }))
+            { undoGariEdit(undoId) },
+            cursor?.let { at -> { text, heard, options, note -> applyGariDraft(fieldId, at, text, heard, options, note) } }))
+    }
+
+    private fun applyGariDraft(fieldId: Int, at: GariTarget, text: String, heard: String, options: SpeechOptions, note: String?): String {
+        val connection = currentInputConnection ?: return getString(R.string.gari_edit_stale)
+        if (!field.takes(fieldId, true, engine.secure) || !at.matches(connection)) return getString(R.string.gari_edit_stale)
+        return if (insertSpoken(text, heard, options, at)) note ?: getString(R.string.gari_edit_applied)
+        else getString(R.string.gari_edit_unconfirmed)
     }
 
     private fun applyGariEdit(fieldId: Int, target: GariTarget, replacement: String): String {
@@ -712,18 +721,28 @@ class HexKeyboard : InputMethodService() {
         else keep(text, heard, options, field.appOf(spokenIn))
         leaveVoiceOnly()
     }
-    private fun insertSpoken(text: String, heard: String, options: SpeechOptions) {
+    private fun insertSpoken(text: String, heard: String, options: SpeechOptions, expected: GariTarget? = null): Boolean {
         // Read now, so a toggle or text changed while it transcribed applies to this dictation. Hex's own
         // fields, such as Settings' practice box, never get the signature.
         val own = currentInputEditorInfo?.packageName == packageName
         val signed = if (own) null else Signature.append(text, preferences.signatureText, preferences.signature)
         val inserted = engine.insertDictation(signed ?: text, if (options.translate) "en" else options.spoken.code, signed != null,
-            heard, options.learnFixes && preferences.learnFixes && !options.translate)
+            heard, options.learnFixes && preferences.learnFixes && !options.translate, expected)
         main.removeCallbacks(expireLastInsertion)
-        lastInsertion = inserted?.takeIf { isInputViewShown }?.let { actual ->
-            currentInputConnection?.let { GariTarget.insertion(it, actual) }?.let { field.current to it }
-        }
+        lastInsertion = inserted?.takeIf { isInputViewShown }?.let { field.current to it }
         if (lastInsertion != null) main.postDelayed(expireLastInsertion, KEPT_MS)
+        return inserted != null
+    }
+
+    internal fun undoInsertion() {
+        lastInsertion = null
+        main.removeCallbacks(expireLastInsertion)
+        val message = when (engine.undoDictation()) {
+            GariTarget.Edit.Stale -> R.string.gari_undo_stale
+            GariTarget.Edit.Unconfirmed -> R.string.gari_undo_unconfirmed
+            is GariTarget.Edit.Applied -> return
+        }
+        showStatus(SpeechPhase.Idle, getString(message))
     }
 
     /** A dictation whose field went away, held in memory only for [KEPT_MS], never written to disk, the clipboard or a

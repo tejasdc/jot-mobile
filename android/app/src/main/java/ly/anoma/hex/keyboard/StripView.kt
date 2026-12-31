@@ -191,7 +191,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
                 setCompoundDrawablesRelativeWithIntrinsicBounds(context.getDrawable(R.drawable.ic_undo)?.mutate()?.apply {
                     setTint(ink); setBounds(0, 0, dp(16), dp(16))
                 }, null, null, null)
-                setOnClickListener { ime.engine.undoDictation() }
+                setOnClickListener { ime.undoInsertion() }
             }
             addView(undoChip, LayoutParams(LayoutParams.WRAP_CONTENT, dp(30), Gravity.CENTER))
             visibility = GONE

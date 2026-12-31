@@ -114,7 +114,12 @@ internal class DictationTimes(val place: DictationPlace, val recordedMs: Long, v
 /** Held in memory only, so it goes when Hex's process ends; Home and the keyboard share the process. */
 internal val lastDictation = MutableStateFlow<DictationTimes?>(null)
 
-internal class SpeechEdit(val original: String?, val apply: ((String) -> String)?, val undo: () -> String)
+internal class SpeechEdit(
+    val original: String?,
+    val apply: ((String) -> String)?,
+    val undo: () -> String,
+    val draft: ((String, String, SpeechOptions, String?) -> String)?,
+)
 
 // The IME calls start/finish/cancel on the main thread. One worker records, another transcribes,
 // so a dictation can start while the one before is still transcribing (as desktop Hex queues
@@ -336,7 +341,8 @@ internal class MicCapture(
                     return@execute
                 }
                 val myStyle = options.style == Style.MyStyle
-                val writer = if ((myStyle || GariWriting.hasInstruction(raw)) && raw.isNotBlank()) {
+                val marked = GariWriting.hasInstruction(raw)
+                val writer = if ((myStyle || marked) && raw.isNotBlank()) {
                     try { GariLocalWriter(context.applicationContext) } catch (_: LinkageError) { null }
                 } else null
                 val written = GariWriting.process(
@@ -356,6 +362,9 @@ internal class MicCapture(
                     complete(ticket, message ?: "No edit applied", editorAction = action)
                 } else if (written.editedText.isBlank()) {
                     complete(ticket, message ?: "No speech heard")
+                } else if (marked && place == DictationPlace.Keyboard) {
+                    val action = ticket.edit?.draft?.let { draft -> { draft(written.editedText, raw, options, message) } }
+                    complete(ticket, "Say the edit and the new text separately.", editorAction = action)
                 } else {
                     complete(ticket, message, written.editedText, raw, options)
                 }
