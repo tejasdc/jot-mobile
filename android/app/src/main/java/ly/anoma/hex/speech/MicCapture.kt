@@ -336,7 +336,6 @@ internal class MicCapture(
                     return@execute
                 }
                 val myStyle = options.style == Style.MyStyle
-                val formatStarted = SystemClock.elapsedRealtime()
                 val writer = if ((myStyle || GariWriting.hasInstruction(raw)) && raw.isNotBlank()) {
                     try { GariLocalWriter(context.applicationContext) } catch (_: LinkageError) { null }
                 } else null
@@ -348,10 +347,6 @@ internal class MicCapture(
                     writer,
                     ticket.edit?.original,
                 )
-                if (Log.isLoggable("GariTiming", Log.DEBUG)) {
-                    val decodeMs = ticket.spent?.let { (it.endedAt - it.startedAt) / 1_000_000 }
-                    Log.d("GariTiming", "decode_ms=$decodeMs format_ms=${SystemClock.elapsedRealtime() - formatStarted} my_style=$myStyle fallback=${written.warning != null}")
-                }
                 val message = written.warning ?: if (written.changed) "Spoken edit applied" else dictationNote(note, heard.note)
                 val edit = ticket.edit
                 if (written.instructionOnly) {

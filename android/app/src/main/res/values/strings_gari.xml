@@ -11,6 +11,7 @@
     <string name="gari_edit_stale">Text changed. Nothing edited.</string>
     <string name="gari_undo_stale">Text changed. Couldn’t undo.</string>
     <string name="style_my_style">My style</string>
+    <string name="gari_bundled_english">Parakeet runs on this phone. Other languages use Whisper.</string>
     <string name="gari_vocab_title">thnkr.ing vocabulary</string>
     <string name="gari_vocab_connect">Connect vocabulary</string>
     <string name="gari_vocab_disconnect">Disconnect vocabulary</string>

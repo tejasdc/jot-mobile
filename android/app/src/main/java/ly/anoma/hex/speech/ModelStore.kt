@@ -43,7 +43,7 @@ internal interface OfflineScreen
  * an unmetered network ([State.WaitingForWifi]) unless the person chooses mobile data. */
 internal class ModelStore private constructor(private val name: String, private val size: Long, private val hash: String,
                                               private val url: String, private val extension: String,
-                                              internal val wifiFirst: Boolean = false) {
+                                              internal val wifiFirst: Boolean = false, private val bundledAsset: String? = null) {
     companion object {
         /** Whisper small, the default speech model. */
         val small = ModelStore("whisper-small", 190085487L, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
@@ -52,7 +52,7 @@ internal class ModelStore private constructor(private val name: String, private 
         /** Labs › Faster English dictation: NVIDIA's Parakeet TDT-CTC 110M, as transcribe.cpp's authors converted it. */
         val english = ModelStore("parakeet-tdt_ctc-110m", 135373280L, "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
             "https://huggingface.co/handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/1c3f0d5378fdd358905cc410a93ed9e64f52d170/parakeet-tdt_ctc-110m-Q8_0.gguf",
-            "gguf", wifiFirst = true)
+            "gguf", wifiFirst = true, bundledAsset = "parakeet-tdt_ctc-110m-Q8_0.gguf")
     }
 
     enum class Problem { Connection, Server, Space }
@@ -66,7 +66,7 @@ internal class ModelStore private constructor(private val name: String, private 
     }
     private class Failure(val problem: Problem) : Exception()
     private class Deleted : Exception()
-    private val progress = MutableStateFlow<State>(State.Available)
+    private val progress = MutableStateFlow<State>(if (bundledAsset == null) State.Available else State.Ready)
     val state = progress.asStateFlow()
     private var running = false
     private var waiting = false
@@ -89,6 +89,34 @@ internal class ModelStore private constructor(private val name: String, private 
     /** [installed], once its contents match the pinned SHA-256 (hashed the first time in each process, on the caller's
      * thread). A file that doesn't is deleted, so its row offers the download again. */
     fun verified(context: Context) = verifiedIn(context.noBackupFilesDir)
+
+    @Synchronized fun forDecode(context: Context): File? {
+        verified(context)?.let { return it }
+        val asset = bundledAsset ?: return null
+        val directory = context.noBackupFilesDir
+        if (directory.usableSpace <= size) return null
+        return runCatching {
+            val pending = File.createTempFile(name, ".part", directory)
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                context.assets.open(asset).use { input ->
+                    pending.outputStream().use { output ->
+                        pump(input) { buffer, count ->
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                check(pending.length() == size && digest.digest().joinToString("") { "%02x".format(it) } == hash)
+                val file = path(context)
+                check(pending.renameTo(file))
+                checked = file
+                file
+            } finally {
+                pending.delete()
+            }
+        }.getOrNull()
+    }
     internal fun verifiedIn(dir: File): File? {
         val file = installedIn(dir) ?: return null
         if (checked == file) return file
@@ -108,7 +136,7 @@ internal class ModelStore private constructor(private val name: String, private 
         checked = null
         path(app).delete(); part(app).delete()
         forgetMobileData(app)
-        progress.value = State.Available
+        progress.value = if (bundledAsset == null) State.Available else State.Ready
     }
 
     /** The person's choice to download on mobile data, kept until this file is installed or deleted, so a download that
@@ -142,7 +170,7 @@ internal class ModelStore private constructor(private val name: String, private 
     @Synchronized fun refresh(context: Context) {
         val app = context.applicationContext as Application
         if (!watching) { watching = true; app.registerActivityLifecycleCallbacks(foreground) }
-        if (installed(app) != null) progress.value = State.Ready
+        if (bundledAsset != null || installed(app) != null) progress.value = State.Ready
         else if (progress.value == State.Ready) progress.value = State.Available
     }
 
@@ -173,7 +201,7 @@ internal class ModelStore private constructor(private val name: String, private 
 
     @Synchronized fun download(context: Context) {
         val app = context.applicationContext
-        if (installed(app) != null) { progress.value = State.Ready; return }
+        if (bundledAsset != null || installed(app) != null) { progress.value = State.Ready; return }
         if (running) return
         if (!startsNow(mobileDataChosen(app), unmeteredNetwork(app))) {
             waiting = true; progress.value = State.WaitingForWifi; watchNetwork(app); return

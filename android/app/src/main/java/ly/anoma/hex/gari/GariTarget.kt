@@ -4,7 +4,7 @@ import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 
 /** A bounded snapshot of the exact selected occurrence, including the complete editor state around it. */
-internal data class GariTarget private constructor(
+internal class GariTarget private constructor(
     private val snapshot: Snapshot,
     private val start: Int,
     private val end: Int,
@@ -15,11 +15,18 @@ internal data class GariTarget private constructor(
     data class Applied(val undo: GariTarget?)
 
     fun replace(connection: InputConnection, replacement: String): Applied? {
-        if (!matches(connection)) return null
         connection.beginBatchEdit()
         val accepted = try {
-            connection.setSelection(snapshot.offset + start, snapshot.offset + end) &&
-                connection.commitText(replacement, 1)
+            if (!matches(connection) || !connection.setSelection(snapshot.offset + start, snapshot.offset + end)) {
+                return null
+            }
+            // A batch groups editor notifications. The app can still change its own text
+            // while Android delivers the selection request, so check the selected occurrence again.
+            val selected = Snapshot.read(connection)
+            if (selected == null || selected.offset != snapshot.offset || selected.content != snapshot.content ||
+                selected.selectionStart != start || selected.selectionEnd != end ||
+                (start != end && connection.getSelectedText(0)?.toString() != text)) return null
+            connection.commitText(replacement, 1)
         } finally {
             connection.endBatchEdit()
         }

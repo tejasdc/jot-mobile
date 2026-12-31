@@ -472,7 +472,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 val size = ModelStore.english.megabytes
                                                 // Its line says what the download is and what stays as it was, and is never cut off, however
                                 // large the font.
-                                Toggle(stringResource(R.string.fast_english), stringResource(R.string.fast_english_detail, size),
+                                Toggle(stringResource(R.string.fast_english), stringResource(R.string.gari_bundled_english),
                                     fastEnglish, noteLines = Int.MAX_VALUE) {
                                     speech.fastEnglish = it
                                     // Off is the person's choice: Labs › Pick the English model for this phone never turns it
@@ -495,12 +495,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                         is ModelStore.State.Loading -> Entry(stringResource(R.string.fast_english_loading, size, english.percent))
                                         is ModelStore.State.Retry -> Entry(stringResource(fastEnglishProblem(english.problem)),
                                             value = stringResource(R.string.model_try_again), action = { ModelStore.english.download(context) })
-                                        ModelStore.State.Ready -> Entry(stringResource(R.string.fast_english_ready, size),
-                                            value = stringResource(R.string.fast_english_delete),
-                                            action = {
-                                                ModelStore.english.delete(context); speech.fastEnglish = false
-                                                speech.fastEnglishOffByHand = ModelChoice.offByHandWhenFasterEnglishTurned(false, speech.fastEnglishOffByHand)
-                                            })
+                                        ModelStore.State.Ready -> Entry(stringResource(R.string.fast_english_ready, size), value = "")
                                     }
                                 }
                                 Rule()

@@ -286,7 +286,7 @@ internal object SpeechModel {
      * hashed once per process ([ModelStore.verified]): one that is missing or fails goes unused, silently. */
     private fun openEnglish(app: Context): EnglishResult.Unavailable? {
         if (english != 0L) return null
-        val file = ModelStore.english.verified(app) ?: return EnglishResult.Unavailable(Unready.NoFile)
+        val file = ModelStore.english.forDecode(app) ?: return EnglishResult.Unavailable(Unready.NoFile)
         if (handle != 0L && shortOfMemory(app)) return EnglishResult.Unavailable(Unready.LowMemory)
         unload()
         englishUsed = true

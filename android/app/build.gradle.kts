@@ -52,6 +52,12 @@ val prepareWriterModel = prepareModel(
     "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf",
     "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
 )
+val prepareEnglishModel = prepareModel(
+    "prepareEnglishModel",
+    "parakeet-tdt_ctc-110m-Q8_0.gguf",
+    "https://huggingface.co/handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/1c3f0d5378fdd358905cc410a93ed9e64f52d170/parakeet-tdt_ctc-110m-Q8_0.gguf",
+    "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296",
+)
 
 // Labs › Dictation sounds plays desktop Hex's own sound sets, read from the repository rather than copied: the
 // dictation sounds of each set only (none of the onboarding sounds), as assets/sounds/<set>/<sound>.wav.
@@ -149,7 +155,7 @@ val verifyTypingModels by tasks.registering {
     }
 }
 tasks.named("preBuild").configure {
-    dependsOn(prepareSpeechModel, prepareWriterModel, prepareDictationSounds, verifyInter, verifyTypingModels)
+    dependsOn(prepareSpeechModel, prepareEnglishModel, prepareWriterModel, prepareDictationSounds, verifyInter, verifyTypingModels)
 }
 // Every native library the APK ships, Hex's own and AndroidX's prebuilt ones, gets the check Hex's get when they are built
 // (src/main/cpp/check-imports.cmake): no call that starts, replaces or traces a process or loads a shared object, and

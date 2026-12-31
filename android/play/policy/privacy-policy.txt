@@ -7,7 +7,7 @@ Shared vocabulary
 Connecting thnkr.ing vocabulary authorizes Gari to read the personal word list, approved speech replacements and writing profile. It uses a device credential kept in Android Keystore-protected storage and stores the most recent valid vocabulary privately for offline use. The vocabulary request does not include anything you typed or recorded. Disconnect vocabulary deletes the credential and downloaded list from Gari.
 
 Models
-The APK includes the small speech model and the My style writer model. Optional larger speech downloads contact their public model host over HTTPS. That host receives the network information necessary to deliver the file. Gari sends no typed words or recordings to model hosts. Downloads wait for Wi-Fi unless you choose mobile data.
+The APK includes the English and standard speech models and the My style writer model. An optional larger Whisper download contacts the public model host over HTTPS. That host receives the network information necessary to deliver the file. Gari sends no typed words or recordings to model hosts. Downloads wait for Wi-Fi unless you choose mobile data.
 
 Local settings and optional labs
 Gari keeps its settings, models and setup state in private app storage. Optional typing labs can retain word corrections, touch averages and speech timing on the phone. Optional Clipboard history keeps up to 20 copied texts, excluding items Android marks sensitive. Unpinned copies expire after one hour. Disabling Clipboard history clears it. Learn new words can add words to Android’s personal dictionary, which other enabled keyboards may read. Remove those words in Android settings. Gari's other private data is removed when you clear its app storage or uninstall the app.

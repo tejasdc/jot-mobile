@@ -220,7 +220,7 @@ internal class SpeechPreferences(private val context: Context) {
         set(value) { prefs.edit().putString("wordReplacements", WordReplacements.encode(WordReplacements.valid(value))).apply() }
     // Labs › Faster English dictation, off by default: English dictations use the downloaded faster model once it is there.
     var fastEnglish: Boolean
-        get() = prefs.getBoolean("fastEnglish", false)
+        get() = prefs.getBoolean("fastEnglish", true)
         set(value) { prefs.edit().putBoolean("fastEnglish", value).apply() }
     // Faster English dictation turned off by hand (its switch or Delete download): Labs › Pick the English model for this
     // phone never turns it on again. Kept when that lab goes off.

@@ -110,8 +110,8 @@ internal object GariWriting {
             "delete the last sentence", "remove the last sentence" -> deleteLastSentence(text)
             "add a period", "put a period at the end" -> text.trimEnd().trimEnd('.', '!', '?') + "."
             "add a question mark", "put a question mark at the end" -> text.trimEnd().trimEnd('.', '!', '?') + "?"
-            "make it uppercase", "uppercase that" -> text.uppercase(Locale.ROOT)
-            "make it lowercase", "lowercase that" -> text.lowercase(Locale.ROOT)
+            "make it uppercase", "make it upper case", "uppercase that" -> text.uppercase(Locale.ROOT)
+            "make it lowercase", "make it lower case", "lowercase that" -> text.lowercase(Locale.ROOT)
             else -> replaceExact(instruction, text)
         }
     }
