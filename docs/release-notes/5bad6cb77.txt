@@ -1,0 +1,1 @@
+No app change. Gari's Linux check and writer bench now wait (exit 75, deferred) instead of downloading the 4.5 GB Swift image onto a nearly full server disk.
