@@ -89,7 +89,7 @@ class InsertionTest {
         assertEquals("Eh, nos vemos.", styled("Eh, nos vemos.", Style.Verbatim, "es-ES"))
     }
     @Test fun stylesDifferOnOrdinaryShortDictation() {
-        fun all(text: String) = Style.entries.map { styled(text, it) }
+        fun all(text: String) = Style.entries.filterNot { it == Style.MyStyle }.map { styled(text, it) }
         assertEquals(listOf("Sounds good, see you at 5.", "sounds good, see you at 5", "Sounds good, see you at 5",
             "Sounds good, see you at 5."), all("Sounds good, see you at 5."))
         assertEquals(listOf("Buy milk. Call the dentist. Book the flights.", "buy milk. call the dentist. book the flights",

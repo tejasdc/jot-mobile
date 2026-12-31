@@ -1,13 +1,13 @@
 <resources>
     <!-- Klavyenin kendi dizeleri (Türkçe), uygulamanınkilerden ayrı. -->
-    <string name="keyboard_hint_hold">Konuşmak için Hex\'i basılı tutun</string>
+    <string name="keyboard_hint_hold">Konuşmak için Gari\'i basılı tutun</string>
     <string name="keyboard_hint_password">Parola alanlarında dikte kapalı</string>
-    <string name="keyboard_hint_microphone">Hex\'te mikrofona izin verin</string>
+    <string name="keyboard_hint_microphone">Gari\'te mikrofona izin verin</string>
     <string name="voice_only_hint">Yazmak istediğinizi söyleyin</string>
     <string name="voice_only_listening">Dinleniyor…</string>
     <string name="voice_only_unavailable">Dikte burada başlatılamıyor</string>
     <string name="voice_only_back">Klavyenize dönün</string>
-    <string name="voice_bar_hint">Konuşmak için Hex\'e dokunun</string>
+    <string name="voice_bar_hint">Konuşmak için Gari\'e dokunun</string>
     <string name="voice_bar_show_keyboard">Klavyeyi göster</string>
     <string name="voice_bar_kept">Dikte bekliyor. Eklemek için klavyeyi gösterin</string>
     <string name="keyboard_note_microphone">Mikrofon kullanılamıyor. Tekrar deneyin.</string>
@@ -25,7 +25,7 @@
     <string name="keyboard_undo_dictation">Dikteyi geri al</string>
     <string name="keyboard_kept">Dikteyi ekle</string>
     <string name="keyboard_kept_discard">Dikteyi at</string>
-    <string name="keyboard_pane">Hex klavyesi, %1$s</string>
+    <string name="keyboard_pane">Gari klavyesi, %1$s</string>
     <string name="keyboard_shift_on">Shift etkin</string>
     <string name="keyboard_caps_lock_on">Caps Lock etkin</string>
     <string name="keyboard_more_characters">Daha fazla karakter göster</string>
@@ -36,8 +36,8 @@
     <string name="keyboard_keep">Koru: %1$s</string>
     <string name="keyboard_suggest">Öner: %1$s</string>
     <string name="keyboard_suggest_emoji">Emoji öner: %1$s</string>
-    <string name="keyboard_menu">Hex menüsü</string>
-    <string name="keyboard_menu_open">Hex menüsü</string>
+    <string name="keyboard_menu">Gari menüsü</string>
+    <string name="keyboard_menu_open">Gari menüsü</string>
     <string name="keyboard_menu_done">Bitti</string>
     <string name="keyboard_numbers">Rakamlar ve simgeler</string>
     <string name="keyboard_letters">Harfler</string>
@@ -49,7 +49,7 @@
     <string name="keyboard_tool_settings">Klavye ayarları</string>
     <string name="keyboard_tool_undo">Otomatik düzeltmeyi geri al</string>
     <string name="keyboard_next">Sonraki klavye</string>
-    <string name="keyboard_hex">Hex dikte</string>
+    <string name="keyboard_hex">Gari dikte</string>
     <string name="keyboard_space">Boşluk</string>
     <string name="keyboard_period">Nokta</string>
     <string name="keyboard_comma">Virgül</string>

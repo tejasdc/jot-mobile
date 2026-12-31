@@ -13,6 +13,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.sqrt
 import kotlinx.coroutines.flow.MutableStateFlow
+import ly.anoma.hex.gari.GariLocalWriter
+import ly.anoma.hex.gari.GariWriting
 
 internal enum class SpeechPhase { Idle, Opening, Listening, Transcribing }
 
@@ -112,6 +114,8 @@ internal class DictationTimes(val place: DictationPlace, val recordedMs: Long, v
 /** Held in memory only, so it goes when Hex's process ends; Home and the keyboard share the process. */
 internal val lastDictation = MutableStateFlow<DictationTimes?>(null)
 
+internal class SpeechEdit(val original: String, val apply: (String) -> String)
+
 // The IME calls start/finish/cancel on the main thread. One worker records, another transcribes,
 // so a dictation can start while the one before is still transcribing (as desktop Hex queues
 // them); results are inserted in the order they were spoken. Every posted result belongs to its
@@ -126,7 +130,7 @@ internal class MicCapture(
     /** The text, what was heard, the options it was written with and the field number [start] was given. */
     private val insert: (String, String, SpeechOptions, Int) -> Unit,
 ) {
-    private class Ticket(val options: SpeechOptions, val field: Int) {
+    private class Ticket(val options: SpeechOptions, val field: Int, val edit: SpeechEdit?) {
         val job = jobs.incrementAndGet()
         @Volatile var finish = false
         @Volatile var cancelled = false
@@ -134,6 +138,7 @@ internal class MicCapture(
         var left = false
         var done = false
         var note: String? = null
+        var editorAction: (() -> String)? = null
         var text: String? = null
         /** What the model heard, before formatting: Labs › Learn from my fixes follows the raw words. */
         var heard: String? = null
@@ -174,9 +179,9 @@ internal class MicCapture(
     val canStart get() = active == null
 
     /** [field]: the keyboard's number for the field it is spoken in, handed back with the text. */
-    fun start(options: SpeechOptions, field: Int = 0) {
+    fun start(options: SpeechOptions, field: Int = 0, edit: SpeechEdit? = null) {
         if (active != null) return
-        val ticket = Ticket(options, field)
+        val ticket = Ticket(options, field, edit)
         DictationSounds.prepare(context)?.let { ticket.sounds = true; ticket.guardMs = it; ticket.startPending = true }
         active = ticket
         publish(SpeechPhase.Opening)
@@ -190,7 +195,7 @@ internal class MicCapture(
             try {
                 record(ticket)
             } catch (_: SecurityException) {
-                complete(ticket, "Allow the microphone in Hex", failed = true)
+                complete(ticket, "Allow the microphone in Gari", failed = true)
             } catch (_: Exception) {
                 complete(ticket, "Microphone unavailable. Try again.", failed = true)
             }
@@ -256,16 +261,17 @@ internal class MicCapture(
 
     /** A dictation ends: recording stopped with nothing to transcribe, or its text is ready. */
     private fun complete(ticket: Ticket, note: String? = null, text: String? = null, heard: String? = null,
-                         written: SpeechOptions? = null, failed: Boolean = false) = main.post {
+                         written: SpeechOptions? = null, failed: Boolean = false, editorAction: (() -> String)? = null) = main.post {
         if (active === ticket) active = null
         if (ticket.cancelled) { publish(current()); return@post }
         ticket.done = true; ticket.note = note; ticket.text = text; ticket.heard = heard; ticket.written = written
         ticket.failed = failed
+        ticket.editorAction = editorAction
         if (ticket !in queue) queue.addLast(ticket)
         var shown: String? = null
         while (queue.firstOrNull()?.done == true) {
             val next = queue.removeFirst()
-            if (!next.left) shown = next.note ?: shown
+            if (!next.left) shown = next.editorAction?.invoke() ?: next.note ?: shown
             next.text?.let { insert(it, next.heard ?: it, next.written ?: next.options, next.field) }
             sound(next)
             next.spent?.let {
@@ -324,10 +330,39 @@ internal class MicCapture(
                 if (ticket.cancelled) return@execute
                 // Labs › Automatic listens for the language: formatted and inserted in the language it was written in.
                 val options = heard.spoken?.let(ticket.options::writtenIn) ?: ticket.options
-                when (val text = heard.text?.let { SpokenText.format(it, options) }) {
-                    null -> complete(ticket, "Couldn’t transcribe. Try again.", failed = true)
-                    "" -> complete(ticket, "No speech heard")
-                    else -> complete(ticket, dictationNote(note, heard.note), text, heard.text, options)
+                val raw = heard.text
+                if (raw == null) {
+                    complete(ticket, "Couldn’t transcribe. Try again.", failed = true)
+                    return@execute
+                }
+                val myStyle = options.style == Style.MyStyle
+                val formatStarted = SystemClock.elapsedRealtime()
+                val writer = if ((myStyle || GariWriting.hasInstruction(raw)) && raw.isNotBlank()) {
+                    try { GariLocalWriter(context.applicationContext) } catch (_: LinkageError) { null }
+                } else null
+                val written = GariWriting.process(
+                    raw,
+                    if (myStyle) GariWriting.Style.MY_STYLE else GariWriting.Style.POLISHED,
+                    options.profile?.rewritePrompt,
+                    { SpokenText.format(it, options) },
+                    writer,
+                    ticket.edit?.original,
+                )
+                if (Log.isLoggable("GariTiming", Log.DEBUG)) {
+                    val decodeMs = ticket.spent?.let { (it.endedAt - it.startedAt) / 1_000_000 }
+                    Log.d("GariTiming", "decode_ms=$decodeMs format_ms=${SystemClock.elapsedRealtime() - formatStarted} my_style=$myStyle fallback=${written.warning != null}")
+                }
+                val message = written.warning ?: if (written.changed) "Spoken edit applied" else dictationNote(note, heard.note)
+                val edit = ticket.edit
+                if (written.instructionOnly) {
+                    val action: (() -> String)? = if (edit != null && written.changed && written.warning == null) {
+                        { edit.apply(written.editedText) }
+                    } else null
+                    complete(ticket, message ?: "No edit applied", editorAction = action)
+                } else if (written.editedText.isBlank()) {
+                    complete(ticket, message ?: "No speech heard")
+                } else {
+                    complete(ticket, message, written.editedText, raw, options)
                 }
             } catch (_: UnsatisfiedLinkError) {
                 complete(ticket, "Speech model unavailable", failed = true)

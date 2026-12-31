@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ly.anoma.hex.diagnostics.DiagnosticsPage
+import ly.anoma.hex.gari.GariVocabularySettings
 import ly.anoma.hex.feedback.Feedback
 import ly.anoma.hex.feedback.FeedbackForm
 import ly.anoma.hex.keyboard.KeyColor
@@ -84,6 +85,7 @@ internal val Style.label get() = when (this) {
     Style.Casual -> R.string.style_casual
     Style.Notes -> R.string.style_notes
     Style.Verbatim -> R.string.style_verbatim
+    Style.MyStyle -> R.string.style_my_style
 }
 
 /** A Settings › Keyboard › Height step's name, as Gboard names its keyboard heights. */
@@ -385,6 +387,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             }
                             WordsRows(speech, words, revision, customVocabulary, { open(Page.Replacements) }, { open(Page.WordsFile) })
                         }
+                        GariVocabularySettings()
                         Card {
                             val action = modelAction(model)
                             Entry(stringResource(R.string.model_title), modelStatus(model), action?.let { stringResource(it) } ?: "",

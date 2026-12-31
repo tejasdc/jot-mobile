@@ -17,3 +17,6 @@
     public static int wtf(...);
     public static int println(...);
 }
+-keepclasseswithmembernames class ly.anoma.hex.gari.GariLocalWriter {
+    native <methods>;
+}

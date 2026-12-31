@@ -4,13 +4,13 @@
          Chinese (values-zh-rCN) only. The report itself stays in English for whoever reads it. -->
     <string name="labs_troubleshooting">Troubleshooting</string>
     <string name="diagnostics">Diagnostics</string>
-    <string name="diagnostics_detail">A report on how Hex runs on this phone</string>
-    <string name="diagnostics_contents">The report has this phone’s model, Android version, memory, processor and vibration support, and Hex’s version, settings, test times and how long your last dictation took. Nothing you typed or said, and nothing is sent.</string>
+    <string name="diagnostics_detail">A report on how Gari runs on this phone</string>
+    <string name="diagnostics_contents">The report has this phone’s model, Android version, memory, processor and vibration support, and Gari’s version, settings, test times and how long your last dictation took. Nothing you typed or said, and nothing is sent.</string>
     <string name="diagnostics_check">Check this phone</string>
     <string name="diagnostics_none">Tap Check this phone or a test to make the report.</string>
     <string name="diagnostics_copy">Copy report</string>
     <string name="diagnostics_speed">Speed test</string>
-    <string name="diagnostics_speed_detail">Transcribes a bundled 11-second English clip twice each way Hex can run it. It can take a few minutes.</string>
+    <string name="diagnostics_speed_detail">Transcribes a bundled 11-second English clip twice each way Gari can run it. It can take a few minutes.</string>
     <string name="diagnostics_run_app">Run in the app</string>
     <string name="diagnostics_run_keyboard">Run in the keyboard</string>
     <string name="diagnostics_run_keyboard_detail">Then open a text field in another app</string>
@@ -21,7 +21,7 @@
     <string name="diagnostics_haptics">Haptics</string>
     <string name="diagnostics_haptics_detail">Type a few letters in another app, like Messages, then come back here.</string>
     <string name="diagnostics_tick">Tap through the vibrator</string>
-    <string name="diagnostics_tick_detail">What a key press plays, with Hex’s switches</string>
+    <string name="diagnostics_tick_detail">What a key press plays, with Gari’s switches</string>
     <string name="diagnostics_android_tap">Tap the way Android does for keyboards</string>
     <string name="diagnostics_android_tap_detail">Android’s own keyboard tap, which its settings control</string>
     <!-- What each of Hex's taps plays on this phone, e.g. "Key press: a 12 ms pulse at 31% strength, because this phone
@@ -40,7 +40,7 @@
     <string name="diagnostics_tap_strength" formatted="false">at %1$d%% strength</string>
     <string name="diagnostics_pulse">Stronger pulse</string>
     <string name="diagnostics_pulse_detail">A long, full-strength pulse, whatever the switches say</string>
-    <string name="diagnostics_strip_running">Running Hex’s speed test…</string>
+    <string name="diagnostics_strip_running">Running Gari’s speed test…</string>
     <string name="diagnostics_strip_done">Speed test done. Tap to see it</string>
     <string name="diagnostics_dismiss">Dismiss</string>
 </resources>

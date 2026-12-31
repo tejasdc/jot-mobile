@@ -217,7 +217,7 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                     if (page == 2) IconButton(onClick = { go(1) }) {
                         Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), Modifier.size(22.dp))
                     } else {
-                        Icon(painterResource(R.drawable.hex_mark), null, Modifier.size(24.dp))
+                        Icon(painterResource(R.drawable.gari_mark), null, Modifier.size(24.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     }

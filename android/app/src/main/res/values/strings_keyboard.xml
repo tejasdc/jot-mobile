@@ -1,16 +1,16 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- The keyboard's own strings, apart from the app's so each can change without the other. Translated into
          Simplified Chinese (values-zh-rCN); see strings.xml for the other languages. -->
-    <string name="keyboard_hint_hold">Hold Hex to talk</string>
+    <string name="keyboard_hint_hold">Hold Gari to talk</string>
     <string name="keyboard_hint_password">Dictation off in password fields</string>
-    <string name="keyboard_hint_microphone">Allow the microphone in Hex</string>
+    <string name="keyboard_hint_microphone">Allow the microphone in Gari</string>
     <!-- Labs › Keyboard › Voice-only mode's bar. -->
     <string name="voice_only_hint">Say what you want to type</string>
     <string name="voice_only_listening">Listening…</string>
     <string name="voice_only_unavailable">Dictation can’t start here</string>
     <string name="voice_only_back">Back to your keyboard</string>
     <!-- Labs › Keyboard › Voice bar from the Hex menu's bar. -->
-    <string name="voice_bar_hint">Tap Hex to talk</string>
+    <string name="voice_bar_hint">Tap Gari to talk</string>
     <string name="voice_bar_show_keyboard">Show keyboard</string>
     <string name="voice_bar_kept">Dictation waiting. Show keyboard to insert it</string>
     <!-- Dictation's notes, the same sentences MicCapture sends (HexKeyboard.speechNote). -->
@@ -34,12 +34,12 @@
     <string name="keyboard_note_low_memory">Low on memory: used standard dictation.</string>
     <string name="keyboard_cancel_dictation">Cancel dictation</string>
     <string name="keyboard_finish_dictation">Finish dictation</string>
-    <string name="keyboard_undo_dictation">Undo dictation</string>
+    <string name="keyboard_undo_dictation">Undo insertion</string>
     <!-- The strip's offer of a dictation whose field went away (the app moved focus or closed it while it was transcribing):
          a tap types it at the cursor; the words are never shown. Its ✕ for TalkBack. -->
     <string name="keyboard_kept">Insert dictation</string>
     <string name="keyboard_kept_discard">Discard dictation</string>
-    <string name="keyboard_pane">Hex keyboard, %1$s</string>
+    <string name="keyboard_pane">Gari keyboard, %1$s</string>
     <string name="keyboard_shift_on">Shift enabled</string>
     <string name="keyboard_caps_lock_on">Caps lock enabled</string>
     <string name="keyboard_more_characters">Show more characters</string>
@@ -51,8 +51,8 @@
     <string name="keyboard_keep">Keep %1$s</string>
     <string name="keyboard_suggest">Suggest %1$s</string>
     <string name="keyboard_suggest_emoji">Suggest emoji %1$s</string>
-    <string name="keyboard_menu">Hex menu</string>
-    <string name="keyboard_menu_open">Hex menu</string>
+    <string name="keyboard_menu">Gari menu</string>
+    <string name="keyboard_menu_open">Gari menu</string>
     <string name="keyboard_menu_done">Done</string>
     <string name="keyboard_menu_more" translatable="false">⋯</string>
     <string name="keyboard_numbers_label" translatable="false">\?123</string>
@@ -67,7 +67,7 @@
     <string name="keyboard_tool_settings">Keyboard settings</string>
     <string name="keyboard_tool_undo">Undo autocorrection</string>
     <string name="keyboard_next">Next keyboard</string>
-    <string name="keyboard_hex">Hex dictation</string>
+    <string name="keyboard_hex">Dictate</string>
     <string name="keyboard_space">Space</string>
     <string name="keyboard_space_translate" translatable="false">%1$s → English</string>
     <string name="keyboard_period">Period</string>

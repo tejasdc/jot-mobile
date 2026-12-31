@@ -10,7 +10,6 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import ly.anoma.hex.R
 import ly.anoma.hex.speech.SpeechPhase
@@ -32,7 +31,7 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
     private val scope = DotScopeView(context)
     private val statusText = TextView(context)
     private val check = ImageView(context)
-    private val spinner = ProgressBar(context, null, 0, android.R.style.Widget_Material_ProgressBar_Small)
+    private val actionText = TextView(context)
     private val cancelKey = FrameLayout(context).apply {
         contentDescription = context.getString(if (collapsed) R.string.voice_bar_show_keyboard else R.string.voice_only_back)
         isFocusable = true
@@ -45,13 +44,12 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
     private val doneKey = FrameLayout(context).apply {
         contentDescription = context.getString(R.string.keyboard_finish_dictation); isFocusable = true
         addView(View(context).apply { isDuplicateParentStateEnabled = true; background = pressable(R.color.key) },
-            FrameLayout.LayoutParams(pill, pill, Gravity.CENTER))
-        check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(ink)
-        addView(check, FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER))
-        spinner.indeterminateTintList = ColorStateList.valueOf(ink)
-        spinner.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        spinner.visibility = GONE
-        addView(spinner, FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
+            FrameLayout.LayoutParams(-1, pill, Gravity.CENTER))
+        val action = LinearLayout(context).apply { gravity = Gravity.CENTER }
+        action.addView(check, LayoutParams(dp(20), dp(20)))
+        actionText.apply { useInter(650); setTextColor(ink); textSize = 12f; setPadding(dp(4), 0, 0, 0) }
+        action.addView(actionText, LayoutParams(-2, -2))
+        addView(action, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         setOnClickListener { tap() }
     }
 
@@ -81,11 +79,11 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
             background = shape(R.color.sheet, pill / 2f)
             clipToOutline = true
         }
-        well.addView(statusText, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        well.addView(statusText, LayoutParams(0, LayoutParams.MATCH_PARENT, 1.5f))
         well.addView(scope, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(8) })
         addView(cancelKey, LayoutParams(dp(40), pill))
         addView(well, LayoutParams(0, pill, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
-        addView(doneKey, LayoutParams(dp(40), pill))
+        addView(doneKey, LayoutParams(dp(85), pill))
         status(SpeechPhase.Idle, context.getString(if (collapsed) R.string.voice_bar_hint else R.string.voice_only_hint))
     }
 
@@ -97,15 +95,19 @@ internal class VoiceBarView(context: Context, private val tap: () -> Unit, priva
         val recording = phase == SpeechPhase.Opening || phase == SpeechPhase.Listening
         scope.visibility = if (recording) VISIBLE else GONE
         if (!recording) scope.clear()
-        check.visibility = if (phase == SpeechPhase.Transcribing) GONE else VISIBLE
-        // The collapsed bar starts nothing by itself: idle, its key is the Hex key that starts a dictation.
-        check.setImageResource(if (collapsed && phase == SpeechPhase.Idle) R.drawable.hex_mark else R.drawable.ic_check)
+        check.setImageResource(if (recording) R.drawable.ic_check else R.drawable.gari_mark)
+        check.imageTintList = if (recording) ColorStateList.valueOf(context.getColor(R.color.gari_accent)) else null
+        actionText.text = when {
+            recording -> context.getString(R.string.gari_finish)
+            phase == SpeechPhase.Idle -> context.getString(R.string.gari_dictate)
+            else -> ""
+        }
+        doneKey.isEnabled = phase != SpeechPhase.Transcribing
         doneKey.contentDescription = context.getString(when {
             recording -> R.string.keyboard_finish_dictation
             phase == SpeechPhase.Transcribing -> R.string.keyboard_transcribing
             else -> R.string.keyboard_hex
         })
-        spinner.visibility = if (phase == SpeechPhase.Transcribing) VISIBLE else GONE
     }
 
     fun setLevel(value: Float) = scope.push(value)

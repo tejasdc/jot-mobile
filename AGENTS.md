@@ -17,6 +17,8 @@ Why: [docs/plans/2026-12-08-jot-on-hex.md](docs/plans/2026-12-08-jot-on-hex.md).
 
 ## Build and ship
 
+- [Gari Android](docs/android.md) is built and reviewed separately from TestFlight. The Android subtree tracks the tag in `android/HEX_BASE`. Release APKs go to the dedicated Mac signer. The ItemOS coordinator owns physical installation.
+
 - `./build.sh` generates `ios/HEXMobile.xcodeproj` from `ios/project.yml` (XcodeGen
   2.46+, Xcode 26+). The project, scheme and targets keep Hex's names; the app is
   `Jot.app` (shown as Gari), module `HEX`.

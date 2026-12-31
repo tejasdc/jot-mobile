@@ -14,11 +14,11 @@
     <string name="feedback_add_picture">Add a picture</string>
     <string name="feedback_picture">Picture %1$d</string>
     <string name="feedback_remove_picture">Remove picture %1$d</string>
-    <string name="feedback_window_note">The first picture is Hex as it was when you opened this. A dictation shown on Home is left out of it.</string>
+    <string name="feedback_window_note">The first picture is Gari as it was when you opened this. A dictation shown on Home is left out of it.</string>
     <string name="feedback_picture_unreadable">That picture couldn’t be opened.</string>
     <string name="feedback_email">Email for a reply (optional)</string>
-    <string name="feedback_sends_email">When you tap Send, Hex sends your message, the pictures above, your email, Hex’s version and the language and speech model it dictates with, your phone’s model, Android version and language, the screen you opened this from, and a random install ID that keeps your reports together, to Anomaly’s feedback inbox (Bellhop). Nothing you dictate or type elsewhere is sent.</string>
-    <string name="feedback_sends_anonymous">When you tap Send, Hex sends your message, the pictures above, Hex’s version and the language and speech model it dictates with, your phone’s model, Android version and language, and the screen you opened this from to Anomaly’s feedback inbox (Bellhop). Without an email it’s anonymous: no install ID is sent, and it can’t be answered. Nothing you dictate or type elsewhere is sent.</string>
+    <string name="feedback_sends_email">When you tap Send, Gari sends your message, the pictures above, your email, Gari’s version and the language and speech model it dictates with, your phone’s model, Android version and language, the screen you opened this from, and a random install ID that keeps your reports together, to Anomaly’s feedback inbox (Bellhop). Nothing you dictate or type elsewhere is sent.</string>
+    <string name="feedback_sends_anonymous">When you tap Send, Gari sends your message, the pictures above, Gari’s version and the language and speech model it dictates with, your phone’s model, Android version and language, and the screen you opened this from to Anomaly’s feedback inbox (Bellhop). Without an email it’s anonymous: no install ID is sent, and it can’t be answered. Nothing you dictate or type elsewhere is sent.</string>
     <string name="feedback_send">Send</string>
     <string name="feedback_sending">Sending… %1$d%%</string>
     <string name="feedback_retrying">Sending… trying again</string>
@@ -32,7 +32,7 @@
     <string name="feedback_unavailable">Feedback is unavailable in this version of Hex.</string>
     <string name="feedback_failed">Couldn’t send your feedback. Try again in a little while.</string>
     <string name="feedback_thanks_title">Thanks for your feedback</string>
-    <string name="feedback_thanks_email">It’s with the Hex team. If they reply, you’ll get an email at %1$s, and you’ll need to confirm your address once from that email. Nothing has been emailed yet.</string>
-    <string name="feedback_thanks_anonymous">It’s with the Hex team. You didn’t add an email, so it was sent anonymously and can’t be answered.</string>
-    <string name="feedback_thanks">It’s with the Hex team.</string>
+    <string name="feedback_thanks_email">It’s with the Gari team. If they reply, you’ll get an email at %1$s, and you’ll need to confirm your address once from that email. Nothing has been emailed yet.</string>
+    <string name="feedback_thanks_anonymous">It’s with the Gari team. You didn’t add an email, so it was sent anonymously and can’t be answered.</string>
+    <string name="feedback_thanks">It’s with the Gari team.</string>
 </resources>

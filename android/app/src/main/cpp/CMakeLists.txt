@@ -78,3 +78,35 @@ target_link_libraries(hexenglish PRIVATE -Wl,--start-group ${BINARY_DIR}/src/lib
 target_link_options(hexenglish PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
 add_custom_command(TARGET hexenglish POST_BUILD VERBATIM
     COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:hexenglish> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)
+
+# My style uses a CPU-only Qwen model. Build llama.cpp out of tree because it has its own ggml.
+ExternalProject_Add(llama_cpp
+    URL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/3df2244df40c67dfd6ad548b40ccc507a066af2b
+    URL_HASH SHA256=807740dabdbe73f8ae2eb53d0a05be3596d40ceec301c3a2378c3a2a2b0959a3
+    TLS_VERIFY ON
+    DOWNLOAD_EXTRACT_TIMESTAMP ON
+    PATCH_COMMAND ${PATCH_EXECUTABLE} -p1 -N -t -F0 -i ${CMAKE_CURRENT_LIST_DIR}/ggml-no-debugger.patch
+    CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DANDROID_ABI=${ANDROID_ABI}
+        -DANDROID_PLATFORM=${ANDROID_PLATFORM} -DANDROID_STL=${ANDROID_STL}
+        -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=${ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES}
+        -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM} -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        "-DCMAKE_C_FLAGS=${HEXENGLISH_FLAGS}" "-DCMAKE_CXX_FLAGS=${HEXENGLISH_FLAGS} -fvisibility-inlines-hidden"
+        -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF
+        -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_CURL=OFF
+        -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF
+        -DGGML_CPU_ARM_ARCH=armv8-a
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS <BINARY_DIR>/src/libllama.a <BINARY_DIR>/ggml/src/libggml.a
+        <BINARY_DIR>/ggml/src/libggml-cpu.a <BINARY_DIR>/ggml/src/libggml-base.a)
+ExternalProject_Get_Property(llama_cpp SOURCE_DIR BINARY_DIR)
+add_library(garirewrite SHARED garirewrite.cpp)
+add_dependencies(garirewrite llama_cpp)
+target_compile_features(garirewrite PRIVATE cxx_std_17)
+target_include_directories(garirewrite PRIVATE ${SOURCE_DIR}/include ${SOURCE_DIR}/ggml/include)
+target_link_libraries(garirewrite PRIVATE -Wl,--start-group ${BINARY_DIR}/src/libllama.a
+    ${BINARY_DIR}/ggml/src/libggml.a ${BINARY_DIR}/ggml/src/libggml-cpu.a
+    ${BINARY_DIR}/ggml/src/libggml-base.a -Wl,--end-group android log)
+target_link_options(garirewrite PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
+add_custom_command(TARGET garirewrite POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:garirewrite> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)

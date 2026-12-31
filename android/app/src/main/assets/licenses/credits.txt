@@ -1,3 +1,8 @@
+Gari for Android derives from Hex by Christopher Langton and contributors, MIT.
+Qwen2.5 0.5B Instruct GGUF by Qwen, Apache 2.0. See qwen-model.txt.
+llama.cpp by Georgi Gerganov and contributors, MIT. See llama-cpp.txt.
+Noto Serif Kannada, SIL Open Font License 1.1. See gari-kannada-ofl.txt.
+
 Whisper model weights by OpenAI; Q5_1 conversion distributed by Georgi Gerganov. MIT.
 whisper.cpp and ggml by Georgi Gerganov and contributors. MIT.
 Faster English dictation (Labs): Parakeet TDT-CTC 110M model weights by NVIDIA, CC BY 4.0, converted to GGUF and

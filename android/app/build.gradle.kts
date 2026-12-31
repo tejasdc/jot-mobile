@@ -3,7 +3,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.DigestInputStream
 import java.security.MessageDigest
-import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -11,20 +10,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Resolved at build time only. A clean install works with airplane mode on.
-val modelAssets = layout.buildDirectory.dir("generated/whisper/assets")
-val modelRevision = "5359861c739e955e79d9a303bcbc70fb988958b1"
-val modelSha256 = "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
-val prepareSpeechModel by tasks.registering {
-    val modelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/$modelRevision/ggml-tiny-q5_1.bin"
+// Resolve models at build time. A clean install works with airplane mode on.
+val modelAssets = layout.buildDirectory.dir("generated/local-models/assets")
+fun prepareModel(task: String, asset: String, modelUrl: String, modelSha256: String) = tasks.register(task) {
     inputs.property("url", modelUrl)
     inputs.property("sha256", modelSha256)
-    val destination = modelAssets.map { it.file("whisper-tiny.bin") }
+    val destination = modelAssets.map { it.file(asset) }
     outputs.file(destination)
     doLast {
         val file = destination.get().asFile
         file.parentFile.mkdirs()
-        val part = Files.createTempFile(file.parentFile.toPath(), "whisper", ".part")
+        val part = Files.createTempFile(file.parentFile.toPath(), asset, ".part")
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             URI(modelUrl).toURL().openConnection().apply {
@@ -36,7 +32,7 @@ val prepareSpeechModel by tasks.registering {
                 }
             }
             check(digest.digest().joinToString("") { "%02x".format(it) } == modelSha256) {
-                "Whisper model checksum mismatch"
+                "$asset checksum mismatch"
             }
             Files.move(part, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
@@ -44,6 +40,18 @@ val prepareSpeechModel by tasks.registering {
         }
     }
 }
+val prepareSpeechModel = prepareModel(
+    "prepareSpeechModel",
+    "whisper-tiny.bin",
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny-q5_1.bin",
+    "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7",
+)
+val prepareWriterModel = prepareModel(
+    "prepareWriterModel",
+    "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+)
 
 // Labs › Dictation sounds plays desktop Hex's own sound sets, read from the repository rather than copied: the
 // dictation sounds of each set only (none of the onboarding sounds), as assets/sounds/<set>/<sound>.wav.
@@ -51,50 +59,11 @@ val soundAssets = layout.buildDirectory.dir("generated/sounds/assets")
 val prepareDictationSounds by tasks.registering(Sync::class) {
     val sets = listOf("classic", "signature", "click", "soft", "wood", "analog", "thock")
     val sounds = listOf("start", "stop", "done", "cancel", "error")
-    from(rootProject.file("../resources/audio/sounds")) {
+    from(rootProject.file("vendor/sounds")) {
         sets.forEach { set -> sounds.forEach { include("$set/$it.wav") } }
     }
     into(soundAssets.map { it.dir("sounds") })
 }
-
-// Resolve the key relative to its private properties file, never to a checked-in path.
-val uploadProperties = providers.environmentVariable("HEX_ANDROID_KEYSTORE_PROPERTIES").orNull
-    ?.let(::file) ?: File(System.getProperty("user.home"), ".config/hex-android/keystore.properties")
-val upload = Properties().apply {
-    if (uploadProperties.isFile) uploadProperties.inputStream().use(::load)
-}
-val requireUploadKey by tasks.registering {
-    doLast {
-        check(listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !upload.getProperty(it).isNullOrBlank() } &&
-            uploadProperties.parentFile.resolve(upload.getProperty("storeFile")).isFile) {
-            "Release packaging requires a local upload keystore and keystore.properties."
-        }
-    }
-}
-
-// Hex Preview (the `preview` build type) is signed with its own key, never the Play upload key, read the same way.
-val previewProperties = providers.environmentVariable("HEX_ANDROID_PREVIEW_KEYSTORE_PROPERTIES").orNull
-    ?.let(::file) ?: File(System.getProperty("user.home"), ".config/hex-android-preview/keystore.properties")
-val previewKey = Properties().apply {
-    if (previewProperties.isFile) previewProperties.inputStream().use(::load)
-}
-val requirePreviewKey by tasks.registering {
-    doLast {
-        check(listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !previewKey.getProperty(it).isNullOrBlank() } &&
-            previewProperties.parentFile.resolve(previewKey.getProperty("storeFile")).isFile) {
-            "Hex Preview packaging requires the preview keystore and its keystore.properties."
-        }
-    }
-}
-// A Hex Preview build's number: android/scripts/preview-release.sh passes the count of dev's commits up to the
-// commit it builds, which only grows. A local build without it is build 1 and updates to any published one.
-val previewBuild = providers.gradleProperty("hexPreviewBuild").orNull?.toInt() ?: 1
-val previewChannel = providers.gradleProperty("hexPreviewChannel").orNull
-    ?: "https://raw.githubusercontent.com/anomalyco/hex/android-preview/latest.json"
-// Send feedback's Bellhop report key (gradle.properties, or -PhexFeedbackKey=…): publishable, it can only send feedback
-// to Hex's inbox, and kept out of the source so it can be rotated. Empty: the build has no Send feedback.
-val feedbackKey = providers.gradleProperty("hexFeedbackKey").orNull?.trim().orEmpty()
-check(feedbackKey.isEmpty() || Regex("bh_pub_[0-9a-f]{64}").matches(feedbackKey)) { "hexFeedbackKey must be a Bellhop report key (bh_pub_…)" }
 
 android {
     namespace = "ly.anoma.hex"
@@ -102,37 +71,23 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "ly.anoma.hex"
+        applicationId = "ing.thnkr.gari"
         minSdk = 31
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.2.3"
-        buildConfigField("String", "FEEDBACK_KEY", "\"$feedbackKey\"")
+        versionCode = 1
+        versionName = "0.1.0"
+        buildConfigField("String", "FEEDBACK_KEY", "\"\"")
         // Labs › Diagnostics: Hex Preview and debug builds (below), never the Play release.
         buildConfigField("boolean", "DIAGNOSTICS", "false")
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild.cmake {
             arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
-            targets += listOf("hexspeech", "hexenglish")
+            targets += listOf("hexspeech", "hexenglish", "garirewrite")
         }
     }
     externalNativeBuild.cmake {
         path = file("src/main/cpp/CMakeLists.txt")
         version = "3.22.1"
-    }
-    signingConfigs {
-        create("upload") {
-            storeFile = upload.getProperty("storeFile")?.let { uploadProperties.parentFile.resolve(it) }
-            storePassword = upload.getProperty("storePassword")
-            keyAlias = upload.getProperty("keyAlias")
-            keyPassword = upload.getProperty("keyPassword")
-        }
-        create("preview") {
-            storeFile = previewKey.getProperty("storeFile")?.let { previewProperties.parentFile.resolve(it) }
-            storePassword = previewKey.getProperty("storePassword")
-            keyAlias = previewKey.getProperty("keyAlias")
-            keyPassword = previewKey.getProperty("keyPassword")
-        }
     }
     buildTypes {
         debug { buildConfigField("boolean", "DIAGNOSTICS", "true") }
@@ -141,25 +96,14 @@ android {
             isJniDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("upload")
+            // The release APK goes unsigned to Gari’s owner-local signer.
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-        // Hex Preview: the release build as an APK outside Google Play, beside the Play app, with its own updater
-        // (src/preview). Play builds get src/play's empty one: Google Play forbids an app updating itself.
-        create("preview") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".preview"
-            signingConfig = signingConfigs.getByName("preview")
-            matchingFallbacks += "release"
-            resValue("string", "update_channel", previewChannel)
-            buildConfigField("boolean", "DIAGNOSTICS", "true")
         }
     }
     sourceSets["debug"].java.srcDir("src/play/java")
     sourceSets["release"].java.srcDir("src/play/java")
     // Labs › Diagnostics' speed-test clip ships only where the page does.
     sourceSets["debug"].assets.srcDir("src/diagnostics/assets")
-    sourceSets["preview"].assets.srcDir("src/diagnostics/assets")
     packaging.resources.excludes += "DebugProbesKt.bin"
     buildFeatures { compose = true; buildConfig = true }
     // TypingModel.asset maps each typing file through openFd, which fails on a compressed asset (TypingAssetsTest).
@@ -170,24 +114,14 @@ android {
     // The same plain-text Android policy ships in Settings and in the Play listing drafts.
     sourceSets["main"].assets.srcDir(rootProject.file("play/policy"))
     // The Hex words file's shared cases, read by path rather than copied (docs/specs/hex-words.md).
-    sourceSets["test"].resources.srcDir("../../tests/fixtures/hex-words")
+    sourceSets["test"].resources.srcDir("../vendor/hex-words")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
-androidComponents {
-    onVariants(selector().withBuildType("preview")) { variant ->
-        val name = "${android.defaultConfig.versionName}-preview.$previewBuild"
-        variant.outputs.forEach { it.versionCode.set(previewBuild); it.versionName.set(name) }
-    }
-}
-
 kotlin.compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
-tasks.matching { it.name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle", "bundleRelease", "assembleRelease") }
-    .configureEach { dependsOn(requireUploadKey) }
-tasks.matching { it.name in setOf("packagePreview", "assemblePreview") }.configureEach { dependsOn(requirePreviewKey) }
 // Unmodified InterVariable.ttf from rsms/inter v4.1, stored locally for offline builds.
 val verifyInter by tasks.registering {
     val font = file("src/main/res/font/inter_variable.ttf")
@@ -214,11 +148,13 @@ val verifyTypingModels by tasks.registering {
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn(prepareSpeechModel, prepareDictationSounds, verifyInter, verifyTypingModels) }
+tasks.named("preBuild").configure {
+    dependsOn(prepareSpeechModel, prepareWriterModel, prepareDictationSounds, verifyInter, verifyTypingModels)
+}
 // Every native library the APK ships, Hex's own and AndroidX's prebuilt ones, gets the check Hex's get when they are built
 // (src/main/cpp/check-imports.cmake): no call that starts, replaces or traces a process or loads a shared object, and
 // nothing exported but JNI entry points.
-tasks.matching { it.name.matches(Regex("merge(Debug|Release|Preview)NativeLibs")) }.configureEach {
+tasks.matching { it.name.matches(Regex("merge(Debug|Release)NativeLibs")) }.configureEach {
     val script = file("src/main/cpp/check-imports.cmake")
     val cmake = android.sdkDirectory.resolve("cmake/3.22.1/bin/cmake")
     val nm = android.ndkDirectory.resolve("toolchains/llvm/prebuilt").listFiles().orEmpty().map { it.resolve("bin/llvm-nm") }

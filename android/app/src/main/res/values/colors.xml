@@ -1,14 +1,15 @@
 <resources>
     <bool name="light_bars">true</bool>
-    <color name="page">#FAFBFC</color>
-    <color name="sheet">#F0F2F5</color>
-    <color name="ink">#191C20</color>
-    <color name="quiet">#575E68</color>
-    <color name="rule">#D9DDE2</color>
-    <color name="keyboard">#E5E8EC</color>
-    <color name="key">#FFFFFF</color>
-    <color name="modifier">#CED3DA</color>
+    <color name="page">#FFF8EE</color>
+    <color name="sheet">#F3E7D7</color>
+    <color name="ink">#30251C</color>
+    <color name="quiet">#6D5644</color>
+    <color name="rule">#DCCBB8</color>
+    <color name="keyboard">#EBDAC7</color>
+    <color name="key">#FFF8EE</color>
+    <color name="modifier">#DCC9B4</color>
     <color name="emoji_pressed">#33191C20</color>
-    <color name="pressed">#B7BDC6</color>
-    <color name="launcher_background">#191C20</color>
+    <color name="pressed">#D2BCA2</color>
+    <color name="launcher_background">#0F0F12</color>
+    <color name="gari_accent">#6E471C</color>
 </resources>

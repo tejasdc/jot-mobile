@@ -40,6 +40,8 @@ import ly.anoma.hex.BuildConfig
 import ly.anoma.hex.MainActivity
 import ly.anoma.hex.R
 import ly.anoma.hex.diagnostics.Diagnostics
+import ly.anoma.hex.gari.GariTarget
+import ly.anoma.hex.gari.GariVocabularySync
 import ly.anoma.hex.speech.LOW_MEMORY_NOTE
 import ly.anoma.hex.speech.MIC_MUTED_NOTE
 import ly.anoma.hex.speech.LocalSpeech
@@ -47,6 +49,7 @@ import ly.anoma.hex.speech.DictationFixStore
 import ly.anoma.hex.speech.DictationPlace
 import ly.anoma.hex.speech.MicCapture
 import ly.anoma.hex.speech.Signature
+import ly.anoma.hex.speech.SpeechEdit
 import ly.anoma.hex.speech.SpeechPhase
 import ly.anoma.hex.speech.SpeechOptions
 import ly.anoma.hex.speech.SpeechModel
@@ -68,7 +71,7 @@ import ly.anoma.hex.updates.Updates
 /** Dictation's notes arrive from MicCapture as English sentences: the ones a person sees, in the phone's
  * language (one not listed here shows as it is). */
 internal fun Context.speechNote(note: String?) = when (note) {
-    "Allow the microphone in Hex" -> getString(R.string.keyboard_hint_microphone)
+    "Allow the microphone in Gari" -> getString(R.string.keyboard_hint_microphone)
     "Microphone unavailable. Try again." -> getString(R.string.keyboard_note_microphone)
     "Couldn’t transcribe. Try again." -> getString(R.string.keyboard_note_transcribe)
     "No speech heard" -> getString(R.string.keyboard_note_no_speech)
@@ -123,6 +126,7 @@ class HexKeyboard : InputMethodService() {
     internal val typingLanguage get() = typingLayout(feedback.layout, preferences.spoken)?.layoutCode
     // Android's personal dictionary is read off the main thread, and again whenever it changes.
     private val words = Executors.newSingleThreadExecutor { Thread(it, "Hex personal words") }
+    private val vocabularyWorker = Executors.newSingleThreadExecutor { Thread(it, "Gari vocabulary") }
     private val dictionaryChanged = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             engine.personalWordsChanged()
@@ -134,7 +138,11 @@ class HexKeyboard : InputMethodService() {
     internal val engine by lazy {
         KeyboardEngine(InputConnectionTarget(this), feedback, { layoutLanguage }, { typingLanguage },
             { SpatialDecoder(TypingModel.asset(assets, it)) },
-            readPersonal = { PersonalWords.read(contentResolver, it, if (feedback.importedWords) ImportedWords.read(this) else emptyList()) },
+            readPersonal = {
+                val imported = if (feedback.importedWords) ImportedWords.read(this) else emptyList()
+                val shared = GariVocabularySync(this).current()?.entries.orEmpty().map { entry -> entry.term }
+                PersonalWords.read(contentResolver, it, imported + shared)
+            },
             background = words,
             emoji = EmojiWords(assets, words),
             learned = { if (preferences.learnFixes) fixes.record(it) },
@@ -332,6 +340,9 @@ class HexKeyboard : InputMethodService() {
     }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        if (!engine.secure) vocabularyWorker.execute {
+            if (GariVocabularySync(applicationContext).refreshIfDue()) main.post { engine.personalWordsChanged() }
+        }
         matchNavigationBar()
         expireClips()
         // A subtype or lab change may have arrived while no view existed: it shows the right one.
@@ -505,7 +516,7 @@ class HexKeyboard : InputMethodService() {
             return false
         }
         engine.clearForDictation()
-        capture.start(preferences.options(nextEnglish), field.current)
+        startGariSpeech()
         nextEnglish = null
         return true
     }
@@ -535,7 +546,7 @@ class HexKeyboard : InputMethodService() {
         }
         if (blocked != null) { voice.status(SpeechPhase.Idle, blocked); return }
         engine.clearForDictation()
-        capture.start(preferences.options(nextEnglish), field.current)
+        startGariSpeech()
         nextEnglish = null
     }
     /** The bar's ✓: finish the dictation, or start one again after a blocked or failed start. */
@@ -578,10 +589,50 @@ class HexKeyboard : InputMethodService() {
         bar?.removeCallbacks(pendingLeave)
         if (!switchToPreviousInputMethod()) getSystemService(InputMethodManager::class.java).showInputMethodPicker()
     }
+    private var lastInsertion: Pair<Int, GariTarget>? = null
+    private var speechScope: String? = null
+
+    private fun startGariSpeech() {
+        val connection = currentInputConnection ?: return
+        val fieldId = field.current
+        val selection = GariTarget.selection(connection)
+        val prior = lastInsertion?.takeIf { it.first == fieldId && it.second.matches(connection) }?.second
+        val target = selection ?: prior
+        speechScope = when {
+            selection != null -> getString(R.string.gari_selection, selection.text.lineSequence().first().take(42))
+            prior != null -> getString(R.string.gari_last_dictation, prior.text.lineSequence().first().take(42))
+            else -> getString(R.string.gari_dictation)
+        }
+        capture.start(preferences.options(nextEnglish), fieldId, target?.let {
+            SpeechEdit(it.text) { replacement -> applyGariEdit(fieldId, it, replacement) }
+        })
+    }
+
+    private fun applyGariEdit(fieldId: Int, target: GariTarget, replacement: String): String {
+        val connection = currentInputConnection
+        val result = if (connection != null && field.takes(fieldId, true, engine.secure)) {
+            target.replace(connection, replacement)
+        } else null
+        if (result == null) return getString(R.string.gari_edit_stale)
+        lastInsertion = null
+        result.undo?.let { undo ->
+            val resultLabel = getString(R.string.gari_edit_undo, replacement.lineSequence().firstOrNull().orEmpty().take(30))
+            view?.notice(StripNotice(resultLabel, getString(R.string.keyboard_note_dismiss), tap = {
+                val editor = currentInputConnection
+                val undone = editor != null && field.takes(fieldId, true, engine.secure) &&
+                    undo.replace(editor, target.text) != null
+                showStatus(SpeechPhase.Idle, getString(if (undone) R.string.gari_edit_undone else R.string.gari_undo_stale))
+            }, dismiss = {}))
+        }
+        return getString(R.string.gari_edit_applied)
+    }
+
     private fun showStatus(phase: SpeechPhase, note: String?) {
         // Hands-free dictation can outlast the display timeout; a hidden IME would cancel it.
         window?.window.keepAwake(phase)
-        val spoken = speechNote(note)
+        val activeScope = speechScope.takeIf { phase == SpeechPhase.Opening || phase == SpeechPhase.Listening }
+        val spoken = speechNote(note) ?: activeScope
+        if (phase == SpeechPhase.Idle) speechScope = null
         val voice = bar
         if (voice != null) {
             voice.status(phase, spoken ?: barText(phase))
@@ -621,8 +672,11 @@ class HexKeyboard : InputMethodService() {
         // fields, such as Settings' practice box, never get the signature.
         val own = currentInputEditorInfo?.packageName == packageName
         val signed = if (own) null else Signature.append(text, preferences.signatureText, preferences.signature)
-        engine.insertDictation(signed ?: text, if (options.translate) "en" else options.spoken.code, signed != null,
+        val inserted = engine.insertDictation(signed ?: text, if (options.translate) "en" else options.spoken.code, signed != null,
             heard, options.learnFixes && preferences.learnFixes && !options.translate)
+        lastInsertion = inserted?.let { actual ->
+            currentInputConnection?.let { GariTarget.insertion(it, actual) }?.let { field.current to it }
+        }
     }
 
     /** A dictation whose field went away, held in memory only for [KEPT_MS], never written to disk, the clipboard or a
@@ -673,6 +727,7 @@ class HexKeyboard : InputMethodService() {
      * kept to offer, never typed into another field. Either way the microphone closes now. A kept dictation the strip
      * already offered goes with this showing. */
     private fun leaveEditor(fieldGone: Boolean) {
+        if (fieldGone) lastInsertion = null
         bar?.removeCallbacks(pendingLeave)
         viewing = false; watchClipboard()
         clearInline(); view?.reset(); view?.cancelGestures(); engine.leave(); nextEnglish = null
@@ -717,6 +772,7 @@ class HexKeyboard : InputMethodService() {
         dropKept()
         getSharedPreferences("typing", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(typingChanged)
         contentResolver.unregisterContentObserver(dictionaryChanged); words.shutdownNow()
+        vocabularyWorker.shutdownNow()
         viewing = false; watchClipboard()
         clipKeeper.stop()
         ClipboardHistory.changed = null; expiry.removeCallbacks(expire); awaitExpiry(false)

@@ -1136,8 +1136,11 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             else next.spoken.label
         spaceKey.contentDescription = context.getString(R.string.keyboard_space)
         spaceKey.longClickLabel = context.getString(R.string.keyboard_space_language_action, label)
-        spaceKey.label?.text = label
-        spaceKey.labelSize = if (next.translate) 12f else 14f
+        spaceKey.label?.apply {
+            text = context.getString(R.string.gari_space_mark)
+            typeface = resources.getFont(R.font.gari_kannada)
+        }
+        spaceKey.labelSize = 16f
         spaceKey.requestLayout() // A longer language name is fitted to the bar again.
     }
     fun cancelGestures() {

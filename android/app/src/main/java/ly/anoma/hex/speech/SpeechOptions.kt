@@ -6,7 +6,7 @@ import android.content.res.Resources
 import android.os.Build
 import java.util.Locale
 
-internal enum class Style { Polished, Casual, Notes, Verbatim }
+internal enum class Style { Polished, Casual, Notes, Verbatim, MyStyle }
 /** A keyboard layout's language: its keys, accents and typing model. Dictation languages are
  * [DictationLanguage]; a language can be dictated without a layout of its own, and a layout can have keys
  * without a typing model of its own yet ([hasModel] false): Русский's ЙЦУКЕН types its letters as tapped. */
@@ -118,7 +118,8 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
                                    val replacements: List<WordReplacement> = emptyList(),
                                    /** Labs › Automatic listens for the language's candidates, [spoken] first: empty unless
                                     * Automatic is chosen with the lab on. One candidate decodes as the lab off does. */
-                                   val candidates: List<DictationLanguage> = emptyList()) {
+                                   val candidates: List<DictationLanguage> = emptyList(),
+                                   val profile: ly.anoma.hex.gari.GariVocabularySnapshot? = null) {
     /** The languages the standard model may write in, [spoken] first. */
     val languages get() = candidates.ifEmpty { listOf(spoken) }
     /** These options once the decode chose [heard] among [candidates]: the text is formatted and inserted in it, and it
@@ -126,7 +127,12 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
     fun writtenIn(heard: DictationLanguage) = copy(spoken = heard, translate = translate && heard == DictationLanguage.Spanish)
     /** Whisper's prompt and Parakeet's vocabulary. A translated dictation gets only the custom terms, and off
      * the lab's hints are the terms exactly as they always were. */
-    val recognitionHints get() = if (!learnFixes || translate) vocabulary else hints
+    val recognitionHints: List<String> get() {
+        val local = if (!learnFixes || translate) vocabulary else hints
+        if (translate || profile == null) return local
+        return (profile.speechList.map { it.term } + local + profile.entries.map { it.term })
+            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
+    }
 }
 
 /** The recognizers' hints: the custom terms alone unless the lab is on and the dictation isn't translated,
@@ -180,7 +186,7 @@ internal class SpeechPreferences(private val context: Context) {
     /** Whether Translate what I say applies: Spanish is the dictation language, or one Automatic chooses among. */
     val translatable get() = DictationLanguage.Spanish in candidates.ifEmpty { listOf(spoken) }
     var clean: Boolean
-        get() = prefs.getBoolean("clean", false)
+        get() = prefs.getBoolean("clean", true)
         set(value) { prefs.edit().putBoolean("clean", value).apply() }
     var translation: Boolean
         get() = prefs.getBoolean("translation", false)
@@ -254,6 +260,7 @@ internal class SpeechPreferences(private val context: Context) {
         val vocabulary = forcedSpellings(terms, learned, learnFixes, translated)
         return SpeechOptions(style, spoken, clean, translated, lowercase, endWithPeriod, formatLists, spokenPunctuation,
             vocabulary, fastEnglish, learned, learnFixes, recognitionHints(terms, learned, learnFixes, translated),
-            if (customVocabulary) wordReplacements else emptyList(), candidates)
+            if (customVocabulary) wordReplacements else emptyList(), candidates,
+            ly.anoma.hex.gari.GariVocabularySync(context).current())
     }
 }

@@ -1,11 +1,9 @@
 package ly.anoma.hex.keyboard
 
-import android.animation.ValueAnimator
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.text.TextPaint
 import android.text.TextUtils
@@ -15,12 +13,10 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import ly.anoma.hex.R
 import ly.anoma.hex.speech.SpeechPhase
@@ -47,7 +43,7 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     val stripHeight = px(if (landscape) KeyboardMetrics.STRIP_LANDSCAPE else KeyboardMetrics.STRIP)
     private val centre = px(if (landscape) KeyboardMetrics.STRIP_CENTER_LANDSCAPE else KeyboardMetrics.STRIP_CENTER)
     private val side = px(KeyboardMetrics.SIDE)
-    private val hexWidth = px(KeyboardMetrics.HEX_KEY)
+    private val hexWidth = dp(85)
     private val pill = px(KeyboardMetrics.PILL)
     private val cancelWidth = dp(40)
 
@@ -101,12 +97,12 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val hexFace = View(context)
     private val mark = ImageView(context)
     private val check = ImageView(context)
-    private val spinner = ProgressBar(context, null, 0, android.R.style.Widget_Material_ProgressBar_Small)
+    private val actionText = TextView(context)
+    private val scopeText = TextView(context)
 
     private var idle = true
     /** Labs › Keyboard › Hex key on the left, as [placeHexKey] last laid the strip out. */
     private var hexKeyLeft = false
-    private var reveal: ValueAnimator? = null
     private val holdHint = context.getString(R.string.keyboard_hint_hold)
     var hint = holdHint
         private set
@@ -234,7 +230,18 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
 
         well.background = shape(color(R.color.sheet), pill / 2f)
         well.clipToOutline = true
-        well.addView(scope, LayoutParams(-1, -1).apply { marginStart = dp(10); marginEnd = dp(10) })
+        val activity = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(9), 0, dp(9), 0)
+        }
+        scopeText.apply {
+            useInter(550); setTextColor(quiet); textSize = 11f
+            gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        activity.addView(scopeText, LinearLayout.LayoutParams(0, -1, 1.5f))
+        activity.addView(scope, LinearLayout.LayoutParams(0, -1, 1f))
+        well.addView(activity, LayoutParams(-1, -1))
         // TalkBack says "Recording" as the bar appears and "Transcribing" when it changes (a live region:
         // a pane title would stay behind as the keyboard window's name).
         scope.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -253,20 +260,26 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         hexKey.apply {
             isFocusable = true
             hexFace.isDuplicateParentStateEnabled = true
-            addView(hexFace, LayoutParams(pill, pill, Gravity.CENTER))
-            mark.setImageResource(R.drawable.hex_mark); mark.imageTintList = ColorStateList.valueOf(ink)
-            addView(mark, LayoutParams(px(KeyboardMetrics.MARK), px(KeyboardMetrics.MARK), Gravity.CENTER))
-            check.setImageResource(R.drawable.ic_check); check.imageTintList = ColorStateList.valueOf(ink)
-            addView(check, LayoutParams(dp(19), dp(19), Gravity.CENTER))
-            spinner.indeterminateTintList = ColorStateList.valueOf(ink)
-            spinner.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            addView(spinner, LayoutParams(dp(18), dp(18), Gravity.CENTER))
+            addView(hexFace, LayoutParams(-1, pill, Gravity.CENTER))
+            val action = LinearLayout(context).apply { gravity = Gravity.CENTER }
+            mark.setImageResource(R.drawable.gari_mark)
+            action.addView(mark, LinearLayout.LayoutParams(dp(25), dp(25)))
+            check.setImageResource(R.drawable.ic_check)
+            check.imageTintList = ColorStateList.valueOf(color(R.color.gari_accent))
+            action.addView(check, LinearLayout.LayoutParams(dp(15), dp(15)))
+            actionText.apply {
+                useInter(650); setTextColor(ink); textSize = 12f
+                setPadding(dp(4), 0, 0, 0)
+            }
+            action.addView(actionText, LinearLayout.LayoutParams(-2, -2))
+            addView(action, LayoutParams(-1, -1, Gravity.CENTER))
             setOnClickListener { ime.toggleSpeech() }
             setOnTouchListener { v, e -> hexTouch(v, e) }
         }
         addView(hexKey, LayoutParams(hexWidth, -1))
         placeHexKey()
         showIdle(true)
+        status(SpeechPhase.Idle, holdHint, false)
     }
 
     /** The Hex key's end of the strip: the right, where Gboard has its mic, or the left with Labs › Keyboard ›
@@ -401,8 +414,8 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     fun update() {
         // A dictation's note wins over the notice (Hex Preview's update line), which returns with the idle hint:
         // after typing, a tap or the next dictation.
-        val spoken = idle && !choosing && noting
-        val noted = idle && !choosing && notice != null && !spoken
+        val noted = idle && !choosing && notice != null
+        val spoken = idle && !choosing && noting && !noted
         val undo = idle && !choosing && undoing && !noted
         // The service's own chips take the slots' place while it has any, and the strip shows nothing
         // else beside them.
@@ -491,8 +504,18 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         val processing = phase == SpeechPhase.Transcribing
         if (!menuVisible) { statusText.isClickable = false; menuKey.text = context.getString(R.string.keyboard_menu_open); statusText.text = hint }
         if (idle != wasIdle) showIdle(idle)
-        spinner.visibility = if (processing) VISIBLE else GONE
-        check.visibility = if (!idle && !processing) VISIBLE else GONE
+        val recording = !idle && !processing
+        val action = when {
+            idle -> R.string.gari_dictate
+            recording -> R.string.gari_finish
+            else -> R.string.keyboard_transcribing
+        }
+        mark.visibility = if (recording) GONE else VISIBLE
+        check.visibility = if (recording) VISIBLE else GONE
+        actionText.text = if (processing) "" else context.getString(action)
+        hexKey.isEnabled = !processing
+        scope.visibility = if (recording) VISIBLE else GONE
+        scopeText.text = if (processing) context.getString(action) else hint
         hexKey.contentDescription = context.getString(when {
             idle -> R.string.keyboard_hex
             processing -> R.string.keyboard_transcribing
@@ -510,26 +533,10 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     /** Idle: suggestions and the Hex mark. Dictating: the mark is ✓ and the well grows out of it, leftwards (or
      * rightwards with the Hex key on the left). */
     private fun showIdle(idle: Boolean) {
-        reveal?.cancel(); reveal = null
         idleRow.visibility = if (idle) VISIBLE else GONE
         well.visibility = if (idle) GONE else VISIBLE
         cancelKey.visibility = if (idle) GONE else VISIBLE
-        mark.visibility = if (idle) VISIBLE else GONE
         hexFace.background = if (idle) pressable(android.graphics.Color.TRANSPARENT) else pressable(key)
-        well.clipBounds = null
-        if (idle || !ValueAnimator.areAnimatorsEnabled()) return
-        cancelKey.alpha = 0f
-        reveal = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 240; interpolator = DecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                val w = well.width
-                if (w > 0) well.clipBounds = if (hexKeyLeft) Rect(0, 0, (w * f).roundToInt(), well.height)
-                    else Rect((w * (1 - f)).roundToInt(), 0, w, well.height)
-                cancelKey.alpha = f
-            }
-            start()
-        }
     }
 
     fun cancelGestures() {

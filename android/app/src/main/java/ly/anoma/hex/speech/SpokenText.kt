@@ -15,7 +15,8 @@ internal object SpokenText {
         // A translated dictation is the model's English: none of this phone's Word replacements or learned fixes touch it.
         val fixed = if (options.translate) raw else DictationFixes.apply(
             WordReplacements.without(options.fixes, options.replacements), WordReplacements.apply(options.replacements, raw))
-        val spelled = VocabularySpelling.apply(options.vocabulary, fixed)
+        val corrected = if (options.translate) fixed else options.profile?.correct(fixed) ?: fixed
+        val spelled = VocabularySpelling.apply(options.vocabulary, corrected)
         if (options.style == Style.Verbatim || raw.isBlank()) return finished(style(spelled, options.style, language), options)
         val spoken = SpokenCleanup.counts(SpokenCleanup.symbols(spelled.trim(), language), language)
         val cleaned = if (options.clean) SpokenCleanup.clean(spoken, language) else spoken
@@ -49,7 +50,7 @@ internal object SpokenText {
         val listed = if (lists) SpokenLists.format(stripped, language) else stripped
         val cleaned = if (punctuation) SpokenPunctuation.format(listed, language) else listed
         return when (style) {
-            Style.Polished -> polish(cleaned, english)
+            Style.Polished, Style.MyStyle -> polish(cleaned, english)
             Style.Casual -> casual(cleaned, english)
             else -> notes(cleaned, english)
         }
