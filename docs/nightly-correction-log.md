@@ -79,5 +79,6 @@ profile's `why`.
 - Speech list: added that name with its misheard form (revision `e1523dd5`, now 5 terms). Across
   all dictations the list has run on, it has made 0 swaps, so nothing to remove. Rewrite prompt
   unchanged.
-- Script guess agreed 1 of 2; running total 13 of 18. Note: the health report timed out once on
+- Script guess agreed 0 of 2 (it swapped the two kinds); running total 12 of 18. Corrects the
+  first version of this entry. Note: the health report timed out once on
   12-30; the correction script alone is enough for the nightly decision.
