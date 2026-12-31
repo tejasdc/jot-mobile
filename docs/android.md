@@ -10,7 +10,7 @@ In Gari, **Dictation → thnkr.ing vocabulary → Connect vocabulary** imports a
 
 ## Build and receipt
 
-From `android/`, use JDK 17 or newer, Android SDK 36, NDK 27.2.12479018 and CMake 3.22.1. Run `./gradlew :app:assembleRelease :app:testReleaseUnitTest`. The release APK is unsigned by design. Hand its path, byte count, package, version, SHA-256 and exact reviewed revision to the dedicated Mac signer. The signer uses a persistent Gari-only identity and returns the signed APK and certificate digest. The ItemOS coordinator owns USB installation. Keep lab signatures distinct from the release certificate.
+From `android/`, use JDK 21, Android SDK 36, NDK 27.2.12479018 and CMake 3.22.1. Run `./gradlew :app:assembleRelease :app:testReleaseUnitTest`. The release APK is unsigned by design. Hand its path, byte count, package, version, SHA-256 and exact reviewed revision to the dedicated Mac signer. The signer uses a persistent Gari-only identity and returns the signed APK and certificate digest. The ItemOS coordinator owns USB installation. Keep lab signatures distinct from the release certificate.
 
 Direction, including the first failed review and the approved visible editing boundary, lives in the [ItemOS design review branch](https://github.com/tejasdc/personal-computing-sovereignty/tree/gari-android-direction/docs/design/reviews).
 

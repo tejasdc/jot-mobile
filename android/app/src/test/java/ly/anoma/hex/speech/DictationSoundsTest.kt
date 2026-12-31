@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DictationSoundsTest {
-    private val sounds = File("../../resources/audio/sounds")
+    private val sounds = File("../vendor/sounds")
 
     @Test fun everySetsSoundIsDesktopsOwnFile() {
         for (set in SoundSet.entries) for (cue in SoundCue.entries) {
