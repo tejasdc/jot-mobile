@@ -82,3 +82,13 @@ profile's `why`.
 - Script guess agreed 0 of 2 (it swapped the two kinds); running total 12 of 18. Corrects the
   first version of this entry. Note: the health report timed out once on
   12-30; the correction script alone is enough for the nightly decision.
+
+## 2027-01-01
+
+- 6 new corrections: 3 mishearings (two person names, one phrase), 3 rewordings (a repeated
+  word and two deleted phrases).
+- Speech list: added one of the two names (now 6 terms). The other was left out: its corrected
+  form is a shortened version of a longer spelling he dictated correctly elsewhere, so the list
+  entry could wrongly shorten that one. Decide when it repeats. Phrase mishearing left out.
+  No swaps so far. Rewrite prompt unchanged.
+- Script guess agreed 3 of 6; running total 15 of 24.
