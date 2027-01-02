@@ -1,0 +1,13 @@
+{
+  "fingerprint": "5c7477a8deaeca6a2dd7bd43a38e5aff9682f912b164ad3f13a309fde2617579",
+  "base": "da5e9d71e312a2c9292f0aff28474b6c49f70f93",
+  "head": "b80bb110bd4cad6621a4e35642f1eb395b27f44d",
+  "reviewed_at": "2027-01-02T15:01:55+00:00",
+  "reviewer": "Claude Opus 5.5, Gari release review session:WzIsMTE3NzMsMV0",
+  "verdict": "pass",
+  "out_of_cycle": null,
+  "changelog": "No changes you will notice: server-side test tooling only.",
+  "findings": "Range da5e9d71e..b80bb110b: three server-side tooling changes plus the nightly review log. Nothing in ios/ or build.sh changed.\nlinux-check.sh and writer-bench.py now run every Swift container through scripts/swift-image.sh with --pull=never. That script only inspects the cached image and free disk space under a lock, pulls only when there's room above the server's own alert floor, and otherwise exits 75 (deferred). The Linux-check preflight it replaces is removed. On the Mac the bench takes its Darwin path, which is unchanged, and the release scripts, signing and the review gate are untouched.\nThe writer bench reads as stale because the bench script itself changed; its prompts and cases did not. It must be rerun on the Mac before the next real release.\nNot shipped: with no change to the app or to the Mac release path, a TestFlight build would carry nothing new. The next app change ships through the regular review.",
+  "flags": [],
+  "scan": []
+}
